@@ -655,8 +655,8 @@ function showOrderPreview() {
             </div>
         </div>
         <div style="margin-top:14px; display:grid; gap:8px;">
-            <input id="tqName" type="text" maxlength="100" placeholder="Your name *" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:10px; font-size:15px;">
-            <input id="tqPhone" type="tel" maxlength="20" placeholder="Mobile number * (01XXXXXXXXX)" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:10px; font-size:15px;">
+            <input id="tqName" type="text" maxlength="100" placeholder="Your name (optional)" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:10px; font-size:15px;">
+            <input id="tqPhone" type="tel" maxlength="20" placeholder="Mobile number (optional)" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:10px; font-size:15px;">
             <div id="tqErr" style="color:#dc2626; font-size:13px; min-height:16px;"></div>
         </div>
         <button id="finalConfirmBtn" onclick="processFinalOrder(${grand})" 
@@ -674,10 +674,10 @@ function showOrderPreview() {
 
 function processFinalOrder(grandTotal) {
     const custName  = (document.getElementById('tqName') ? document.getElementById('tqName').value : '').trim();
-    const custPhone = (document.getElementById('tqPhone') ? document.getElementById('tqPhone').value : '').replace(/[\s-]/g, '');
+    const custPhone = (document.getElementById('tqPhone') ? document.getElementById('tqPhone').value : '').replace(/\D/g, '');
     const errEl = document.getElementById('tqErr');
-    if (custName.length < 2) { if (errEl) errEl.textContent = 'Please enter your name.'; return; }
-    if (!/^(?:\+?880|0)?1[3-9]\d{8}$/.test(custPhone)) { if (errEl) errEl.textContent = 'Please enter a valid mobile number.'; return; }
+    if (custName.length === 1) { if (errEl) errEl.textContent = 'Please enter a full name, or leave it empty.'; return; }
+    if (custPhone !== '' && !/^\d{8,15}$/.test(custPhone)) { if (errEl) errEl.textContent = 'Please enter a valid mobile number, or leave it empty.'; return; }
     if (errEl) errEl.textContent = '';
 
     const btn = document.getElementById('finalConfirmBtn');
