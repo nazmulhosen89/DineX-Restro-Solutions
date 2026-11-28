@@ -640,11 +640,81 @@ function render() {
             <div class="total-box" style="display:flex; justify-content:space-between; border-top: 1px dashed #ccc; padding-top:10px;">
                 <span>Total</span><span>${grand.toFixed(2)}৳</span>
             </div>
-            <button class="btn-place-order" style="margin-top:15px;" onclick="placeOrder(${grand})">PLACE ORDER</button>
+            <button class="btn-place-order" style="margin-top:15px;" onclick="openConfirmOrder(${grand})">PLACE ORDER</button>
         `;
     } else { 
         document.getElementById('cart-summary').innerHTML = ''; 
     }
+}
+
+// Optional customer details for dine-in, take-out and self-service (delivery has its own required form)
+function cleanPhone(v) { return String(v || '').replace(/\D/g, ''); }
+// Popup before the order is sent: what the order has, the total, optional name and mobile, and Confirm
+function poEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function openConfirmOrder(total) {
+    if (orderMeta && orderMeta.type === 'delivery') { placeOrder(total); return; }
+    const labels = { dine_in: 'Dine-in', take_out: 'Take-out', self_service: 'Self-service' };
+    const rows = cart.map(function (i) {
+        return '<div style="display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed #e2e8f0; font-size:14px;">'
+            + '<span>' + poEsc(i.qty) + ' x ' + poEsc(i.name) + '</span>'
+            + '<span>' + (Number(i.price) * Number(i.qty)).toFixed(2) + '৳</span></div>';
+    }).join('');
+    let ov = document.getElementById('confirm-order-ov');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'confirm-order-ov'; document.body.appendChild(ov); }
+    ov.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; z-index:99999; padding:16px;';
+    ov.innerHTML = '<div style="background:#fff; border-radius:16px; max-width:460px; width:100%; padding:20px; box-shadow:0 20px 40px rgba(0,0,0,.25); max-height:90vh; overflow:auto;">'
+        + '<div style="font-size:18px; font-weight:800; color:#0f172a;">Confirm order</div>'
+        + '<div style="font-size:13px; color:#64748b; margin:2px 0 10px;">' + poEsc(labels[orderMeta.type] || '') + '</div>'
+        + '<div>' + rows + '</div>'
+        + '<div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; margin-top:10px;"><span>Total</span><span>' + Number(total).toFixed(2) + '৳</span></div>'
+        + '<div style="margin-top:14px; font-size:12px; font-weight:700; color:#475569;">Customer (optional)</div>'
+        + '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">'
+        + '<input id="popup-cust-name" type="text" maxlength="100" placeholder="Name (optional)" style="padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">'
+        + '<input id="popup-cust-phone" type="tel" maxlength="20" placeholder="Mobile (optional)" style="padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">'
+        + '</div>'
+        + '<div id="popup-cust-err" style="color:#dc2626; font-size:12px; font-weight:700; margin-top:6px; min-height:16px;"></div>'
+        + '<div style="display:flex; gap:10px; margin-top:14px;">'
+        + '<button id="popup-back" style="flex:1; padding:12px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; font-weight:700; cursor:pointer;">Back</button>'
+        + '<button id="popup-confirm" style="flex:2; padding:12px; border:none; border-radius:10px; background:#16a34a; color:#fff; font-weight:800; cursor:pointer;">Confirm order</button>'
+        + '</div></div>';
+    ov.style.display = 'flex';
+    document.getElementById('popup-back').onclick = function () { ov.style.display = 'none'; };
+    document.getElementById('popup-confirm').onclick = function () {
+        const err = document.getElementById('popup-cust-err');
+        const ph = cleanPhone(document.getElementById('popup-cust-phone').value);
+        if (ph !== '' && !/^\d{8,15}$/.test(ph)) { err.textContent = 'Please enter a valid mobile number, or leave it empty.'; return; }
+        ov.style.display = 'none';
+        placeOrder(total);
+    };
+}
+
+function customerForOrder() {
+    if (deliveryCustomer) {
+        return { name: deliveryCustomer.name, phone: deliveryCustomer.phone, address: deliveryCustomer.address, note: deliveryCustomer.note };
+    }
+    const nEl = document.getElementById('popup-cust-name') || document.getElementById('opt-cust-name');
+    const n = (nEl ? nEl.value : '').trim();
+    const pEl = document.getElementById('popup-cust-phone') || document.getElementById('opt-cust-phone');
+    const p = cleanPhone(pEl ? pEl.value : '');
+    return { name: n, phone: p, address: '', note: '' };
+}
+function ensureOptionalCustomerBox() {
+    if (document.getElementById('opt-cust-box')) return;
+    const summary = document.getElementById('cart-summary');
+    if (!summary) return;
+    const box = document.createElement('div');
+    box.id = 'opt-cust-box';
+    box.style.cssText = 'padding:12px 20px; background:#fff; border-top:1px solid #e2e8f0; display:none;';
+    box.innerHTML = '<div style="font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;">Customer details (optional)</div>'
+        + '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">'
+        + '<input id="opt-cust-name" type="text" maxlength="100" placeholder="Name (optional)" style="padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">'
+        + '<input id="opt-cust-phone" type="tel" maxlength="20" placeholder="Mobile (optional)" style="padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">'
+        + '</div>';
+    summary.parentNode.insertBefore(box, summary);
+    setInterval(function () {
+        const isDelivery = (typeof orderMeta !== 'undefined' && orderMeta && orderMeta.type === 'delivery');
+        box.style.display = (isDelivery || !cart || cart.length === 0) ? 'none' : 'block';
+    }, 400);
 }
 
 function placeOrder(grandTotal) {
@@ -679,10 +749,10 @@ function placeOrder(grandTotal) {
             table_id: orderMeta.table_id,
             order_type: orderMeta.type,
             order_source: orderMeta.type === 'self_service' ? 'self' : 'pos',
-            customer_name: deliveryCustomer ? deliveryCustomer.name : '',
-            customer_phone: deliveryCustomer ? deliveryCustomer.phone : '',
-            delivery_address: deliveryCustomer ? deliveryCustomer.address : '',
-            delivery_note: deliveryCustomer ? deliveryCustomer.note : '',
+            customer_name: customerForOrder().name,
+            customer_phone: customerForOrder().phone,
+            delivery_address: customerForOrder().address,
+            delivery_note: customerForOrder().note,
             items: JSON.stringify(processedCart),
             subtotal: sub,
             tax_amount: vatVal,
