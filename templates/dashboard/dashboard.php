@@ -95,6 +95,7 @@ $settings_sections = [
     'online'      => [ 'Online & Delivery', 'online-settings' ],
     'offers'      => [ 'Offers',          'offers' ],
     'roles'       => [ 'Roles',           'roles' ],
+    'services'    => [ 'Services',        'services' ],
     'license'     => [ 'License',         'license' ],
 ];
 if ( 'settings' === $current_tab && qrrs_is_full_admin() ) {
@@ -248,6 +249,13 @@ if ( 'settings' === $current_tab && qrrs_is_full_admin() ) {
 
                 if ( function_exists( 'qrrs_tab_allowed' ) && ! qrrs_tab_allowed( $current_tab ) ) { $current_tab = 'denied'; }
                 echo function_exists( 'qrrs_hide_forms_script' ) ? qrrs_hide_forms_script() : '';
+                $__rid_f = intval( qrrs_inventory_get_active_restaurant_id() );
+                $__pset_f = function_exists( 'qrrs_printer_get' ) ? qrrs_printer_get( $__rid_f ) : [];
+                $__fl = array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', (string) ( $__pset_f['footer'] ?? '' ) ) ) );
+                $__rn = $wpdb->get_var( $wpdb->prepare( "SELECT restaurant_name FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", $__rid_f ) );
+                if ( $__rn ) { $__fl[] = 'Developed for ' . $__rn; }
+                $__fl[] = 'Proudly powered by DineX Restro Solutions';
+                echo '<script>window.qrrsExportFooter = ' . wp_json_encode( array_values( $__fl ) ) . ';</script>';
                 switch ($current_tab) {
                     case 'offers':
                         if ( function_exists( 'qrrs_offers_render' ) ) { qrrs_offers_render( qrrs_inventory_get_active_restaurant_id() ); }
@@ -256,6 +264,9 @@ if ( 'settings' === $current_tab && qrrs_is_full_admin() ) {
                         if ( function_exists( 'qrrs_att_manager_qr_render' ) ) { qrrs_att_manager_qr_render( qrrs_inventory_get_active_restaurant_id() ); }
                         if ( function_exists( 'qrrs_att_scanner_render' ) ) { qrrs_att_scanner_render( qrrs_inventory_get_active_restaurant_id() ); }
                         if ( function_exists( 'qrrs_att_self_render' ) ) { qrrs_att_self_render( qrrs_inventory_get_active_restaurant_id() ); }
+                        break;
+                    case 'services':
+                        if ( function_exists( 'qrrs_services_render' ) ) { qrrs_services_render( qrrs_inventory_get_active_restaurant_id() ); }
                         break;
                     case 'roles':
                         if ( function_exists( 'qrrs_roles_render' ) ) { qrrs_roles_render( qrrs_inventory_get_active_restaurant_id() ); }
