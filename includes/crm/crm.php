@@ -10,9 +10,10 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  */
 
 function qrrs_normalize_phone( $raw ) {
-    $p = preg_replace( '/[\s\-]/', '', (string) $raw );
-    if ( 0 === strpos( $p, '+880' ) ) $p = '0' . substr( $p, 4 );
-    elseif ( 0 === strpos( $p, '880' ) ) $p = '0' . substr( $p, 3 );
+    // digits only: removes +, spaces, dashes and any suffix such as @c.us
+    $p = preg_replace( '/\D/', '', (string) $raw );
+    // a Bangladesh number with the country code becomes the local 01… form
+    if ( 0 === strpos( $p, '880' ) && strlen( $p ) >= 12 ) $p = '0' . substr( $p, 3 );
     return $p;
 }
 
