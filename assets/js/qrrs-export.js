@@ -31,6 +31,12 @@
                 doc.text(period, 14, 20);
                 doc.text('Generated: ' + new Date().toLocaleDateString(), w - 14, 20, { align: 'right' });
                 doc.autoTable({ html: t, startY: 26, styles: { fontSize: 9, cellPadding: 3 }, headStyles: { fillColor: [30, 41, 59] } });
+                var footLines = window.qrrsExportFooter || [];
+                var fy = doc.internal.pageSize.getHeight() - 10 - (footLines.length - 1) * 4;
+                footLines.forEach(function (line, i) {
+                    doc.setFontSize(8); doc.setFont(undefined, 'normal');
+                    doc.text(String(line), w / 2, fy + i * 4, { align: 'center' });
+                });
                 doc.save(filename + '-' + new Date().toISOString().slice(0, 10) + '.pdf');
             });
         });
