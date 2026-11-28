@@ -179,7 +179,7 @@ function qrrs_tab_allowed( $tab ) {
     // every restaurant system user can see their own attendance
     if ( 'attendance' === $tab ) return function_exists( 'qrrs_is_system_user_only' ) && qrrs_is_system_user_only();
     if ( in_array( $tab, [ 'restaurants', 'license' ], true ) ) return function_exists( 'qrrs_is_full_admin' ) && qrrs_is_full_admin();
-    if ( in_array( $tab, [ 'add-staff', 'online-settings', 'roles', 'offers' ], true ) ) return qrrs_menu_allowed( 'settings' );
+    if ( in_array( $tab, [ 'add-staff', 'online-settings', 'roles', 'offers', 'services' ], true ) ) return qrrs_menu_allowed( 'settings' );
     if ( 'closing' === $tab ) return qrrs_menu_allowed( 'accounts' );
     return qrrs_menu_allowed( $tab );
 }
