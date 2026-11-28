@@ -66,6 +66,8 @@ require_once QRRS_PATH . 'includes/billing/receipt.php';
 require_once QRRS_PATH . 'includes/hr/attendance.php';
 require_once QRRS_PATH . 'includes/restaurant/roles.php';
 require_once QRRS_PATH . 'includes/hr/attendance-log.php';
+require_once QRRS_PATH . 'includes/services/services.php';
+require_once QRRS_PATH . 'includes/services/notify.php';
 require_once QRRS_PATH . 'includes/hr/leave-types.php';
 require_once QRRS_PATH . 'includes/hr/leaves.php';
 
@@ -526,14 +528,19 @@ function handle_qr_order_placement() {
     $staff_self = 'self' === $source && is_user_logged_in()
         && function_exists( 'qrrs_current_user_can_operate_restaurant' )
         && qrrs_current_user_can_operate_restaurant( $res_id );
-    $customer_required = ( 'qr' === $source ) || ( 'self' === $source && ! $staff_self ) || ( 'delivery' === $order_type );
+    // Only delivery needs name and mobile. Every other order type can leave them empty.
+    $customer_required = ( 'delivery' === $order_type );
     if ( $customer_required ) {
-        if ( mb_strlen( trim( $cust_name ) ) < 2 || ! preg_match( '/^01[3-9]\d{8}$/', $cust_phone ) ) {
+        if ( mb_strlen( trim( $cust_name ) ) < 2 || ! preg_match( '/^\d{8,15}$/', $cust_phone ) ) {
             wp_send_json_error( 'Please enter your name and a valid mobile number.' );
         }
         if ( 'delivery' === $order_type && mb_strlen( trim( $cust_addr ) ) < 5 ) {
             wp_send_json_error( 'Please enter your delivery address.' );
         }
+    }
+    // a number that is given must still be a number (digits only, 8 to 15 digits)
+    if ( '' !== $cust_phone && ! preg_match( '/^\d{8,15}$/', $cust_phone ) ) {
+        wp_send_json_error( 'Please enter a valid mobile number, or leave it empty.' );
     }
     $delivery_customer = [];
     if ( '' !== $cust_name || '' !== $cust_phone ) {
