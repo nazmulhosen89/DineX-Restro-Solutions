@@ -186,8 +186,9 @@ $active_res_name = $wpdb->get_var($wpdb->prepare("SELECT restaurant_name FROM $r
         .qs-login{display:none;margin-top:12px;padding:14px;border:1px dashed #94a3b8;border-radius:12px;background:#f8fafc;}
         .qs-login.show{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;}
         .qs-login-toggle{display:flex;align-items:center;gap:10px;font-weight:800;color:#0f172a;cursor:pointer;}
+        .qs-form{padding:0 !important;margin:0 !important;}
         </style>
-        <form method="POST" class="qrrs-form" id="sf-form">
+        <form method="POST" class="qs-form" id="sf-form">
             <input type="hidden" name="restaurant_id" value="<?php echo $active_res_id; ?>">
             <?php
                 global $wpdb;
