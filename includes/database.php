@@ -810,6 +810,19 @@ class QRRS_Database {
             KEY restaurant_att (restaurant_id, staff_id, work_date)
         ) $charset_collate;";
         dbDelta( $sql_att );
+
+        // add-on prices that depend on the pizza size: one row per add-on value and size
+        $sql_addon_price = "CREATE TABLE {$prefix}addon_size_prices (
+            id bigint(20) NOT NULL AUTO_INCREMENT,
+            restaurant_id bigint(20) NOT NULL,
+            menu_item_id bigint(20) NOT NULL,
+            value_id bigint(20) NOT NULL,
+            size_label varchar(150) NOT NULL,
+            price decimal(10,2) NOT NULL DEFAULT 0.00,
+            PRIMARY KEY (id),
+            KEY restaurant_addon (restaurant_id, menu_item_id, value_id)
+        ) $charset_collate;";
+        dbDelta( $sql_addon_price );
         dbDelta( $sql_rooms );
         dbDelta( $sql_stock_movements );
         dbDelta( $sql_requisitions );
