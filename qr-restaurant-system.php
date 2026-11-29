@@ -68,6 +68,8 @@ require_once QRRS_PATH . 'includes/restaurant/roles.php';
 require_once QRRS_PATH . 'includes/hr/attendance-log.php';
 require_once QRRS_PATH . 'includes/services/services.php';
 require_once QRRS_PATH . 'includes/services/notify.php';
+require_once QRRS_PATH . 'includes/restaurant/setup-wizard.php';
+require_once QRRS_PATH . 'includes/menu/menu-import.php';
 require_once QRRS_PATH . 'includes/hr/leave-types.php';
 require_once QRRS_PATH . 'includes/hr/leaves.php';
 
