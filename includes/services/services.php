@@ -18,6 +18,14 @@ function qrrs_svc_catalog() {
                 'meta'   => [ 'label' => 'Meta WhatsApp Cloud API (official)', 'fields' => [ 'phone_number_id' => 'Phone number ID', 'access_token' => 'Access token' ], 'secret' => [ 'access_token' ], 'testable' => false ],
             ],
         ],
+        'payment' => [
+            'label'     => 'Online payment (bKash / Nagad / card)',
+            'providers' => [
+                'bkash'      => [ 'label' => 'bKash', 'fields' => [ 'app_key' => 'App key', 'app_secret' => 'App secret', 'username' => 'Username', 'password' => 'Password' ], 'secret' => [ 'app_secret', 'password' ], 'testable' => false ],
+                'nagad'      => [ 'label' => 'Nagad', 'fields' => [ 'merchant_id' => 'Merchant ID', 'public_key' => 'Public key', 'private_key' => 'Private key' ], 'secret' => [ 'private_key' ], 'testable' => false ],
+                'sslcommerz' => [ 'label' => 'SSLCommerz (cards & mobile banking)', 'fields' => [ 'store_id' => 'Store ID', 'store_password' => 'Store password' ], 'secret' => [ 'store_password' ], 'testable' => false ],
+            ],
+        ],
         'sms' => [
             'label'     => 'SMS / OTP',
             'providers' => [
