@@ -96,6 +96,8 @@ $settings_sections = [
     'offers'      => [ 'Offers',          'offers' ],
     'roles'       => [ 'Roles',           'roles' ],
     'services'    => [ 'Services',        'services' ],
+    'setup'       => [ 'Setup',           'setup' ],
+    'menu-import' => [ 'Menu import',     'menu-import' ],
     'license'     => [ 'License',         'license' ],
 ];
 if ( 'settings' === $current_tab && qrrs_is_full_admin() ) {
@@ -104,6 +106,10 @@ if ( 'settings' === $current_tab && qrrs_is_full_admin() ) {
     if ( ! isset( $settings_sections[ $settings_sub ] ) ) $settings_sub = 'restaurants';
     $current_tab = $settings_sections[ $settings_sub ][1];
 }
+// the links that keep the page where it is (Settings stays on the same section after a restaurant change)
+$nav_tab = ! empty( $is_settings ) ? 'settings' : $current_tab;
+$nav_set = ! empty( $is_settings ) ? $settings_sub : '';
+$nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . rawurlencode( $nav_set ) : '' );
 ?>
 
 <div class="qrrs-dashboard-container">
@@ -147,7 +153,7 @@ if ( 'settings' === $current_tab && qrrs_is_full_admin() ) {
             <a href="<?php echo home_url(); ?>" class="home-btn" style="text-decoration:none; color:#333;"><span class="material-icons-outlined">home</span></a>
             
             <?php if ( qrrs_is_full_admin() ) : ?>
-                <select onchange="location.href='?tab=<?php echo $current_tab; ?>&set_res=' + this.value" style="padding: 8px; border-radius: 6px; border: 1px solid #ddd; font-size: 13px; background: #fff; cursor: pointer;">
+                <select onchange="location.href='?<?php echo $nav_qs; ?>&set_res=' + this.value" style="padding: 8px; border-radius: 6px; border: 1px solid #ddd; font-size: 13px; background: #fff; cursor: pointer;">
                     <option value="">-- Switch Restaurant --</option>
                     <?php 
                     $all_res = $wpdb->get_results("SELECT id, restaurant_name FROM {$wpdb->prefix}qrrs_restaurants");
@@ -231,7 +237,7 @@ if ( 'settings' === $current_tab && qrrs_is_full_admin() ) {
                         foreach ($restaurants as $res) {
                             $logo_src = !empty($res->restaurant_logo) ? $res->restaurant_logo : $default_img_url;
 
-                            echo '<a href="?tab='.$current_tab.'&set_res='.$res->id.'" style="min-width: 180px; background:#fff; border:1px solid #ddd; padding:20px; border-radius:12px; text-decoration:none; color:#333; font-weight:600; box-shadow:0 4px 10px rgba(0,0,0,0.05); text-align:center; display: flex; flex-direction: column; align-items: center; gap: 10px; transition: transform 0.2s;">
+                            echo '<a href="?'.$nav_qs.'&set_res='.$res->id.'" style="min-width: 180px; background:#fff; border:1px solid #ddd; padding:20px; border-radius:12px; text-decoration:none; color:#333; font-weight:600; box-shadow:0 4px 10px rgba(0,0,0,0.05); text-align:center; display: flex; flex-direction: column; align-items: center; gap: 10px; transition: transform 0.2s;">
                                     <img src="' . esc_url($logo_src) . '" alt="'.esc_attr($res->restaurant_name).'" style="width: 60px; height: 60px; object-fit: cover; border-radius: 50%; border: 2px solid #eee;">
                                     <span>'.esc_html($res->restaurant_name).'</span>
                                 </a>';
@@ -264,6 +270,12 @@ if ( 'settings' === $current_tab && qrrs_is_full_admin() ) {
                         if ( function_exists( 'qrrs_att_manager_qr_render' ) ) { qrrs_att_manager_qr_render( qrrs_inventory_get_active_restaurant_id() ); }
                         if ( function_exists( 'qrrs_att_scanner_render' ) ) { qrrs_att_scanner_render( qrrs_inventory_get_active_restaurant_id() ); }
                         if ( function_exists( 'qrrs_att_self_render' ) ) { qrrs_att_self_render( qrrs_inventory_get_active_restaurant_id() ); }
+                        break;
+                    case 'menu-import':
+                        if ( function_exists( 'qrrs_menu_import_render' ) ) { qrrs_menu_import_render( qrrs_inventory_get_active_restaurant_id() ); }
+                        break;
+                    case 'setup':
+                        if ( function_exists( 'qrrs_setup_render' ) ) { qrrs_setup_render( qrrs_inventory_get_active_restaurant_id() ); }
                         break;
                     case 'services':
                         if ( function_exists( 'qrrs_services_render' ) ) { qrrs_services_render( qrrs_inventory_get_active_restaurant_id() ); }
