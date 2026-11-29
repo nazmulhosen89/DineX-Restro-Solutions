@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
  * Order status messages on WhatsApp.
- *  - When an order becomes ready or is cancelled, the customer gets a WhatsApp message,
+ *  - When an order becomes ready, cancelled, out for delivery or delivered, the customer gets a WhatsApp message,
  *    if a phone number was given and the WhatsApp service is connected and turned on.
  *  - The message is sent in the background, so the order screen does not wait for it.
  *  - Each order sends each status message once.
@@ -13,6 +13,12 @@ function qrrs_notify_text( $status, $order_id, $restaurant_name, $customer ) {
     $name = $customer !== '' ? $customer : 'there';
     if ( 'ready' === $status ) {
         return "Hello {$name}, your order #{$order_id} from {$restaurant_name} is ready. Thank you!";
+    }
+    if ( 'out_for_delivery' === $status ) {
+        return "Hello {$name}, your order #{$order_id} from {$restaurant_name} is on the way. It will reach you soon.";
+    }
+    if ( 'delivered' === $status ) {
+        return "Hello {$name}, your order #{$order_id} from {$restaurant_name} has been delivered. Thank you for ordering with us!";
     }
     return "Sorry {$name}, your order #{$order_id} from {$restaurant_name} has been cancelled.";
 }
@@ -27,7 +33,7 @@ function qrrs_svc_send_whatsapp( $rid, $to, $text ) {
 }
 
 add_action( 'qrrs_order_status_changed', function ( $order_id, $status ) {
-    if ( ! in_array( $status, [ 'ready', 'cancelled' ], true ) ) return;
+    if ( ! in_array( $status, [ 'ready', 'cancelled', 'out_for_delivery', 'delivered' ], true ) ) return;
     global $wpdb;
     $order_id = intval( $order_id );
     $rid = (int) $wpdb->get_var( $wpdb->prepare( "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_orders WHERE id = %d", $order_id ) );
