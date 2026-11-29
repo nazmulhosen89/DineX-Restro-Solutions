@@ -93,19 +93,22 @@ function qrrs_salary_render( $restaurant_id ) {
     $staff = $wpdb->get_results( $wpdb->prepare(
         "SELECT * FROM {$wpdb->prefix}qrrs_staff WHERE restaurant_id = %d AND status = 'active' ORDER BY id", $rid ) );
     $money = fn( $v ) => number_format( (float) $v, 2 ) . ' ৳';
-    $inp   = 'padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;';
     ?>
     <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; margin-top:14px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+        
+        <!-- হেডার ও এক লাইনে ফিক্সড ফিল্টার ফর্ম -->
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:16px; background:#f8fafc; padding:14px 18px; border-radius:12px; border:1px solid #f1f5f9;">
             <div>
-                <div style="font-size:15px; font-weight:800; color:#0f172a;">Salary</div>
-                <div style="font-size:13px; color:#64748b;">Pick a date. Each staff member is shown for the pay cycle that contains it.</div>
+                <div style="font-size:15px; font-weight:800; color:#0f172a;">Salary & Payroll</div>
+                <div style="font-size:13px; color:#64748b; margin-top:2px;">Pick a date. Each staff member is shown for the pay cycle that contains it.</div>
             </div>
-            <form method="get" style="display:flex; gap:8px; align-items:center; margin:0;">
+            
+            <!-- এক লাইনে আনার জন্য ফ্লেক্স লেআউট -->
+            <form method="get" style="display:flex; align-items:center; gap:8px; margin:0; flex-wrap:nowrap;">
                 <input type="hidden" name="tab" value="accounts">
                 <input type="hidden" name="acc" value="hr">
-                <input type="date" name="sal" value="<?php echo esc_attr( $date ); ?>" style="<?php echo $inp; ?>">
-                <button type="submit" style="padding:8px 14px; border:none; border-radius:8px; background:#0f172a; color:#fff; font-weight:700; cursor:pointer;">Show</button>
+                <input type="date" name="sal" value="<?php echo esc_attr( $date ); ?>" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff; color:#0f172a; outline:none; height:38px; box-sizing:border-box;">
+                <button type="submit" style="padding:0 18px; height:38px; border:none; border-radius:8px; background:#0f172a; color:#fff; font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap; box-shadow:0 2px 4px rgba(15,23,42,0.1);">Show</button>
             </form>
         </div>
 
@@ -140,7 +143,7 @@ function qrrs_salary_render( $restaurant_id ) {
                     <td style="padding:10px;">
                     <?php if ( $paid ) : ?>
                         <span style="background:#dcfce7; color:#166534; font-size:11px; font-weight:800; padding:3px 8px; border-radius:6px;">Paid <?php echo esc_html( date( 'd M', strtotime( $paid->paid_at ) ) ); ?></span>
-                    <?php elseif ( $can ) : ?>
+                    <?elseif ( $can ) : ?>
                         <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Record this payment?');" style="margin:0;">
                             <input type="hidden" name="action" value="qrrs_salary_pay">
                             <input type="hidden" name="restaurant_id" value="<?php echo $rid; ?>">
@@ -154,7 +157,7 @@ function qrrs_salary_render( $restaurant_id ) {
                             <button type="submit" style="padding:6px 12px; border:none; border-radius:8px; background:#16a34a; color:#fff; font-size:12px; font-weight:800; cursor:pointer;">Record payment</button>
                         </form>
                     <?php else : ?>
-                        <span style="background:#fef3c7; color:#92400e; font-size:11px; font-weight:800; padding:3px 8px; border-radius:6px;">Due</span>
+                        <span style="background:#fef3c7; color:#92400e; font-size:11px; font-weight:800; padding:3px 8px; border-radius:10px;">Due</span>
                     <?php endif; ?>
                     </td>
                 </tr>
@@ -162,7 +165,7 @@ function qrrs_salary_render( $restaurant_id ) {
             </tbody>
         </table>
         </div>
-        <div style="font-size:12px; color:#64748b; margin-top:10px;">Deduction = unpaid leave days × per-day rate. Paid leave is not deducted. Per-day rate: daily = amount, weekly = amount ÷ 7, half month = amount ÷ 15, monthly = amount ÷ 30.</div>
+        <div style="font-size:12px; color:#64748b; margin-top:12px;">Deduction = unpaid leave days × per-day rate. Paid leave is not deducted. Per-day rate: daily = amount, weekly = amount ÷ 7, half month = amount ÷ 15, monthly = amount ÷ 30.</div>
         <?php endif; ?>
     </div>
     <?php
