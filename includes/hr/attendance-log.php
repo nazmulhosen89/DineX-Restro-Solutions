@@ -116,7 +116,7 @@ function qrrs_att_report_render( $restaurant_id ) {
             <form method="get" style="display:flex; gap:8px; margin:0;">
                 <input type="hidden" name="tab" value="accounts"><input type="hidden" name="acc" value="hr">
                 <input type="month" name="att_month" value="<?php echo esc_attr( $month ); ?>" style="<?php echo $inp; ?>">
-                <button type="submit" style="padding:8px 14px; border:none; border-radius:8px; background:#0f172a; color:#fff; font-weight:700;">Show</button>
+                <button type="submit" style="float:right; padding:8px 14px; border:none; border-radius:8px; background:#0f172a; color:#fff; font-weight:700;">Show</button>
             </form>
         </div>
         <?php if ( function_exists( 'qrrs_export_buttons' ) ) {
