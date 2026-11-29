@@ -14,7 +14,18 @@
         if (!t) { alert('Nothing to export.'); return; }
         loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', function () {
             var wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(t), 'Report');
+            var ws = XLSX.utils.table_to_sheet(t);
+            // the same footer lines as the PDF and the bill, below the table
+            var footLines = window.qrrsExportFooter || [];
+            if (footLines.length) {
+                var ref = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
+                var row = ref.e.r + 2;
+                footLines.forEach(function (line, i) {
+                    XLSX.utils.sheet_add_aoa(ws, [[String(line)]], { origin: { r: row + i, c: 0 } });
+                });
+                ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: row + footLines.length - 1, c: Math.max(ref.e.c, 0) } });
+            }
+            XLSX.utils.book_append_sheet(wb, ws, 'Report');
             XLSX.writeFile(wb, filename + '-' + new Date().toISOString().slice(0, 10) + '.xlsx');
         });
     };
