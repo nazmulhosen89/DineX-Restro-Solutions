@@ -132,6 +132,7 @@ $has_item_type = in_array('item_type', $item_cols);
                     <a href="?tab=wastage"><span>WST</span> Wastage</a>
                     <a href="?tab=customers"><span>CRM</span> Customers</a>
                     <a href="?tab=profile"><span>👤</span> Profile Settings</a>
+                    <a href="<?php echo esc_url( home_url( '/restaurant-dashboard/?tab=attendance' ) ); ?>"><span>🕒</span> Attendance</a>
                     <a href="?tab=terminal"><span>📊</span> My Performance</a>
                     <hr style="border:0; border-top:1px solid rgba(255,255,255,0.05); margin:5px 0;">
                     <a href="<?php echo wp_logout_url(home_url('/restaurant-login/')); ?>" class="logout-link">
@@ -1150,4 +1151,44 @@ $has_item_type = in_array('item_type', $item_cols);
     });
 
 })(jQuery);
+</script>
+
+<script>
+// Waiter screen: light / dark theme (remembered on this device) and the cart sheet on phones
+(function () {
+    var root = document.getElementById('waiter-terminal-ultra');
+    if (!root) return;
+    var KEY = 'dinex-waiter-theme';
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    function applyTheme(t) {
+        root.setAttribute('data-theme', t);
+        var b = document.getElementById('wt-theme-btn');
+        if (b) { b.textContent = t === 'light' ? '🌙' : '☀️'; b.setAttribute('aria-label', t === 'light' ? 'Dark mode' : 'Light mode'); }
+    }
+    var theme = saved || (prefersLight ? 'light' : 'dark');
+    var header = root.querySelector('.ultra-header');
+    if (header && !document.getElementById('wt-theme-btn')) {
+        var btn = document.createElement('button');
+        btn.id = 'wt-theme-btn';
+        btn.type = 'button';
+        btn.addEventListener('click', function () {
+            theme = theme === 'light' ? 'dark' : 'light';
+            try { localStorage.setItem(KEY, theme); } catch (e) {}
+            applyTheme(theme);
+        });
+        header.appendChild(btn);
+    }
+    applyTheme(theme);
+
+    // phone: tap the cart title to open or close the cart sheet
+    var cart = root.querySelector('.cart-sidebar');
+    var title = root.querySelector('.cart-title');
+    if (cart && title) {
+        title.addEventListener('click', function () {
+            if (window.matchMedia('(max-width: 1023px)').matches) cart.classList.toggle('wt-open');
+        });
+    }
+})();
 </script>
