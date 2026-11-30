@@ -20,9 +20,19 @@ add_action( 'wp_ajax_qrrs_att_token', function () {
     }
     $rid = intval( qrrs_inventory_get_active_restaurant_id() );
     if ( $rid <= 0 ) wp_send_json_error( 'Select a restaurant first.' );
+    // the time of the PC that shows the QR is the time the scans are recorded with
+    $ts = time();
+    $pc_ms = intval( $_POST['client_ms'] ?? 0 );
+    if ( $pc_ms > 0 ) {
+        $pc = (int) floor( $pc_ms / 1000 );
+        if ( abs( $pc - time() ) > 300 ) {
+            wp_send_json_error( 'The clock on this PC is more than 5 minutes off. Fix the PC time, then reload this page.' );
+        }
+        $ts = $pc;
+    }
     $token = wp_generate_password( 24, false, false );
-    set_transient( 'qrrs_att_' . $token, $rid, QRRS_ATT_TTL );
-    wp_send_json_success( [ 'token' => $token, 'ttl' => QRRS_ATT_TTL ] );
+    set_transient( 'qrrs_att_' . $token, [ 'rid' => $rid, 'ts' => $ts ], QRRS_ATT_TTL );
+    wp_send_json_success( [ 'token' => $token, 'ttl' => QRRS_ATT_TTL, 'pc_time' => wp_date( 'h:i:s A', $ts, qrrs_att_tz() ) ] );
 } );
 
 /** Staff: scan a QR and record check in or check out. */
@@ -31,29 +41,30 @@ add_action( 'wp_ajax_qrrs_att_scan', function () {
     if ( ! is_user_logged_in() ) wp_send_json_error( 'Please log in again.' );
     global $wpdb;
     $token = sanitize_text_field( wp_unslash( $_POST['token'] ?? '' ) );
-    $rid   = $token ? get_transient( 'qrrs_att_' . $token ) : false;
-    if ( ! $rid ) wp_send_json_error( 'This QR has expired. Scan the new QR.' );
+    $payload = $token ? get_transient( 'qrrs_att_' . $token ) : false;
+    if ( ! $payload ) wp_send_json_error( 'This QR has expired. Scan the new QR.' );
     delete_transient( 'qrrs_att_' . $token ); // one scan per QR
-    $rid = intval( $rid );
+    $rid = is_array( $payload ) ? intval( $payload['rid'] ) : intval( $payload );
+    $ts  = is_array( $payload ) && ! empty( $payload['ts'] ) ? (int) $payload['ts'] : time();
 
     $me = function_exists( 'qrrs_my_staff_row' ) ? qrrs_my_staff_row( $rid ) : null;
     if ( ! $me ) wp_send_json_error( 'Your account is not linked to this restaurant.' );
     if ( ! function_exists( 'qrrs_attendance_enabled' ) || ! qrrs_attendance_enabled( $rid ) ) wp_send_json_error( 'Attendance is not on for this restaurant.' );
 
-    $now   = current_time( 'mysql' );
-    $today = current_time( 'Y-m-d' );
+    $now   = wp_date( 'Y-m-d H:i:s', $ts, qrrs_att_tz() );
+    $today = wp_date( 'Y-m-d', $ts, qrrs_att_tz() );
     $open  = $wpdb->get_row( $wpdb->prepare(
         "SELECT * FROM {$wpdb->prefix}qrrs_attendance WHERE staff_id = %d AND work_date = %s ORDER BY id DESC LIMIT 1", $me->id, $today ) );
 
     if ( $open && empty( $open->check_out ) ) {
         $wpdb->update( $wpdb->prefix . 'qrrs_attendance', [ 'check_out' => $now, 'source' => 'qr' ], [ 'id' => $open->id ] );
-        wp_send_json_success( [ 'msg' => 'Checked out at ' . wp_date( 'h:i A', strtotime( $now ) ) . '. Have a good rest!' ] );
+        wp_send_json_success( [ 'msg' => 'Checked out at ' . qrrs_att_date( 'h:i A', $ts ) . '. Have a good rest!' ] );
     }
     if ( $open ) wp_send_json_error( 'You have already checked out today.' );
 
     $wpdb->insert( $wpdb->prefix . 'qrrs_attendance', [
         'restaurant_id' => $rid, 'staff_id' => $me->id, 'work_date' => $today, 'check_in' => $now, 'source' => 'qr' ] );
-    wp_send_json_success( [ 'msg' => 'Checked in at ' . wp_date( 'h:i A', strtotime( $now ) ) . '.' ] );
+    wp_send_json_success( [ 'msg' => 'Checked in at ' . qrrs_att_date( 'h:i A', $ts ) . '.' ] );
 } );
 
 /** Manager panel: the QR code that staff scan. Shown only to a manager or admin. */
@@ -66,23 +77,38 @@ function qrrs_att_manager_qr_render( $restaurant_id ) {
             <div style="font-size:13px; color:#64748b; margin:6px 0 10px; max-width:320px;">Show this on the counter screen. Staff open Attendance on their login and scan it. A new QR comes every minute.</div>
             <div id="att-qr-info" style="font-size:13px; color:#334155; font-weight:700;">Loading QR…</div>
         </div>
-        <canvas id="att-qr-canvas" style="border:1px solid #e2e8f0; border-radius:12px; background:#fff;"></canvas>
+        <div id="att-qr-host" style="min-width:260px; min-height:260px; border:1px solid #e2e8f0; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center;"></div>
     </div>
     <script>
+    // while a QR is on screen (or the camera is open), the hand check-in / check-out buttons are off
+    window.qrrsManualLock = function (on) {
+        document.querySelectorAll('.att-manual-btn').forEach(function (b) {
+            if (on) {
+                if (!b.dataset.locked) { b.dataset.prev = b.disabled ? '1' : '0'; b.dataset.locked = '1'; }
+                b.disabled = true; b.style.opacity = '.4'; b.title = 'QR is active. Scan the QR instead.';
+            } else if (b.dataset.locked) {
+                b.disabled = b.dataset.prev === '1'; b.style.opacity = b.disabled ? '.4' : '1'; b.title = ''; delete b.dataset.locked;
+            }
+        });
+    };
     (function () {
         var cfg = { ajax: <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, nonce: <?php echo wp_json_encode( wp_create_nonce( 'qr_order_nonce' ) ); ?> };
-        var canvas = document.getElementById('att-qr-canvas'), info = document.getElementById('att-qr-info');
-        // draw the QR: the library if it loaded, otherwise an image from a QR service
+        var host = document.getElementById('att-qr-host'), info = document.getElementById('att-qr-info');
+        // draw the QR into the same box each time: the library if it loaded, otherwise an image from a QR service
         function draw(text, done) {
+            host.innerHTML = '';
             if (window.QRCode && QRCode.toCanvas) {
-                QRCode.toCanvas(canvas, text, { width: 260, margin: 1 }, function (err) { done(err); });
+                var c = document.createElement('canvas');
+                host.appendChild(c);
+                QRCode.toCanvas(c, text, { width: 260, margin: 1 }, function (err) { done(err); });
                 return;
             }
             var img = new Image();
             img.width = 260; img.height = 260;
-            img.onload = function () { canvas.parentNode.replaceChild(img, canvas); img.id = 'att-qr-canvas'; done(null); };
+            img.onload = function () { done(null); };
             img.onerror = function () { done('No QR picture could be loaded. Check the internet connection.'); };
             img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=1&data=' + encodeURIComponent(text);
+            host.appendChild(img);
         }
         function ensureLib(cb) {
             if (window.QRCode) { cb(); return; }
@@ -92,7 +118,7 @@ function qrrs_att_manager_qr_render( $restaurant_id ) {
             document.head.appendChild(s);
         }
         function load() {
-            fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ action: 'qrrs_att_token', security: cfg.nonce }) })
+            fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ action: 'qrrs_att_token', security: cfg.nonce, client_ms: String(Date.now()) }) })
                 .then(function (r) { return r.text().then(function (t) { return { status: r.status, text: t }; }); })
                 .then(function (res) {
                     var j = null;
@@ -100,7 +126,8 @@ function qrrs_att_manager_qr_render( $restaurant_id ) {
                     if (!j) { info.textContent = 'Server did not answer (HTTP ' + res.status + '): ' + res.text.replace(/<[^>]*>/g, ' ').trim().slice(0, 160); setTimeout(load, 8000); return; }
                     if (!j.success) { info.textContent = j.data || 'Could not create the QR.'; setTimeout(load, 8000); return; }
                     draw(<?php echo wp_json_encode( QRRS_ATT_PREFIX ); ?> + j.data.token, function (err) {
-                        info.textContent = err ? ('QR could not be drawn: ' + err) : 'Valid for 60 seconds. Refreshing…';
+                        info.textContent = err ? ('QR could not be drawn: ' + err) : 'Valid for 60 seconds. PC time ' + (j.data.pc_time || '') + '. Refreshing…';
+                        if (!err) window.qrrsManualLock(true);
                     });
                     setTimeout(load, 55000);
                 })
@@ -139,6 +166,7 @@ function qrrs_att_scanner_render( $restaurant_id ) {
         var stream = null, timer = null, busy = false;
         function say(t, ok) { msg.textContent = t; msg.style.color = ok ? '#166534' : '#991b1b'; }
         function close() {
+            if (window.qrrsManualLock) window.qrrsManualLock(false);
             if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
             if (timer) { clearInterval(timer); timer = null; }
             box.style.display = 'none';
@@ -158,6 +186,7 @@ function qrrs_att_scanner_render( $restaurant_id ) {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('Camera is not available on this device.', false); return; }
             navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (s) {
                 stream = s; box.style.display = 'block'; video.srcObject = s; video.play();
+                if (window.qrrsManualLock) window.qrrsManualLock(true);
                 var detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
                 var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
                 say('Looking for the QR…', true);
