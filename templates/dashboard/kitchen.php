@@ -18,6 +18,20 @@ $sound_url    = QRRS_URL . 'assets/sounds/notification 01.mp3';
 
 
 <div class="kitchen-wrapper">
+
+    <div id="kt-att-overlay" class="wt-att-overlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Attendance">
+        <div class="wt-att-box">
+            <div class="wt-att-head">
+                <span>Attendance</span>
+                <button type="button" id="kt-att-close" class="close-x" aria-label="Close">×</button>
+            </div>
+            <div class="wt-att-body">
+                <?php if ( function_exists( 'qrrs_att_manager_qr_render' ) ) { qrrs_att_manager_qr_render( qrrs_inventory_get_active_restaurant_id() ); } ?>
+                <?php if ( function_exists( 'qrrs_att_scanner_render' ) ) { qrrs_att_scanner_render( qrrs_inventory_get_active_restaurant_id() ); } ?>
+                <?php if ( function_exists( 'qrrs_att_self_render' ) ) { qrrs_att_self_render( qrrs_inventory_get_active_restaurant_id() ); } ?>
+            </div>
+        </div>
+    </div>
     <div class="kitchen-header">
         <div style="display:flex; align-items:center; gap:20px;">
             <div>
@@ -44,6 +58,7 @@ $sound_url    = QRRS_URL . 'assets/sounds/notification 01.mp3';
                 <a href="?tab=requisition"><span>INV</span> Requisition</a>
                 <a href="?tab=wastage"><span>WST</span> Wastage</a>
                 <a href="?tab=profile"><span>👤</span> Profile Settings</a>
+                <a href="#" id="kt-open-att"><span>🕒</span> Attendance</a>
                 <a href="?tab=orders"><span>🍳</span> Orders View</a>
                 <a href="<?php echo wp_logout_url(home_url('/restaurant-login/')); ?>" style="color:#ff7675;"><span>👋</span> Logout</a>
             </div>
@@ -67,13 +82,13 @@ $sound_url    = QRRS_URL . 'assets/sounds/notification 01.mp3';
         ?>
     <?php else: ?>
         <div class="kitchen-stats">
-            <div class="k-stat-box" style="border-color:#00d2d3;"><strong><span id="k-total">0</span></strong><small>Total Orders</small></div>
-            <div class="k-stat-box" style="border-color:#3498db;"><strong><span id="k-confirmed">0</span></strong><small>Confirmed</small></div>
-            <div class="k-stat-box" style="border-color:#f1c40f;"><strong><span id="k-table">0</span></strong><small>Table Orders</small></div>
-            <div class="k-stat-box" style="border-color:#e67e22;"><strong><span id="k-takeaway">0</span></strong><small>Take Away</small></div>
-            <div class="k-stat-box" style="border-color:#2ecc71;"><strong><span id="k-completed">0</span></strong><small>Completed</small></div>
-            <div class="k-stat-box" style="border-color:#e74c3c;"><strong><span id="k-cancelled">0</span></strong><small>Cancelled</small></div>
-            <div class="k-stat-box" style="border-color:#8b5cf6;"><strong><span id="k-capacity">1</span></strong><small>Kitchen Counters</small></div>
+            <div class="k-stat-box" style="border-bottom: 2px solid #00d2d3;"><strong><span id="k-total">0</span></strong><small>Total Orders</small></div>
+            <div class="k-stat-box" style="border-bottom: 2px solid #3498db;"><strong><span id="k-confirmed">0</span></strong><small>Confirmed</small></div>
+            <div class="k-stat-box" style="border-bottom: 2px solid #f1c40f;"><strong><span id="k-table">0</span></strong><small>Table Orders</small></div>
+            <div class="k-stat-box" style="border-bottom: 2px solid #e67e22;"><strong><span id="k-takeaway">0</span></strong><small>Take Away</small></div>
+            <div class="k-stat-box" style="border-bottom: 2px solid #2ecc71;"><strong><span id="k-completed">0</span></strong><small>Completed</small></div>
+            <div class="k-stat-box" style="border-bottom: 2px solid #e74c3c;"><strong><span id="k-cancelled">0</span></strong><small>Cancelled</small></div>
+            <div class="k-stat-box" style="border-bottom: 2px solid #8b5cf6;"><strong><span id="k-capacity">1</span></strong><small>Kitchen Counters</small></div>
         </div>
         <div id="kitchen-display-grid" class="kitchen-grid"></div>
     <?php endif; ?>
@@ -223,7 +238,7 @@ function loadKitchenOrders() {
                     </div>
                     <div style="text-align:right;">
                         <small style="color:#888; display:block; font-size:11px;">${o.time_ago}</small>
-                        <span style="font-size:9px; background:#f1f2f6; padding:2px 6px; border-radius:4px; text-transform:uppercase; font-weight:700;">${o.raw_status.replace('_',' ')}</span>
+                        <span style="font-size:9px; background:#383838a9; padding:2px 6px; border-radius:4px; text-transform:uppercase; font-weight:700;">${o.raw_status.replace('_',' ')}</span>
                     </div>
                 </div>
                 <div class="k-card-body">
@@ -289,4 +304,49 @@ jQuery(document).ready(function() {
     loadKitchenOrders();
     setInterval(loadKitchenOrders, 5000);
 });
+</script>
+
+<script>
+// Kitchen screen: light / dark theme (remembered on this device)
+(function () {
+    var wrap = document.querySelector('.kitchen-wrapper');
+    if (!wrap) return;
+    var KEY = 'dinex-kitchen-theme';
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    var theme = saved || (prefersLight ? 'light' : 'dark');
+    function applyTheme(t) {
+        wrap.setAttribute('data-theme', t);
+        var b = document.getElementById('wt-theme-btn');
+        if (b) { b.textContent = t === 'light' ? '🌙' : '☀️'; b.setAttribute('aria-label', t === 'light' ? 'Dark mode' : 'Light mode'); }
+    }
+    var sound = document.getElementById('soundToggle');
+    if (sound && !document.getElementById('wt-theme-btn')) {
+        var btn = document.createElement('button');
+        btn.id = 'wt-theme-btn';
+        btn.type = 'button';
+        btn.addEventListener('click', function () {
+            theme = theme === 'light' ? 'dark' : 'light';
+            try { localStorage.setItem(KEY, theme); } catch (e) {}
+            applyTheme(theme);
+        });
+        sound.parentNode.insertBefore(btn, sound.nextSibling);
+    }
+    applyTheme(theme);
+
+    // Attendance panel: open from the profile menu, close with x or a tap outside
+    var attOv = document.getElementById('kt-att-overlay');
+    var openAtt = document.getElementById('kt-open-att');
+    if (attOv && openAtt) {
+        openAtt.addEventListener('click', function (e) {
+            e.preventDefault();
+            var dd = document.getElementById('user-dropdown');
+            if (dd) dd.style.display = 'none';
+            attOv.style.display = 'flex';
+        });
+        document.getElementById('kt-att-close').addEventListener('click', function () { attOv.style.display = 'none'; });
+        attOv.addEventListener('click', function (e) { if (e.target === attOv) attOv.style.display = 'none'; });
+    }
+})();
 </script>
