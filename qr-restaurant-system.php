@@ -370,6 +370,13 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             ['bootstrap-css'],
             '1.2.0'
         );
+        // Kitchen screen: responsive, light and dark (only changes the kitchen screen)
+        wp_enqueue_style(
+            'qrrs-kitchen-pro',
+            QRRS_URL . 'assets/css/kitchen-pro.css',
+            ['qrrs-frontend-style'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/kitchen-pro.css' ) ?: '1'
+        );
         // Waiter screen: responsive, light and dark (loads after frontend.css and only changes the waiter screen)
         wp_enqueue_style(
             'qrrs-waiter-pro',
