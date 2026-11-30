@@ -370,6 +370,13 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             ['bootstrap-css'],
             '1.2.0'
         );
+        // Waiter screen: responsive, light and dark (loads after frontend.css and only changes the waiter screen)
+        wp_enqueue_style(
+            'qrrs-waiter-pro',
+            QRRS_URL . 'assets/css/waiter-pro.css',
+            ['qrrs-frontend-style'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/waiter-pro.css' ) ?: '1'
+        );
 
         // --- External Scripts ---
         wp_enqueue_script( 'chart-js', 'https://cdn.jsdelivr.net/npm/chart.js', [], '4.4.2', true );
