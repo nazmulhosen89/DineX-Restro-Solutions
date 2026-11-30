@@ -864,3 +864,24 @@ html body #waiter-terminal-ultra:not([data-theme="light"]) .live-status {
         grid-template-columns: 100px minmax(0, 1fr) 260px;
     }
 }
+
+
+
+
+
+/* Attendance panel (opened from the profile menu) */
+#waiter-terminal-ultra .wt-att-overlay {
+    position: fixed; inset: 0; z-index: 99997;
+    display: flex; align-items: center; justify-content: center;
+    padding: 14px; background: rgba(2, 6, 23, 0.7); backdrop-filter: blur(5px);
+}
+#waiter-terminal-ultra .wt-att-box {
+    width: min(620px, 100%); max-height: 92dvh; overflow-y: auto; padding: 16px;
+    background: var(--wt-surface); color: var(--wt-text); border: 1px solid var(--wt-border);
+    border-radius: 20px; box-shadow: var(--wt-shadow);
+}
+#waiter-terminal-ultra .wt-att-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+    font-size: 17px; font-weight: 800; color: var(--wt-text);
+}
+#waiter-terminal-ultra .wt-att-body > div { margin-bottom: 12px; max-width: 100% !important; }
