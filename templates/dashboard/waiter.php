@@ -103,6 +103,20 @@ $has_item_type = in_array('item_type', $item_cols);
 
 <div id="waiter-terminal-ultra">
 
+    <div id="wt-att-overlay" class="wt-att-overlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Attendance">
+        <div class="wt-att-box">
+            <div class="wt-att-head">
+                <span>Attendance</span>
+                <button type="button" id="wt-att-close" class="close-x" aria-label="Close">×</button>
+            </div>
+            <div class="wt-att-body">
+                <?php if ( function_exists( 'qrrs_att_manager_qr_render' ) ) { qrrs_att_manager_qr_render( $user_res_id ); } ?>
+                <?php if ( function_exists( 'qrrs_att_scanner_render' ) ) { qrrs_att_scanner_render( $user_res_id ); } ?>
+                <?php if ( function_exists( 'qrrs_att_self_render' ) ) { qrrs_att_self_render( $user_res_id ); } ?>
+            </div>
+        </div>
+    </div>
+
     <div class="ultra-header">
         <div class="h-left">
             <div class="app-icon">W</div>
@@ -132,7 +146,7 @@ $has_item_type = in_array('item_type', $item_cols);
                     <a href="?tab=wastage"><span>WST</span> Wastage</a>
                     <a href="?tab=customers"><span>CRM</span> Customers</a>
                     <a href="?tab=profile"><span>👤</span> Profile Settings</a>
-                    <a href="<?php echo esc_url( home_url( '/restaurant-dashboard/?tab=attendance' ) ); ?>"><span>🕒</span> Attendance</a>
+                    <a href="#" id="wt-open-att"><span>🕒</span> Attendance</a>
                     <a href="?tab=terminal"><span>📊</span> My Performance</a>
                     <hr style="border:0; border-top:1px solid rgba(255,255,255,0.05); margin:5px 0;">
                     <a href="<?php echo wp_logout_url(home_url('/restaurant-login/')); ?>" class="logout-link">
@@ -1181,6 +1195,20 @@ $has_item_type = in_array('item_type', $item_cols);
         header.appendChild(btn);
     }
     applyTheme(theme);
+
+    // Attendance panel: open from the profile menu, close with x or a tap outside
+    var attOv = document.getElementById('wt-att-overlay');
+    var openAtt = document.getElementById('wt-open-att');
+    if (attOv && openAtt) {
+        openAtt.addEventListener('click', function (e) {
+            e.preventDefault();
+            var dd = document.getElementById('user-dropdown');
+            if (dd) dd.style.display = 'none';
+            attOv.style.display = 'flex';
+        });
+        document.getElementById('wt-att-close').addEventListener('click', function () { attOv.style.display = 'none'; });
+        attOv.addEventListener('click', function (e) { if (e.target === attOv) attOv.style.display = 'none'; });
+    }
 
     // phone: tap the cart title to open or close the cart sheet
     var cart = root.querySelector('.cart-sidebar');
