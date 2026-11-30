@@ -86,11 +86,11 @@ function qrrs_att_self_render( $restaurant_id ) {
     echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:0;">';
     echo '<input type="hidden" name="action" value="qrrs_att_self"><input type="hidden" name="restaurant_id" value="' . $rid . '"><input type="hidden" name="do" value="in">';
     wp_nonce_field( 'qrrs_att_self' );
-    echo '<button type="submit" ' . ( $in_now ? 'disabled' : '' ) . ' style="padding:14px 22px; border:none; border-radius:12px; background:#16a34a; color:#fff; font-weight:800; font-size:15px; cursor:pointer; opacity:' . ( $in_now ? '.4' : '1' ) . ';">Check in</button></form>';
+    echo '<button type="submit" class="att-manual-btn" ' . ( $in_now ? 'disabled' : '' ) . ' style="padding:14px 22px; border:none; border-radius:12px; background:#16a34a; color:#fff; font-weight:800; font-size:15px; cursor:pointer; opacity:' . ( $in_now ? '.4' : '1' ) . ';">Check in</button></form>';
     echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:0;">';
     echo '<input type="hidden" name="action" value="qrrs_att_self"><input type="hidden" name="restaurant_id" value="' . $rid . '"><input type="hidden" name="do" value="out">';
     wp_nonce_field( 'qrrs_att_self' );
-    echo '<button type="submit" ' . ( $in_now ? '' : 'disabled' ) . ' style="padding:14px 22px; border:none; border-radius:12px; background:#dc2626; color:#fff; font-weight:800; font-size:15px; cursor:pointer; opacity:' . ( $in_now ? '1' : '.4' ) . ';">Check out</button></form>';
+    echo '<button type="submit" class="att-manual-btn" ' . ( $in_now ? '' : 'disabled' ) . ' style="padding:14px 22px; border:none; border-radius:12px; background:#dc2626; color:#fff; font-weight:800; font-size:15px; cursor:pointer; opacity:' . ( $in_now ? '1' : '.4' ) . ';">Check out</button></form>';
     echo '</div></div>';
 }
 
