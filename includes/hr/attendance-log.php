@@ -2,6 +2,18 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
+ * Attendance time: the restaurant's local time (Bangladesh by default), not the server's.
+ * A site can filter it with the 'qrrs_attendance_timezone' filter.
+ */
+function qrrs_att_tz() {
+    return new DateTimeZone( apply_filters( 'qrrs_attendance_timezone', 'Asia/Dhaka' ) );
+}
+function qrrs_att_now() { return wp_date( 'Y-m-d H:i:s', null, qrrs_att_tz() ); }
+function qrrs_att_today() { return wp_date( 'Y-m-d', null, qrrs_att_tz() ); }
+function qrrs_att_month() { return wp_date( 'Y-m', null, qrrs_att_tz() ); }
+function qrrs_att_date( $format, $ts = null ) { return wp_date( $format, $ts, qrrs_att_tz() ); }
+
+/**
  * Attendance records.
  *  - Attendance on: each staff member checks in and out on the Attendance page.
  *  - Attendance off (or for any day): the manager enters the times by hand.
@@ -24,8 +36,8 @@ add_action( 'admin_post_qrrs_att_self', function () {
     $row   = qrrs_my_staff_row( $rid );
     $back  = add_query_arg( [ 'tab' => 'attendance' ], home_url( '/restaurant-dashboard/' ) );
     if ( ! $row || ! qrrs_attendance_enabled( $rid ) ) { wp_safe_redirect( add_query_arg( 'at', 'off', $back ) ); exit; }
-    $now   = current_time( 'mysql' );
-    $today = current_time( 'Y-m-d' );
+    $now   = qrrs_att_now();
+    $today = qrrs_att_today();
     $open  = $wpdb->get_row( $wpdb->prepare(
         "SELECT * FROM {$wpdb->prefix}qrrs_attendance WHERE staff_id = %d AND work_date = %s ORDER BY id DESC LIMIT 1", $row->id, $today ) );
     if ( ( $_POST['do'] ?? '' ) === 'in' ) {
@@ -77,11 +89,11 @@ function qrrs_att_self_render( $restaurant_id ) {
     if ( isset( $msg[ $st ] ) ) echo '<div style="margin:12px 0; padding:10px 14px; background:#f0fdf4; color:#166534; border-radius:10px; font-size:14px;">' . esc_html( $msg[ $st ] ) . '</div>';
     if ( ! $me ) { echo '<p style="color:#64748b;">Your account is not linked to a staff record.</p></div>'; return; }
     if ( ! qrrs_attendance_enabled( $rid ) ) { echo '<p style="color:#64748b;">Attendance is not on. The manager records it.</p></div>'; return; }
-    $today = current_time( 'Y-m-d' );
+    $today = qrrs_att_today();
     $open  = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_attendance WHERE staff_id = %d AND work_date = %s ORDER BY id DESC LIMIT 1", $me->id, $today ) );
     $in_now = $open && empty( $open->check_out );
-    echo '<div style="font-size:13px; color:#64748b; margin:6px 0 16px;">Today: ' . esc_html( wp_date( 'd M Y', current_time( 'timestamp' ) ) ) . '</div>';
-    if ( $open ) echo '<div style="font-size:14px; margin-bottom:14px;">In: <b>' . esc_html( wp_date( 'h:i A', strtotime( $open->check_in ) ) ) . '</b>' . ( $open->check_out ? ' · Out: <b>' . esc_html( wp_date( 'h:i A', strtotime( $open->check_out ) ) ) . '</b>' : ' · <span style="color:#16a34a;font-weight:700;">working now</span>' ) . '</div>';
+    echo '<div style="font-size:13px; color:#64748b; margin:6px 0 16px;">Today: ' . esc_html( qrrs_att_date( 'd M Y', time() ) ) . '</div>';
+    if ( $open ) echo '<div style="font-size:14px; margin-bottom:14px;">In: <b>' . esc_html( qrrs_att_date( 'h:i A', strtotime( $open->check_in ) ) ) . '</b>' . ( $open->check_out ? ' · Out: <b>' . esc_html( qrrs_att_date( 'h:i A', strtotime( $open->check_out ) ) ) . '</b>' : ' · <span style="color:#16a34a;font-weight:700;">working now</span>' ) . '</div>';
     echo '<div style="display:flex; gap:12px;">';
     echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:0;">';
     echo '<input type="hidden" name="action" value="qrrs_att_self"><input type="hidden" name="restaurant_id" value="' . $rid . '"><input type="hidden" name="do" value="in">';
@@ -98,7 +110,7 @@ function qrrs_att_self_render( $restaurant_id ) {
 function qrrs_att_report_render( $restaurant_id ) {
     global $wpdb;
     $rid   = intval( $restaurant_id );
-    $month = preg_match( '/^\d{4}-\d{2}$/', $_GET['att_month'] ?? '' ) ? $_GET['att_month'] : current_time( 'Y-m' );
+    $month = preg_match( '/^\d{4}-\d{2}$/', $_GET['att_month'] ?? '' ) ? $_GET['att_month'] : qrrs_att_month();
     $one   = intval( $_GET['att_staff'] ?? 0 );
     if ( $one > 0 ) { qrrs_att_staff_detail( $rid, $one, $month ); return; }
     $from  = $month . '-01';
@@ -240,7 +252,7 @@ function qrrs_att_manual_render( $restaurant_id ) {
                     <?php foreach ( $staff as $s ) : ?><option value="<?php echo intval( $s->id ); ?>"><?php echo esc_html( $s->label ); ?></option><?php endforeach; ?>
                 </select></label>
             <label style="font-size:12px; font-weight:700; color:#334155;">Date
-                <input type="date" name="work_date" required value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" style="<?php echo $inp; ?> margin-top:4px;"></label>
+                <input type="date" name="work_date" required value="<?php echo esc_attr( qrrs_att_today() ); ?>" style="<?php echo $inp; ?> margin-top:4px;"></label>
             <label style="font-size:12px; font-weight:700; color:#334155;">Check in
                 <input type="time" name="check_in" required style="<?php echo $inp; ?> margin-top:4px;"></label>
             <label style="font-size:12px; font-weight:700; color:#334155;">Check out
@@ -319,7 +331,7 @@ function qrrs_att_staff_detail( $restaurant_id, $staff_id, $month ) {
                 ?>
                 <?php if ( empty( $dayrecs ) ) : ?>
                 <tr style="border-top:1px solid #f1f5f9; color:#94a3b8;">
-                    <td style="padding:8px 10px;"><?php echo esc_html( wp_date( 'd M (D)', strtotime( $date ) ) ); ?></td>
+                    <td style="padding:8px 10px;"><?php echo esc_html( qrrs_att_date( 'd M (D)', strtotime( $date ) ) ); ?></td>
                     <td style="padding:8px 10px;">—</td><td style="padding:8px 10px;">—</td><td style="padding:8px 10px;">—</td><td style="padding:8px 10px;">—</td>
                     <td style="padding:8px 10px;"><?php echo $leave_name !== '' ? esc_html( $leave_name ) : '—'; ?></td>
                 </tr>
@@ -327,9 +339,9 @@ function qrrs_att_staff_detail( $restaurant_id, $staff_id, $month ) {
                     $mins = $r->check_out ? max( 0, ( strtotime( $r->check_out ) - strtotime( $r->check_in ) ) / 60 ) : 0;
                     $total_min += $mins; ?>
                 <tr style="border-top:1px solid #f1f5f9;">
-                    <td style="padding:8px 10px;"><?php echo esc_html( wp_date( 'd M (D)', strtotime( $date ) ) ); ?></td>
-                    <td style="padding:8px 10px;"><?php echo esc_html( wp_date( 'h:i A', strtotime( $r->check_in ) ) ); ?></td>
-                    <td style="padding:8px 10px;"><?php echo $r->check_out ? esc_html( wp_date( 'h:i A', strtotime( $r->check_out ) ) ) : '<span style="color:#16a34a; font-weight:700;">working</span>'; ?></td>
+                    <td style="padding:8px 10px;"><?php echo esc_html( qrrs_att_date( 'd M (D)', strtotime( $date ) ) ); ?></td>
+                    <td style="padding:8px 10px;"><?php echo esc_html( qrrs_att_date( 'h:i A', strtotime( $r->check_in ) ) ); ?></td>
+                    <td style="padding:8px 10px;"><?php echo $r->check_out ? esc_html( qrrs_att_date( 'h:i A', strtotime( $r->check_out ) ) ) : '<span style="color:#16a34a; font-weight:700;">working</span>'; ?></td>
                     <td style="padding:8px 10px;"><?php echo number_format( $mins / 60, 2 ); ?></td>
                     <td style="padding:8px 10px;"><?php echo esc_html( $src[ $r->source ] ?? $r->source ); ?></td>
                     <td style="padding:8px 10px;"><?php echo $leave_name !== '' ? esc_html( $leave_name ) : '—'; ?></td>
@@ -382,7 +394,7 @@ function qrrs_att_staff_table_html( $restaurant_id, $row, $month, $table_id ) {
             if ( ! empty( $dayrecs ) ) $days_present++;
             if ( empty( $dayrecs ) ) : ?>
             <tr style="border-top:1px solid #f1f5f9; color:#94a3b8;">
-                <td style="padding:6px 8px;"><?php echo esc_html( wp_date( 'd M (D)', strtotime( $date ) ) ); ?></td>
+                <td style="padding:6px 8px;"><?php echo esc_html( qrrs_att_date( 'd M (D)', strtotime( $date ) ) ); ?></td>
                 <td style="padding:6px 8px;">—</td><td style="padding:6px 8px;">—</td><td style="padding:6px 8px;">—</td><td style="padding:6px 8px;">—</td>
                 <td style="padding:6px 8px;"><?php echo $leave_name !== '' ? esc_html( $leave_name ) : '—'; ?></td>
             </tr>
@@ -390,9 +402,9 @@ function qrrs_att_staff_table_html( $restaurant_id, $row, $month, $table_id ) {
                 $mins = $r->check_out ? max( 0, ( strtotime( $r->check_out ) - strtotime( $r->check_in ) ) / 60 ) : 0;
                 $total_min += $mins; ?>
             <tr style="border-top:1px solid #f1f5f9;">
-                <td style="padding:6px 8px;"><?php echo esc_html( wp_date( 'd M (D)', strtotime( $date ) ) ); ?></td>
-                <td style="padding:6px 8px;"><?php echo esc_html( wp_date( 'h:i A', strtotime( $r->check_in ) ) ); ?></td>
-                <td style="padding:6px 8px;"><?php echo $r->check_out ? esc_html( wp_date( 'h:i A', strtotime( $r->check_out ) ) ) : 'working'; ?></td>
+                <td style="padding:6px 8px;"><?php echo esc_html( qrrs_att_date( 'd M (D)', strtotime( $date ) ) ); ?></td>
+                <td style="padding:6px 8px;"><?php echo esc_html( qrrs_att_date( 'h:i A', strtotime( $r->check_in ) ) ); ?></td>
+                <td style="padding:6px 8px;"><?php echo $r->check_out ? esc_html( qrrs_att_date( 'h:i A', strtotime( $r->check_out ) ) ) : 'working'; ?></td>
                 <td style="padding:6px 8px;"><?php echo number_format( $mins / 60, 2 ); ?></td>
                 <td style="padding:6px 8px;"><?php echo esc_html( $src[ $r->source ] ?? $r->source ); ?></td>
                 <td style="padding:6px 8px;"><?php echo $leave_name !== '' ? esc_html( $leave_name ) : '—'; ?></td>
