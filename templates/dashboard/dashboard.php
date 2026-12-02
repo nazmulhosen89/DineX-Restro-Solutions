@@ -130,12 +130,13 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
     <?php endif; ?>
 
 
-    <style>
 
-</style>
 
 
     <div class="qrrs-header">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <button type="button" id="dx-menu-btn" class="dx-menu-btn" aria-label="Menu">☰</button>
+        </div>
         <div class="header-left">
            <h1 style="margin:0; font-size: 25px;">DineX Restro Solutions for <span style=" color: #2e7d32; font-weight: 600; display: inline-block;"><?php echo esc_html($active_res_name); ?></span></h1>
             <!-- <?php if ( $active_res_name ) : ?>
@@ -375,4 +376,73 @@ jQuery(document).ready(function($){
         }
     });
 });
+</script>
+
+<script>
+// Dashboard shell: sidebar shown or hidden on desktop (remembered), a drawer on phones, light and dark
+(function () {
+    var box = document.querySelector('.qrrs-dashboard-container');
+    if (!box) return;
+    var KEY_T = 'dinex-dash-theme', KEY_C = 'dinex-dash-collapsed';
+    var st = null, sc = null;
+    try { st = localStorage.getItem(KEY_T); sc = localStorage.getItem(KEY_C); } catch (e) {}
+    var light = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    var theme = st || (light ? 'light' : 'dark');
+    var collapsed = sc === '1';
+    var phone = function () { return window.matchMedia('(max-width: 899px)').matches; };
+
+    // the label of each menu item is the tooltip when the sidebar is collapsed
+    document.querySelectorAll('.qrrs-sidebar ul li a').forEach(function (a) {
+        if (!a.getAttribute('title')) a.setAttribute('title', a.textContent.replace(/\s+/g, ' ').trim());
+    });
+
+    var backdrop = document.createElement('div');
+    backdrop.className = 'dx-backdrop';
+    box.appendChild(backdrop);
+
+    function applyTheme() {
+        box.setAttribute('data-theme', theme);
+        var t = document.getElementById('dx-theme-btn');
+        if (t) t.textContent = theme === 'light' ? '🌙' : '☀️';
+    }
+    function applyShell() {
+        if (phone()) { box.classList.remove('dx-collapsed'); }
+        else { box.classList.toggle('dx-collapsed', collapsed); }
+        box.classList.remove('dx-open');
+        backdrop.classList.remove('show');
+    }
+
+    var menu = document.getElementById('dx-menu-btn');
+    if (menu) menu.addEventListener('click', function () {
+        if (phone()) {
+            var open = !box.classList.contains('dx-open');
+            box.classList.toggle('dx-open', open);
+            backdrop.classList.toggle('show', open);
+        } else {
+            collapsed = !collapsed;
+            try { localStorage.setItem(KEY_C, collapsed ? '1' : '0'); } catch (e) {}
+            box.classList.toggle('dx-collapsed', collapsed);
+        }
+    });
+    backdrop.addEventListener('click', function () { box.classList.remove('dx-open'); backdrop.classList.remove('show'); });
+    // a link in the drawer closes it
+    document.querySelectorAll('.qrrs-sidebar a').forEach(function (a) {
+        a.addEventListener('click', function () { if (phone()) { box.classList.remove('dx-open'); backdrop.classList.remove('show'); } });
+    });
+
+    var header = document.querySelector('.qrrs-header');
+    if (header && !document.getElementById('dx-theme-btn')) {
+        var tb = document.createElement('button');
+        tb.id = 'dx-theme-btn'; tb.type = 'button'; tb.className = 'dx-theme-btn'; tb.setAttribute('aria-label', 'Light or dark mode');
+        tb.addEventListener('click', function () {
+            theme = theme === 'light' ? 'dark' : 'light';
+            try { localStorage.setItem(KEY_T, theme); } catch (e) {}
+            applyTheme();
+        });
+        header.appendChild(tb);
+    }
+    applyTheme();
+    applyShell();
+    window.addEventListener('resize', applyShell);
+})();
 </script>
