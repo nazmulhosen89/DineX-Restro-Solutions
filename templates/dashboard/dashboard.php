@@ -83,11 +83,9 @@ if ( $active_res_id ) {
     $active_res_name = $wpdb->get_var($wpdb->prepare("SELECT restaurant_name FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", $active_res_id));
 }
 
-
-
 $current_tab = isset($_GET['tab']) ? sanitize_text_field($_GET['tab']) : ( ( function_exists( 'qrrs_is_system_user_only' ) && qrrs_is_system_user_only() && ! qrrs_menu_allowed( 'reports' ) ) ? 'attendance' : 'reports' );
 
-// Settings: one menu, several sections (each section opens an existing page)
+// Settings: one menu, several sections
 $is_settings = false;
 $settings_sections = [
     'restaurants' => [ 'Restaurants',     'restaurants' ],
@@ -106,7 +104,6 @@ if ( 'settings' === $current_tab && qrrs_is_full_admin() ) {
     if ( ! isset( $settings_sections[ $settings_sub ] ) ) $settings_sub = 'restaurants';
     $current_tab = $settings_sections[ $settings_sub ][1];
 }
-// the links that keep the page where it is (Settings stays on the same section after a restaurant change)
 $nav_tab = ! empty( $is_settings ) ? 'settings' : $current_tab;
 $nav_set = ! empty( $is_settings ) ? $settings_sub : '';
 $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . rawurlencode( $nav_set ) : '' );
@@ -129,26 +126,15 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
         </div>
     <?php endif; ?>
 
-
-
-
-
     <div class="qrrs-header">
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
             <button type="button" id="dx-menu-btn" class="dx-menu-btn" aria-label="Menu">☰</button>
         </div>
         <div class="header-left">
            <h1 style="margin:0; font-size: 25px;">DineX Restro Solutions for <span style=" color: #2e7d32; font-weight: 600; display: inline-block;"><?php echo esc_html($active_res_name); ?></span></h1>
-            <!-- <?php if ( $active_res_name ) : ?>
-                <div style="background: #e8f5e9; color: #2e7d32; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; display: inline-block; margin-top: 5px; border: 1px solid #c8e6c9;">
-                    📍 Active: <?php echo esc_html($active_res_name); ?>
-                </div>
-            <?php endif; ?> -->
         </div>
 
-        <div class="site-branding">
-            <!-- <?php the_custom_logo(); ?> -->
-        </div>
+        <div class="site-branding"></div>
     
         <div class="user-actions" style="display:flex; align-items:center; gap:15px;">
             <a href="<?php echo home_url(); ?>" class="home-btn" style="text-decoration:none; color:#333;"><span class="material-icons-outlined">home</span></a>
@@ -224,8 +210,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
    
            $default_img_url = plugins_url('assets/images/restaurant.png', dirname(dirname(__FILE__)));
 
-                echo '<div class="no-res-selected" style="text-align:center; padding:50px;  align-content: center;
-  height: 100%;">
+                echo '<div class="no-res-selected" style="text-align:center; padding:50px;  align-content: center; height: 100%;">
                         <div style="margin-bottom:20px;">
                             <img width="100" height="163" src="' . esc_url($default_img_url) . '" alt="Restaurant" style="display:inline-block; vertical-align:middle;">
                         </div>
@@ -324,13 +309,13 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                     case 'billing':
                         include QRRS_PATH . 'includes/billing/payment.php';
                         break;
-    case 'accounts':
-        if ( function_exists( 'qrrs_accounts_render' ) ) { qrrs_accounts_render( qrrs_inventory_get_active_restaurant_id() ); }
-        break;
-    case 'closing':
-        if ( function_exists( 'qrrs_closing_render' ) ) { qrrs_closing_render( qrrs_inventory_get_active_restaurant_id() ); }
-        break;
-    case 'reports':
+                    case 'accounts':
+                        if ( function_exists( 'qrrs_accounts_render' ) ) { qrrs_accounts_render( qrrs_inventory_get_active_restaurant_id() ); }
+                        break;
+                    case 'closing':
+                        if ( function_exists( 'qrrs_closing_render' ) ) { qrrs_closing_render( qrrs_inventory_get_active_restaurant_id() ); }
+                        break;
+                    case 'reports':
                         include QRRS_PATH . 'includes/reports/reports.php';
                         break;
                     case 'profile':
@@ -379,8 +364,21 @@ jQuery(document).ready(function($){
 </script>
 
 <script>
-// Dashboard shell: sidebar shown or hidden on desktop (remembered), a drawer on phones, light and dark
+// Dashboard shell script: Desktop default open, Tablet & Mobile drawer (default close)
 (function () {
+    var ICON_SUN  = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><radialGradient id="dxSun" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fde68a"/><stop offset="100%" stop-color="#f59e0b"/></radialGradient></defs><g stroke="#f97316" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8L6 18M18 6l1.8-1.8"/></g><circle cx="12" cy="12" r="4.6" fill="url(#dxSun)" stroke="#f59e0b" stroke-width="1.2"/></svg>';
+    var ICON_MOON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><linearGradient id="dxMoon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c7d2fe"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs><path d="M21 13.2A8.5 8.5 0 1 1 10.8 3a6.8 6.8 0 0 0 10.2 10.2z" fill="url(#dxMoon)" stroke="#4f46e5" stroke-width="1.2" stroke-linejoin="round"/><circle cx="17.5" cy="6.5" r="1" fill="#a5b4fc"/><circle cx="20.5" cy="10.5" r="0.7" fill="#c7d2fe"/></svg>';
+
+    function styleThemeBtn(b, t) {
+        var light = t === 'light';
+        b.style.cssText = 'position:relative;z-index:5;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;'
+            + 'width:40px;height:40px;min-width:40px;padding:0;border-radius:12px;cursor:pointer;'
+            + 'border:1px solid ' + (light ? 'rgba(245,158,11,.45)' : 'rgba(129,140,248,.45)') + ';'
+            + 'background:' + (light ? '#fffbeb' : '#1e1b4b') + ';'
+            + 'box-shadow:' + (light ? '0 4px 12px rgba(245,158,11,.28)' : '0 4px 14px rgba(99,102,241,.38)') + ';'
+            + 'transition:transform .28s cubic-bezier(.34,1.56,.64,1), box-shadow .25s, border-color .25s;';
+    }
+    
     var box = document.querySelector('.qrrs-dashboard-container');
     if (!box) return;
     var KEY_T = 'dinex-dash-theme', KEY_C = 'dinex-dash-collapsed';
@@ -389,9 +387,10 @@ jQuery(document).ready(function($){
     var light = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
     var theme = st || (light ? 'light' : 'dark');
     var collapsed = sc === '1';
-    var phone = function () { return window.matchMedia('(max-width: 899px)').matches; };
+    
+    // Tablet & Phone (< 1024px) hole drawer mode (default close)
+    var isDrawerMode = function () { return window.matchMedia('(max-width: 1023px)').matches; };
 
-    // the label of each menu item is the tooltip when the sidebar is collapsed
     document.querySelectorAll('.qrrs-sidebar ul li a').forEach(function (a) {
         if (!a.getAttribute('title')) a.setAttribute('title', a.textContent.replace(/\s+/g, ' ').trim());
     });
@@ -403,18 +402,25 @@ jQuery(document).ready(function($){
     function applyTheme() {
         box.setAttribute('data-theme', theme);
         var t = document.getElementById('dx-theme-btn');
-        if (t) t.textContent = theme === 'light' ? '🌙' : '☀️';
+        if (t) { t.innerHTML = theme === 'light' ? ICON_MOON : ICON_SUN; styleThemeBtn(t, theme); }
     }
+
     function applyShell() {
-        if (phone()) { box.classList.remove('dx-collapsed'); }
-        else { box.classList.toggle('dx-collapsed', collapsed); }
-        box.classList.remove('dx-open');
-        backdrop.classList.remove('show');
+        if (isDrawerMode()) {
+            box.classList.remove('dx-collapsed');
+            box.classList.remove('dx-open');
+            backdrop.classList.remove('show');
+        } else {
+            // Desktop-e default open (user collapse/expand preference onujayi)
+            box.classList.toggle('dx-collapsed', collapsed);
+            box.classList.remove('dx-open');
+            backdrop.classList.remove('show');
+        }
     }
 
     var menu = document.getElementById('dx-menu-btn');
     if (menu) menu.addEventListener('click', function () {
-        if (phone()) {
+        if (isDrawerMode()) {
             var open = !box.classList.contains('dx-open');
             box.classList.toggle('dx-open', open);
             backdrop.classList.toggle('show', open);
@@ -424,10 +430,19 @@ jQuery(document).ready(function($){
             box.classList.toggle('dx-collapsed', collapsed);
         }
     });
-    backdrop.addEventListener('click', function () { box.classList.remove('dx-open'); backdrop.classList.remove('show'); });
-    // a link in the drawer closes it
+
+    backdrop.addEventListener('click', function () { 
+        box.classList.remove('dx-open'); 
+        backdrop.classList.remove('show'); 
+    });
+
     document.querySelectorAll('.qrrs-sidebar a').forEach(function (a) {
-        a.addEventListener('click', function () { if (phone()) { box.classList.remove('dx-open'); backdrop.classList.remove('show'); } });
+        a.addEventListener('click', function () { 
+            if (isDrawerMode()) { 
+                box.classList.remove('dx-open'); 
+                backdrop.classList.remove('show'); 
+            } 
+        });
     });
 
     var header = document.querySelector('.qrrs-header');
