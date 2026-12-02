@@ -1169,6 +1169,21 @@ $has_item_type = in_array('item_type', $item_cols);
 
 <script>
 // Waiter screen: light / dark theme (remembered on this device) and the cart sheet on phones
+    // Sun and moon icons as SVG (they show on every device, unlike emoji)
+    var ICON_SUN  = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><radialGradient id="dxSun" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fde68a"/><stop offset="100%" stop-color="#f59e0b"/></radialGradient></defs><g stroke="#f97316" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8L6 18M18 6l1.8-1.8"/></g><circle cx="12" cy="12" r="4.6" fill="url(#dxSun)" stroke="#f59e0b" stroke-width="1.2"/></svg>';
+    var ICON_MOON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><linearGradient id="dxMoon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c7d2fe"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs><path d="M21 13.2A8.5 8.5 0 1 1 10.8 3a6.8 6.8 0 0 0 10.2 10.2z" fill="url(#dxMoon)" stroke="#4f46e5" stroke-width="1.2" stroke-linejoin="round"/><circle cx="17.5" cy="6.5" r="1" fill="#a5b4fc"/><circle cx="20.5" cy="10.5" r="0.7" fill="#c7d2fe"/></svg>';
+
+    // the theme button: size, colours and a playful hover/press, set directly so no stylesheet can hide it
+    function styleThemeBtn(b, t) {
+        var light = t === 'light';
+        b.style.cssText = 'position:relative;z-index:5;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;'
+            + 'width:40px;height:40px;min-width:40px;padding:0;border-radius:12px;cursor:pointer;'
+            + 'border:1px solid ' + (light ? 'rgba(245,158,11,.45)' : 'rgba(129,140,248,.45)') + ';'
+            + 'background:' + (light ? '#fffbeb' : '#1e1b4b') + ';'
+            + 'box-shadow:' + (light ? '0 4px 12px rgba(245,158,11,.28)' : '0 4px 14px rgba(99,102,241,.38)') + ';'
+            + 'transition:transform .28s cubic-bezier(.34,1.56,.64,1), box-shadow .25s, border-color .25s;';
+    }
+    
 (function () {
     var root = document.getElementById('waiter-terminal-ultra');
     if (!root) return;
@@ -1179,7 +1194,7 @@ $has_item_type = in_array('item_type', $item_cols);
     function applyTheme(t) {
         root.setAttribute('data-theme', t);
         var b = document.getElementById('wt-theme-btn');
-        if (b) { b.textContent = t === 'light' ? '🌙' : '☀️'; b.setAttribute('aria-label', t === 'light' ? 'Dark mode' : 'Light mode'); }
+        if (b) { b.innerHTML = t === 'light' ? ICON_MOON : ICON_SUN; styleThemeBtn(b, t); b.setAttribute('aria-label', t === 'light' ? 'Dark mode' : 'Light mode'); }
     }
     var theme = saved || (prefersLight ? 'light' : 'dark');
     var header = root.querySelector('.ultra-header');
