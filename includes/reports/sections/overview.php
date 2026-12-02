@@ -1,3 +1,13 @@
+<script>
+// charts follow the dashboard's light or dark theme
+window.qrrsChart = function (canvas, cfg) {
+    if (!window.Chart) return null;
+    var dark = (localStorage.getItem('dinex-dash-theme') || 'dark') === 'dark';
+    Chart.defaults.color = dark ? '#cbd5e1' : '#334155';
+    Chart.defaults.borderColor = dark ? 'rgba(255,255,255,.08)' : 'rgba(15,23,42,.08)';
+    return new Chart(canvas, cfg);
+};
+</script>
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
@@ -168,7 +178,7 @@ $top_items = $wpdb->get_results($wpdb->prepare(
 
 <script>
 jQuery(document).ready(function($) {
-    new Chart(document.getElementById('monthlySalesChart'), {
+    qrrsChart(document.getElementById('monthlySalesChart'), {
         type: 'line',
         data: {
             labels: <?php echo json_encode($trend_labels); ?>,
@@ -184,7 +194,7 @@ jQuery(document).ready(function($) {
         options: { responsive: true, maintainAspectRatio: false }
     });
 
-    new Chart(document.getElementById('paymentMethodChart'), {
+    qrrsChart(document.getElementById('paymentMethodChart'), {
         type: 'doughnut',
         data: {
             labels: <?php echo json_encode($pay_labels); ?>,
@@ -196,7 +206,7 @@ jQuery(document).ready(function($) {
         options: { responsive: true, maintainAspectRatio: false }
     });
 
-    new Chart(document.getElementById('staffPerformanceChart'), {
+    qrrsChart(document.getElementById('staffPerformanceChart'), {
         type: 'bar',
         data: {
             labels: <?php echo json_encode($staff_labels); ?>,
