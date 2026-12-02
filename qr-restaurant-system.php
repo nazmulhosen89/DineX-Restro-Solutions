@@ -377,6 +377,13 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             ['qrrs-frontend-style'],
             (string) @filemtime( QRRS_PATH . 'assets/css/dashboard-pro.css' ) ?: '1'
         );
+        // Reports: light and dark, no nested scroll bars (only changes the dashboard)
+        wp_enqueue_style(
+            'qrrs-reports-pro',
+            QRRS_URL . 'assets/css/reports-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/reports-pro.css' ) ?: '1'
+        );
         // Kitchen screen: responsive, light and dark (only changes the kitchen screen)
         wp_enqueue_style(
             'qrrs-kitchen-pro',
