@@ -370,6 +370,13 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             ['bootstrap-css'],
             '1.2.0'
         );
+        // Restaurant dashboard shell: sidebar, header, drawer on phones, light and dark
+        wp_enqueue_style(
+            'qrrs-dashboard-pro',
+            QRRS_URL . 'assets/css/dashboard-pro.css',
+            ['qrrs-frontend-style'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/dashboard-pro.css' ) ?: '1'
+        );
         // Kitchen screen: responsive, light and dark (only changes the kitchen screen)
         wp_enqueue_style(
             'qrrs-kitchen-pro',
