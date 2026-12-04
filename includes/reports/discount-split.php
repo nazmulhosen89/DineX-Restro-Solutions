@@ -61,40 +61,40 @@ function qrrs_discount_split_render( $rid ) {
             <h3 style="margin:0; font-size:20px; color:#1e293b;">Discounts &amp; split payments</h3>
             <form method="get" style="margin:0; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                 <input type="hidden" name="tab" value="discount-split">
-                <label style="font-size:13px; color:#64748b;">From</label>
+                <label class="rp-label">From</label>
                 <input type="date" name="dsr_from" value="<?php echo esc_attr( $from ); ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
-                <label style="font-size:13px; color:#64748b;">To</label>
+                <label class="rp-label">To</label>
                 <input type="date" name="dsr_to" value="<?php echo esc_attr( $to ); ?>" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
                 <button type="submit" style="padding:8px 14px; background:#2563eb; color:#fff; border:none; border-radius:8px; font-weight:600; cursor:pointer;">Show</button>
             </form>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:22px;">
-            <div style="background:#fff7ed; border-radius:10px; padding:14px;"><small style="color:#9a3412;">Discounted bills</small><div style="font-size:22px; font-weight:800;"><?php echo count( $discounts ); ?></div></div>
-            <div style="background:#fff7ed; border-radius:10px; padding:14px;"><small style="color:#9a3412;">Total discount given</small><div style="font-size:22px; font-weight:800; color:#c2410c;"><?php echo $money( $disc_total ); ?></div></div>
-            <div style="background:#eff6ff; border-radius:10px; padding:14px;"><small style="color:#1e40af;">Split bills</small><div style="font-size:22px; font-weight:800;"><?php echo count( $splits ); ?></div></div>
-            <div style="background:#eff6ff; border-radius:10px; padding:14px;"><small style="color:#1e40af;">Split bills total</small><div style="font-size:22px; font-weight:800;"><?php echo $money( $split_total ); ?></div></div>
+        <div class="rp-cards-grid">
+            <div class="rp-tile rp-tile-warm"><small style="color:#9a3412;">Discounted bills</small><div style="font-size:22px; font-weight:800;"><?php echo count( $discounts ); ?></div></div>
+            <div class="rp-tile rp-tile-warm"><small style="color:#9a3412;">Total discount given</small><div style="font-size:22px; font-weight:800; color:#c2410c;"><?php echo $money( $disc_total ); ?></div></div>
+            <div class="rp-tile rp-tile-blue"><small style="color:#1e40af;">Split bills</small><div style="font-size:22px; font-weight:800;"><?php echo count( $splits ); ?></div></div>
+            <div class="rp-tile rp-tile-blue"><small style="color:#1e40af;">Split bills total</small><div style="font-size:22px; font-weight:800;"><?php echo $money( $split_total ); ?></div></div>
         </div>
 
         <h4 style="margin:0 0 8px; font-size:15px; color:#1e293b;">Discounts</h4>
-        <div style="overflow-x:auto; margin-bottom:24px;">
-        <table style="width:100%; border-collapse:collapse; font-size:14px;">
-            <thead><tr style="text-align:left; font-size:11px; text-transform:uppercase; color:#94a3b8; background:#f8fafc;">
-                <th style="padding:10px;">Bill</th><th style="padding:10px;">Table</th><th style="padding:10px;">Date</th>
-                <th style="padding:10px; text-align:right;">Before</th><th style="padding:10px; text-align:right;">Discount</th><th style="padding:10px; text-align:right;">Paid</th>
+        <div class="rp-table-scroll">
+        <table class="rp-table">
+            <thead><tr class="rp-thead">
+                <th class="rp-th">Bill</th><th class="rp-th">Table</th><th class="rp-th">Date</th>
+                <th class="rp-th rp-right">Before</th><th class="rp-th rp-right">Discount</th><th class="rp-th rp-right">Paid</th>
             </tr></thead>
             <tbody>
             <?php foreach ( $discounts as $d ) : ?>
-                <tr style="border-top:1px solid #f1f5f9;">
-                    <td style="padding:10px;">#<?php echo intval( $d->id ); ?></td>
-                    <td style="padding:10px;"><?php echo esc_html( $d->table_name ); ?></td>
-                    <td style="padding:10px;"><?php echo esc_html( substr( $d->created_at, 0, 16 ) ); ?></td>
-                    <td style="padding:10px; text-align:right;"><?php echo $money( $d->grand_total ); ?></td>
-                    <td style="padding:10px; text-align:right; color:#c2410c; font-weight:600;">− <?php echo $money( $d->discount_amount ); ?></td>
-                    <td style="padding:10px; text-align:right;"><?php echo $money( $d->final_total ); ?></td>
+                <tr class="rp-row">
+                    <td class="rp-td">#<?php echo intval( $d->id ); ?></td>
+                    <td class="rp-td"><?php echo esc_html( $d->table_name ); ?></td>
+                    <td class="rp-td"><?php echo esc_html( substr( $d->created_at, 0, 16 ) ); ?></td>
+                    <td class="rp-td rp-right"><?php echo $money( $d->grand_total ); ?></td>
+                    <td class="rp-td rp-right rp-accent">− <?php echo $money( $d->discount_amount ); ?></td>
+                    <td class="rp-td rp-right"><?php echo $money( $d->final_total ); ?></td>
                 </tr>
             <?php endforeach; ?>
-            <?php if ( empty( $discounts ) ) : ?><tr><td colspan="6" style="padding:16px; text-align:center; color:#94a3b8;">No discounts in this period.</td></tr><?php endif; ?>
+            <?php if ( empty( $discounts ) ) : ?><tr><td colspan="6" class="rp-td rp-center rp-muted">No discounts in this period.</td></tr><?php endif; ?>
             </tbody>
         </table>
         </div>
@@ -261,10 +261,10 @@ function qrrs_sales_methods_html( $rid, $from, $to ) {
         <!-- <h4 style="margin:0 0 16px; font-size:16px; color:#1e293b; font-weight:700;">Payment methods &amp; breakdown (<?php echo esc_html( $from ); ?> to <?php echo esc_html( $to ); ?>)</h4> -->
         
         <!-- Cards Grid Layout -->
-        <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;">
+        <div class="rp-cards-grid rp-cols-5">
 
             <!-- 2. Collection, by method -->
-            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:14px; padding:18px;">
+            <div class="rp-tile rp-tile-green">
                 <div style="font-size:13px; font-weight:700; color:#166534; text-transform:uppercase; letter-spacing:0.5px;">Collection</div>
                 <?php foreach ( $m as $key => $row ) :
                     $method_name = $names[ $key ] ?? ( 'split' === $key ? 'Split (old)' : ucfirst( $key ) ); ?>
@@ -289,7 +289,7 @@ function qrrs_sales_methods_html( $rid, $from, $to ) {
             </div>
 
             <!-- 3. Discount -->
-            <div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:14px; padding:18px;">
+            <div class="rp-note">
                 <div style="font-size:13px; font-weight:700; color:#c2410c; text-transform:uppercase; letter-spacing:0.5px;">Discount</div>
                 <div style="font-size:24px; font-weight:800; color:#c2410c; margin-top:10px;"><?php echo $money( $disc->total ); ?></div>
                 <div style="font-size:13px; color:#9a3412; margin-top:6px;">Bills: <strong><?php echo intval( $disc->n ); ?></strong></div>
