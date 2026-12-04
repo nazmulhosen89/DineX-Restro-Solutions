@@ -370,7 +370,7 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             ['bootstrap-css'],
             '1.2.0'
         );
-        // Login page: a clean app-style card, light and dark (only changes the login page)
+         // Login page: a clean app-style card, light and dark (only changes the login page)
         wp_enqueue_style(
             'qrrs-login-pro',
             QRRS_URL . 'assets/css/login-pro.css',
@@ -383,6 +383,20 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             QRRS_URL . 'assets/css/dashboard-pro.css',
             ['qrrs-frontend-style'],
             (string) @filemtime( QRRS_PATH . 'assets/css/dashboard-pro.css' ) ?: '1'
+        );
+        // Sales Report: filters and result, light and dark (only changes the Sales report)
+        wp_enqueue_style(
+            'qrrs-sales-pro',
+            QRRS_URL . 'assets/css/sales-pro.css',
+            ['qrrs-reports-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/sales-pro.css' ) ?: '1'
+        );
+        // Reports: light and dark, no nested scroll bars (only changes the dashboard)
+        wp_enqueue_style(
+            'qrrs-reports-pro',
+            QRRS_URL . 'assets/css/reports-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/reports-pro.css' ) ?: '1'
         );
         // Kitchen screen: responsive, light and dark (only changes the kitchen screen)
         wp_enqueue_style(
