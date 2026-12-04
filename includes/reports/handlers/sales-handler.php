@@ -14,7 +14,7 @@ function handle_fetch_sales_report_data() {
     $date_range  = isset($params['date_range']) ? sanitize_text_field($params['date_range']) : '';
     
     if ( empty($date_range) ) {
-        wp_send_json_success(['data' => ['data' => '<p style="text-align:center; padding:20px;">Please select a date range.</p>']]);
+        wp_send_json_success(['data' => ['data' => '<p class="rp-empty">Please select a date range.</p>']]);
     }
 
     $dates = explode(" to ", $date_range);
@@ -71,7 +71,7 @@ function handle_fetch_sales_report_data() {
 
     ob_start();
     if ( $range_was_limited ) : ?>
-        <div style="background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; padding:12px 14px; border-radius:8px; margin-bottom:15px;">
+        <div class="rp-note">
             Free version shows sales data for the last 30 days only. Upgrade to Pro for full historical reports.
         </div>
     <?php endif;
@@ -84,47 +84,47 @@ function handle_fetch_sales_report_data() {
         $total_ord = array_sum(array_column($results, 'total_orders'));
         $days      = count($results);
     ?>
-        <div class="report-summary-cards" style="display:grid; grid-template-columns:repeat(4,1fr); gap:15px; margin-bottom:25px;">
-            <div style="background:#1e293b; color:#fff; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; opacity:0.7; text-transform:uppercase;">Total Revenue</span>
-                <h3 style="margin:5px 0 0;"><?php echo $currency . number_format($total_rev, 2); ?></h3>
+        <div class="report-summary-cards report-summary-cards">
+            <div class="rp-stat">
+                <span class="rp-stat-label">Total Revenue</span>
+                <h3 class="rp-stat-value"><?php echo $currency . number_format($total_rev, 2); ?></h3>
             </div>
-            <div style="background:#1e293b; color:#fff; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; opacity:0.7; text-transform:uppercase;">Total Orders</span>
-                <h3 style="margin:5px 0 0;"><?php echo $total_ord; ?></h3>
+            <div class="rp-stat">
+                <span class="rp-stat-label">Total Orders</span>
+                <h3 class="rp-stat-value"><?php echo $total_ord; ?></h3>
             </div>
-            <div style="background:#1e293b; color:#fff; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; opacity:0.7; text-transform:uppercase;">Avg Per Day</span>
-                <h3 style="margin:5px 0 0;"><?php echo $currency . number_format($days > 0 ? $total_rev / $days : 0, 2); ?></h3>
+            <div class="rp-stat">
+                <span class="rp-stat-label">Avg Per Day</span>
+                <h3 class="rp-stat-value"><?php echo $currency . number_format($days > 0 ? $total_rev / $days : 0, 2); ?></h3>
             </div>
-            <div style="background:#1e293b; color:#fff; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; opacity:0.7; text-transform:uppercase;">Days</span>
-                <h3 style="margin:5px 0 0; color:#2ecc71;"><?php echo $days; ?></h3>
+            <div class="rp-stat">
+                <span class="rp-stat-label">Days</span>
+                <h3 class="rp-stat-value rp-good"><?php echo $days; ?></h3>
             </div>
         </div>
     <?php endif; ?>
 
-    <div class="report-table-wrapper" style="background:#fff; border-radius:12px; border:1px solid #eee; overflow:hidden;">
-        <table class="qrrs-report-table" style="width:100%; border-collapse:collapse; text-align:left;">
-            <thead style="background:#f8fafc;">
+    <div class="report-table-wrapper rp-table-scroll rp-table-card">
+        <table class="qrrs-report-table rp-table">
+            <thead class="rp-thead">
                 <tr>
                     <?php if ( ! $is_multi_day ) : ?>
-                        <th style="padding:12px;">Invoice</th>
-                        <th style="padding:12px;">Type</th>
-                        <th style="padding:12px;">Amount</th>
-                        <th style="padding:12px;">VAT</th>
-                        <th style="padding:12px;">S.Charge</th>
-                        <th style="padding:12px;">Discount</th>
-                        <th style="padding:12px;">Final</th>
-                        <th style="padding:12px;">Payment</th>
+                        <th class="rp-th">Invoice</th>
+                        <th class="rp-th">Type</th>
+                        <th class="rp-th">Amount</th>
+                        <th class="rp-th">VAT</th>
+                        <th class="rp-th">S.Charge</th>
+                        <th class="rp-th">Discount</th>
+                        <th class="rp-th">Final</th>
+                        <th class="rp-th">Payment</th>
                     <?php else : ?>
-                        <th style="padding:12px;">Date</th>
-                        <th style="padding:12px;">Orders</th>
-                        <th style="padding:12px;">Dine-in</th>
-                        <th style="padding:12px;">Takeaway</th>
-                        <th style="padding:12px;">Delivery</th>
-                        <th style="padding:12px;">Discount</th>
-                        <th style="padding:12px;">Revenue</th>
+                        <th class="rp-th">Date</th>
+                        <th class="rp-th">Orders</th>
+                        <th class="rp-th">Dine-in</th>
+                        <th class="rp-th">Takeaway</th>
+                        <th class="rp-th">Delivery</th>
+                        <th class="rp-th">Discount</th>
+                        <th class="rp-th">Revenue</th>
                     <?php endif; ?>
                 </tr>
             </thead>
@@ -161,31 +161,31 @@ function handle_fetch_sales_report_data() {
                         $type_color = '#065f46';
                     }
                 ?>
-                    <tr style="border-bottom:1px solid #f1f5f9;">
-                        <td style="padding:12px;">#<?php echo $row->id; ?></td>
-                        <td style="padding:12px;">
+                    <tr class="rp-row">
+                        <td class="rp-td">#<?php echo $row->id; ?></td>
+                        <td class="rp-td">
                             <span style="background:<?php echo $type_bg; ?>; color:<?php echo $type_color; ?>; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600;">
                                 <?php echo $type_label; ?>
                             </span>
                         </td>
-                        <td style="padding:12px;"><?php echo number_format($row->total_amount, 2); ?></td>
-                        <td style="padding:12px;"><?php echo number_format($row->tax_amount, 2); ?></td>
-                        <td style="padding:12px;"><?php echo number_format($row->service_charge, 2); ?></td>
-                        <td style="padding:12px;"><?php echo number_format($row->discount_amount ?? 0, 2); ?></td>
-                        <td style="padding:12px; font-weight:bold;"><?php echo number_format($row->final_total, 2); ?></td>
-                        <td style="padding:12px; font-size:11px;"><?php echo strtoupper($row->payment_method ?? ''); ?></td>
+                        <td class="rp-td"><?php echo number_format($row->total_amount, 2); ?></td>
+                        <td class="rp-td"><?php echo number_format($row->tax_amount, 2); ?></td>
+                        <td class="rp-td"><?php echo number_format($row->service_charge, 2); ?></td>
+                        <td class="rp-td"><?php echo number_format($row->discount_amount ?? 0, 2); ?></td>
+                        <td class="rp-td rp-bold"><?php echo number_format($row->final_total, 2); ?></td>
+                        <td class="rp-td rp-small"><?php echo strtoupper($row->payment_method ?? ''); ?></td>
                     </tr>
                 <?php endforeach; ?>
 
                 <!-- Single Day Total Row -->
-                <tr style="background:#f0f6fb; border-top:2px solid #2271b1; font-weight:700; color:#1e293b;">
-                    <td style="padding:12px;" colspan="2">TOTAL</td>
-                    <td style="padding:12px;"><?php echo $currency . number_format($s_amount, 2); ?></td>
-                    <td style="padding:12px;"><?php echo $currency . number_format($s_tax, 2); ?></td>
-                    <td style="padding:12px;"><?php echo $currency . number_format($s_service, 2); ?></td>
-                    <td style="padding:12px; color:#e74c3c;"><?php echo $currency . number_format($s_discount, 2); ?></td>
-                    <td style="padding:12px; color:#2271b1; font-size:15px;"><?php echo $currency . number_format($s_final, 2); ?></td>
-                    <td style="padding:12px;"></td>
+                <tr class="rp-total">
+                    <td class="rp-td rp-bold" colspan="2">TOTAL</td>
+                    <td class="rp-td"><?php echo $currency . number_format($s_amount, 2); ?></td>
+                    <td class="rp-td"><?php echo $currency . number_format($s_tax, 2); ?></td>
+                    <td class="rp-td"><?php echo $currency . number_format($s_service, 2); ?></td>
+                    <td class="rp-td rp-neg"><?php echo $currency . number_format($s_discount, 2); ?></td>
+                    <td class="rp-td rp-accent rp-lg"><?php echo $currency . number_format($s_final, 2); ?></td>
+                    <td class="rp-td"></td>
                 </tr>
 
             <?php else :
@@ -198,26 +198,26 @@ function handle_fetch_sales_report_data() {
                 $m_revenue  = array_sum(array_column($results, 'total_revenue'));
 
                 foreach ( $results as $row ) : ?>
-                    <tr style="border-bottom:1px solid #f1f5f9;">
-                        <td style="padding:12px;"><?php echo date('M d, Y', strtotime($row->report_date)); ?></td>
-                        <td style="padding:12px;"><?php echo $row->total_orders; ?></td>
-                        <td style="padding:12px;"><?php echo $currency . number_format($row->dinein_rev, 2); ?></td>
-                        <td style="padding:12px;"><?php echo $currency . number_format($row->takeaway_rev, 2); ?></td>
-                        <td style="padding:12px;"><?php echo $currency . number_format($row->delivery_rev, 2); ?></td>
-                        <td style="padding:12px; color:#e74c3c;">-<?php echo $currency . number_format($row->total_discount, 2); ?></td>
-                        <td style="padding:12px; font-weight:bold; color:#2271b1;"><?php echo $currency . number_format($row->total_revenue, 2); ?></td>
+                    <tr class="rp-row">
+                        <td class="rp-td"><?php echo date('M d, Y', strtotime($row->report_date)); ?></td>
+                        <td class="rp-td"><?php echo $row->total_orders; ?></td>
+                        <td class="rp-td"><?php echo $currency . number_format($row->dinein_rev, 2); ?></td>
+                        <td class="rp-td"><?php echo $currency . number_format($row->takeaway_rev, 2); ?></td>
+                        <td class="rp-td"><?php echo $currency . number_format($row->delivery_rev, 2); ?></td>
+                        <td class="rp-td rp-neg">-<?php echo $currency . number_format($row->total_discount, 2); ?></td>
+                        <td class="rp-td rp-bold rp-accent"><?php echo $currency . number_format($row->total_revenue, 2); ?></td>
                     </tr>
                 <?php endforeach; ?>
 
                 <!-- Multi Day Total Row -->
-                <tr style="background:#f0f6fb; border-top:2px solid #2271b1; font-weight:700; color:#1e293b;">
-                    <td style="padding:12px;">TOTAL</td>
-                    <td style="padding:12px;"><?php echo $m_orders; ?></td>
-                    <td style="padding:12px;"><?php echo $currency . number_format($m_dinein, 2); ?></td>
-                    <td style="padding:12px;"><?php echo $currency . number_format($m_takeaway, 2); ?></td>
-                    <td style="padding:12px;"><?php echo $currency . number_format($m_delivery, 2); ?></td>
-                    <td style="padding:12px; color:#e74c3c;">-<?php echo $currency . number_format($m_discount, 2); ?></td>
-                    <td style="padding:12px; color:#2271b1; font-size:15px;"><?php echo $currency . number_format($m_revenue, 2); ?></td>
+                <tr class="rp-total">
+                    <td class="rp-td">TOTAL</td>
+                    <td class="rp-td"><?php echo $m_orders; ?></td>
+                    <td class="rp-td"><?php echo $currency . number_format($m_dinein, 2); ?></td>
+                    <td class="rp-td"><?php echo $currency . number_format($m_takeaway, 2); ?></td>
+                    <td class="rp-td"><?php echo $currency . number_format($m_delivery, 2); ?></td>
+                    <td class="rp-td rp-neg">-<?php echo $currency . number_format($m_discount, 2); ?></td>
+                    <td class="rp-td rp-accent rp-lg"><?php echo $currency . number_format($m_revenue, 2); ?></td>
                 </tr>
 
             <?php endif; ?>
@@ -227,7 +227,7 @@ function handle_fetch_sales_report_data() {
     </div>
 
     <?php else : ?>
-        <div style="text-align:center; padding:50px; color:#94a3b8;">
+        <div class="rp-empty rp-big">
             <p>No completed orders found for this period.</p>
             <small>Table: <?php echo $order_table; ?> | Res ID: <?php echo $res_id; ?> | Range: <?php echo $start_date; ?> to <?php echo $end_date; ?></small>
         </div>
