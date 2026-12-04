@@ -1,4 +1,3 @@
-
 /* ---------- design tokens ---------- */
 .qrrs-dashboard-container {
     --dx-bg: #090d16;
@@ -297,5 +296,3 @@
         white-space: nowrap !important;
     }
 }
-
-
