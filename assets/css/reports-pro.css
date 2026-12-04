@@ -230,3 +230,254 @@
     .qrrs-dashboard-container .blink,
     .qrrs-dashboard-container .warning-flash { animation: none !important; transition: none !important; }
 }
+
+/* ==========================================================================
+   SALES PANEL: the filter panel on the left and the result on the right.
+   Their inline white boxes and fixed heights are replaced here, so the panel
+   follows the light and dark theme and the page scrolls once.
+   ========================================================================== */
+
+.qrrs-dashboard-container .report-layout {
+    display: flex !important; gap: 18px; align-items: flex-start; flex-wrap: wrap;
+    height: auto !important; overflow: visible !important;
+}
+
+/* filter panel */
+.qrrs-dashboard-container .sales-sidebar {
+    width: 290px !important; max-width: 100% !important; flex: 0 0 290px !important;
+    padding: 20px !important; margin: 0 !important;
+    background: var(--dx-surface-2) !important; color: var(--dx-text) !important;
+    border: 1px solid var(--dx-border) !important; border-radius: 14px !important;
+    box-shadow: var(--dx-shadow) !important;
+}
+.qrrs-dashboard-container .sales-sidebar h4 {
+    color: var(--dx-text) !important; border-bottom: 1px solid var(--dx-border) !important;
+}
+.qrrs-dashboard-container #sales-filter-form {
+    height: auto !important; max-height: none !important; overflow: visible !important;
+}
+.qrrs-dashboard-container .sales-sidebar label {
+    color: var(--dx-muted) !important;
+}
+.qrrs-dashboard-container .sales-sidebar select,
+.qrrs-dashboard-container .sales-sidebar input[type="text"],
+.qrrs-dashboard-container .sales-sidebar .filter-input,
+.qrrs-dashboard-container #qrrs-date-range {
+    background: var(--dx-surface) !important; color: var(--dx-text) !important;
+    border: 1px solid var(--dx-border-strong) !important; border-radius: 10px !important;
+}
+.qrrs-dashboard-container .sales-sidebar select:focus,
+.qrrs-dashboard-container .sales-sidebar input:focus {
+    border-color: var(--dx-accent) !important; outline: none;
+    box-shadow: 0 0 0 3px var(--dx-accent-soft) !important;
+}
+.qrrs-dashboard-container .sales-sidebar .qrrs-btn-primary { width: 100%; border-radius: 10px !important; font-weight: 800 !important; }
+
+/* result panel */
+.qrrs-dashboard-container .sales-main-content {
+    flex: 1 1 0 !important; min-width: 0 !important; padding: 24px !important; margin: 0 !important;
+    background: var(--dx-surface-2) !important; color: var(--dx-text) !important;
+    border: 1px solid var(--dx-border) !important; border-radius: 14px !important;
+    box-shadow: var(--dx-shadow) !important;
+    height: auto !important; max-height: none !important; overflow: visible !important;
+}
+.qrrs-dashboard-container #report-action-bar { border-bottom: 1px solid var(--dx-border) !important; }
+.qrrs-dashboard-container #report-action-title { color: var(--dx-text) !important; }
+.qrrs-dashboard-container #report-action-bar .export-btn[onclick*="printSalesReport"] {
+    background: var(--dx-surface) !important; color: var(--dx-text) !important; border: 1px solid var(--dx-border-strong) !important;
+}
+.qrrs-dashboard-container #report-action-bar .export-btn[onclick*="exportToExcel"],
+.qrrs-dashboard-container #report-action-bar .export-btn[onclick*="exportToPDF"] {
+    box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .5);
+}
+
+/* inline white boxes and grey text inside the sales result follow the theme */
+.qrrs-dashboard-container .sales-main-content [style*="background: #fff"],
+.qrrs-dashboard-container .sales-main-content [style*="background:#fff"],
+.qrrs-dashboard-container .sales-main-content [style*="background:#f8fafc"],
+.qrrs-dashboard-container .sales-main-content [style*="background: #f8fafc"] {
+    background: var(--dx-surface-2) !important; color: var(--dx-text) !important;
+}
+.qrrs-dashboard-container .sales-main-content [style*="color: #1e293b"],
+.qrrs-dashboard-container .sales-main-content [style*="color:#1e293b"] { color: var(--dx-text) !important; }
+.qrrs-dashboard-container .sales-main-content [style*="color: #64748b"],
+.qrrs-dashboard-container .sales-main-content [style*="color:#64748b"] { color: var(--dx-muted) !important; }
+.qrrs-dashboard-container .sales-main-content [style*="border-bottom: 1px solid #f1f5f9"] { border-bottom-color: var(--dx-border) !important; }
+
+/* the light coloured result cards keep dark text on their own pale background */
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background:#f0f6fb"],
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background: #f0f6fb"],
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background:#fff7ed"],
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background: #fff7ed"],
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background:#fdf4ff"],
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background: #fdf4ff"],
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background:#eff6ff"],
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background: #eff6ff"],
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background:#fef2f2"],
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background: #fef2f2"],
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background:#f0fdf4"],
+.qrrs-dashboard-container[data-theme="dark"] .sales-main-content [style*="background: #f0fdf4"] {
+    color: #0f172a !important;
+}
+
+/* small screens: the filters sit above the result */
+@media (max-width: 900px) {
+    .qrrs-dashboard-container .sales-sidebar { width: 100% !important; flex: 1 1 100% !important; }
+    .qrrs-dashboard-container .sales-main-content { flex: 1 1 100% !important; padding: 16px !important; }
+}
+
+/* ==========================================================================
+   REPORT CARDS AND TABLES (classes only; no inline styles in the report files)
+   Light & dark through the dashboard tokens. Tables scroll left and right on
+   small screens, and the first column stays in view while you scroll.
+   ========================================================================== */
+
+/* ---------- summary cards ---------- */
+.qrrs-dashboard-container .report-summary-cards {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+.qrrs-dashboard-container .rp-stat {
+    min-width: 0;
+    padding: 20px;
+    border-radius: 14px;
+    color: #f8fafc;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: var(--dx-shadow);
+}
+.qrrs-dashboard-container .rp-stat-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    opacity: .72;
+}
+.qrrs-dashboard-container .rp-stat-value {
+    margin: 6px 0 0 !important;
+    font-size: 22px;
+    font-weight: 800;
+    color: #f8fafc !important;
+    overflow-wrap: anywhere;
+}
+.qrrs-dashboard-container .rp-stat-value.rp-good { color: #4ade80 !important; }
+
+/* ---------- table: scrolls left and right ---------- */
+.qrrs-dashboard-container .rp-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 24px;
+    border-radius: 14px;
+}
+.qrrs-dashboard-container .rp-table-card {
+    background: var(--dx-surface-2) !important;
+    border: 1px solid var(--dx-border) !important;
+}
+.qrrs-dashboard-container .rp-table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+    color: var(--dx-text);
+}
+.qrrs-dashboard-container .rp-thead { background: var(--dx-surface); }
+.qrrs-dashboard-container .rp-th {
+    padding: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--dx-muted);
+    white-space: nowrap;
+    border-bottom: 1px solid var(--dx-border);
+}
+.qrrs-dashboard-container .rp-td {
+    padding: 12px;
+    color: var(--dx-text);
+    white-space: nowrap;
+    border-bottom: 1px solid var(--dx-border);
+}
+.qrrs-dashboard-container .rp-row { border-bottom: 1px solid var(--dx-border); }
+.qrrs-dashboard-container .rp-total {
+    background: var(--dx-accent-soft);
+    border-top: 2px solid var(--dx-accent);
+    font-weight: 700;
+    color: var(--dx-text);
+}
+/* the first column stays in view while the table scrolls sideways */
+.qrrs-dashboard-container .rp-th:first-child,
+.qrrs-dashboard-container .rp-td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--dx-surface-2);
+}
+.qrrs-dashboard-container .rp-thead .rp-th:first-child { background: var(--dx-surface); }
+.qrrs-dashboard-container .rp-total .rp-td:first-child { background: var(--dx-accent-soft); }
+
+.qrrs-dashboard-container .rp-neg { color: #ef4444 !important; }
+.qrrs-dashboard-container .rp-accent { color: var(--dx-accent) !important; }
+.qrrs-dashboard-container .rp-lg { font-size: 15px; }
+.qrrs-dashboard-container .rp-bold { font-weight: 700; }
+.qrrs-dashboard-container .rp-small { font-size: 11px; }
+.qrrs-dashboard-container .rp-right { text-align: right; }
+.qrrs-dashboard-container .rp-center { text-align: center; }
+.qrrs-dashboard-container .rp-muted { color: var(--dx-muted) !important; }
+.qrrs-dashboard-container .rp-empty {
+    text-align: center;
+    padding: 20px;
+    color: var(--dx-muted);
+}
+.qrrs-dashboard-container .rp-empty.rp-big { padding: 50px; }
+.qrrs-dashboard-container .rp-note {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(251, 146, 60, 0.12);
+    border: 1px solid rgba(251, 146, 60, 0.35);
+    color: var(--dx-text);
+}
+
+/* ---------- the cards grid (discount / split) ---------- */
+.qrrs-dashboard-container .rp-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+}
+.qrrs-dashboard-container .rp-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.qrrs-dashboard-container .rp-tile {
+    min-width: 0;
+    padding: 14px;
+    border-radius: 12px;
+    color: #0f172a;
+}
+.qrrs-dashboard-container .rp-tile-warm  { background: #fff7ed; }
+.qrrs-dashboard-container .rp-tile-blue  { background: #eff6ff; }
+.qrrs-dashboard-container .rp-tile-green { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 14px; padding: 18px; }
+.qrrs-dashboard-container .rp-label { font-size: 13px; color: var(--dx-muted); }
+.qrrs-dashboard-container .rp-cards-grid .rp-table-scroll { margin-bottom: 0; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+    .qrrs-dashboard-container .report-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qrrs-dashboard-container .rp-cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+    .qrrs-dashboard-container .report-summary-cards { grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 10px; }
+    .qrrs-dashboard-container .rp-stat { padding: 14px; }
+    .qrrs-dashboard-container .rp-stat-value { font-size: 18px; }
+    .qrrs-dashboard-container .rp-table { min-width: 640px; }
+    .qrrs-dashboard-container .rp-th,
+    .qrrs-dashboard-container .rp-td { padding: 10px; }
+    .qrrs-dashboard-container .rp-cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qrrs-dashboard-container .rp-cards-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 380px) {
+    .qrrs-dashboard-container .report-summary-cards,
+    .qrrs-dashboard-container .rp-cols-5 { grid-template-columns: 1fr; }
+}
