@@ -1,0 +1,180 @@
+
+/* ==========================================================================
+   Login page: a clean app-style sign-in card. Light & dark, responsive.
+   ========================================================================== */
+
+.qrrs-login-wrapper {
+    --lg-bg: #0b1220;
+    --lg-glow-1: rgba(249, 115, 22, 0.22);
+    --lg-glow-2: rgba(37, 99, 235, 0.22);
+    --lg-card: rgba(17, 24, 39, 0.82);
+    --lg-border: rgba(255, 255, 255, 0.10);
+    --lg-text: #f8fafc;
+    --lg-muted: #94a3b8;
+    --lg-field: rgba(255, 255, 255, 0.06);
+    --lg-field-border: rgba(255, 255, 255, 0.14);
+    --lg-accent: #f97316;
+    --lg-accent-2: #fb923c;
+    --lg-error-bg: rgba(248, 113, 113, 0.12);
+    --lg-error-text: #fca5a5;
+    --lg-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
+
+    position: relative;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px calc(32px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    background:
+        radial-gradient(1000px 600px at 10% -10%, var(--lg-glow-1), transparent 60%),
+        radial-gradient(900px 600px at 110% 110%, var(--lg-glow-2), transparent 60%),
+        var(--lg-bg);
+    color: var(--lg-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.qrrs-login-wrapper[data-theme="light"] {
+    --lg-bg: #f1f5f9;
+    --lg-glow-1: rgba(251, 146, 60, 0.28);
+    --lg-glow-2: rgba(59, 130, 246, 0.18);
+    --lg-card: rgba(255, 255, 255, 0.92);
+    --lg-border: rgba(15, 23, 42, 0.08);
+    --lg-text: #0f172a;
+    --lg-muted: #64748b;
+    --lg-field: #ffffff;
+    --lg-field-border: #cbd5e1;
+    --lg-accent: #ea580c;
+    --lg-accent-2: #f97316;
+    --lg-error-bg: #fef2f2;
+    --lg-error-text: #b91c1c;
+    --lg-shadow: 0 24px 50px -18px rgba(15, 23, 42, 0.25);
+}
+
+/* the card */
+.qrrs-login-wrapper .qrrs-login-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 36px 32px 30px;
+    background: var(--lg-card);
+    border: 1px solid var(--lg-border);
+    border-radius: 24px;
+    box-shadow: var(--lg-shadow);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    animation: lgRise .45s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes lgRise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* logo and titles */
+.qrrs-login-wrapper .qrrs-login-brand { text-align: center; margin-bottom: 18px; }
+.qrrs-login-wrapper .qrrs-login-brand img,
+.qrrs-login-wrapper .qrrs-login-brand .custom-logo { max-height: 72px; width: auto; height: auto; }
+.qrrs-login-wrapper h2 {
+    margin: 0 0 6px; text-align: center; font-size: 22px; font-weight: 800; letter-spacing: -0.2px; color: var(--lg-text);
+}
+.qrrs-login-wrapper .qrrs-login-sub { margin: 0 0 22px; text-align: center; font-size: 14px; color: var(--lg-muted); }
+
+/* the error box */
+.qrrs-login-wrapper .error-msg {
+    display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 12px 14px;
+    background: var(--lg-error-bg); color: var(--lg-error-text); border-radius: 14px;
+    font-size: 13px; font-weight: 600; line-height: 1.4;
+    border: 1px solid color-mix(in srgb, var(--lg-error-text) 25%, transparent);
+    animation: lgShake .4s ease;
+}
+.qrrs-login-wrapper .error-msg .error-ico {
+    flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--lg-error-text); color: #fff; font-size: 13px; font-weight: 900;
+}
+@keyframes lgShake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+
+/* fields */
+.qrrs-login-wrapper .form-group { margin-bottom: 16px; }
+.qrrs-login-wrapper .form-group > label {
+    display: block; margin-bottom: 7px; font-size: 12px; font-weight: 700; letter-spacing: .3px; color: var(--lg-muted);
+}
+.qrrs-login-wrapper .qrrs-input {
+    position: relative; display: flex; align-items: center;
+}
+.qrrs-login-wrapper .qrrs-input-ico {
+    position: absolute; left: 14px; font-size: 16px; pointer-events: none; opacity: .75;
+}
+.qrrs-login-wrapper .qrrs-input input {
+    width: 100%; height: 52px; padding: 0 16px 0 44px;
+    border-radius: 14px; border: 1.5px solid var(--lg-field-border);
+    background: var(--lg-field); color: var(--lg-text);
+    font-size: 15px; font-family: inherit; box-sizing: border-box;
+    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.qrrs-login-wrapper .qrrs-input input::placeholder { color: var(--lg-muted); opacity: .8; }
+.qrrs-login-wrapper .qrrs-input input:focus {
+    outline: none; border-color: var(--lg-accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--lg-accent) 22%, transparent);
+}
+.qrrs-login-wrapper .qrrs-input input:-webkit-autofill {
+    -webkit-text-fill-color: var(--lg-text); transition: background-color 9999s ease-in-out 0s;
+}
+.qrrs-login-wrapper .qrrs-eye {
+    position: absolute; right: 8px; width: 36px; height: 36px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--lg-muted); font-size: 16px; cursor: pointer;
+}
+.qrrs-login-wrapper .qrrs-eye:hover { background: color-mix(in srgb, var(--lg-muted) 14%, transparent); }
+.qrrs-login-wrapper .qrrs-eye.is-on { color: var(--lg-accent); }
+
+/* options */
+.qrrs-login-wrapper .qrrs-login-options {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; margin: 4px 0 22px;
+}
+.qrrs-login-wrapper .qrrs-check {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--lg-muted);
+    user-select: none;
+}
+.qrrs-login-wrapper .qrrs-check input {
+    width: 17px; height: 17px; margin: 0; accent-color: var(--lg-accent); cursor: pointer;
+}
+
+/* the button */
+.qrrs-login-wrapper .btn-login {
+    position: relative; display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; min-height: 54px; padding: 0 18px; border: 0; border-radius: 16px; cursor: pointer;
+    background: linear-gradient(135deg, var(--lg-accent-2), var(--lg-accent));
+    color: #fff; font-size: 16px; font-weight: 800; letter-spacing: .2px; text-decoration: none; font-family: inherit;
+    box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--lg-accent) 70%, transparent);
+    transition: transform .15s ease, filter .15s ease, box-shadow .2s ease;
+}
+.qrrs-login-wrapper .btn-login:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.qrrs-login-wrapper .btn-login:active { transform: scale(.985); }
+.qrrs-login-wrapper .btn-login:disabled { cursor: progress; opacity: .92; }
+.qrrs-login-wrapper .btn-login .btn-spin {
+    display: none; width: 18px; height: 18px; border-radius: 50%;
+    border: 2.5px solid rgba(255, 255, 255, .35); border-top-color: #fff; animation: lgSpin .7s linear infinite;
+}
+.qrrs-login-wrapper .btn-login.is-loading .btn-spin { display: inline-block; }
+.qrrs-login-wrapper .btn-login.is-loading .btn-text { opacity: .85; }
+@keyframes lgSpin { to { transform: rotate(360deg); } }
+
+/* theme button */
+.qrrs-login-wrapper .qrrs-login-theme {
+    position: absolute; top: 18px; right: 18px; width: 42px; height: 42px; border-radius: 13px;
+    border: 1px solid var(--lg-border); background: var(--lg-card); color: var(--lg-text);
+    font-size: 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: transform .2s ease;
+}
+.qrrs-login-wrapper .qrrs-login-theme:hover { transform: rotate(18deg) scale(1.06); }
+
+/* phones: the card fills the width, the form sits at the top */
+@media (max-width: 480px) {
+    .qrrs-login-wrapper { align-items: flex-start; padding: 56px 14px 24px; }
+    .qrrs-login-wrapper .qrrs-login-card { padding: 28px 22px 24px; border-radius: 22px; }
+    .qrrs-login-wrapper h2 { font-size: 20px; }
+    .qrrs-login-wrapper .qrrs-login-theme { top: 14px; right: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .qrrs-login-wrapper .qrrs-login-card,
+    .qrrs-login-wrapper .error-msg,
+    .qrrs-login-wrapper .btn-login,
+    .qrrs-login-wrapper .btn-login .btn-spin { animation: none !important; transition: none !important; }
+}
