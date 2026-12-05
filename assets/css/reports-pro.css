@@ -604,3 +604,65 @@
     gap: 10px;
   }
 }
+/* ==========================================================================
+   KITCHEN / KOT REPORT: figures, tiles, the status bars, and the generated
+   classes that replace the report's static inline styles.
+   Light & dark through the dashboard tokens.
+   ========================================================================== */
+.qrrs-dashboard-container  .rp-value-lg { font-size: 22px; font-weight: 700; color: var(--dx-accent); }
+.qrrs-dashboard-container .rp-value-xl { font-size: 28px; font-weight: 700; color: var(--dx-text); }
+.qrrs-dashboard-container .rp-mt { margin-top: 4px; }
+.qrrs-dashboard-container .rp-title-lg { font-size: 22px; }
+.qrrs-dashboard-container .rp-icon-md { font-size: 32px; }
+.qrrs-dashboard-container .rp-cards-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-bottom: 15px; }
+.qrrs-dashboard-container .rp-panel-row { display: flex; align-items: center; }
+.qrrs-dashboard-container .rp-kt-tile,
+.qrrs-dashboard-container .rp-panel-row { color: var(--dx-text); }
+@media (max-width: 640px) {
+    .qrrs-dashboard-container .rp-cards-grid-2 { grid-template-columns: 1fr; }
+}
+
+/* ---------- Kitchen report: generated classes for the static styles (same look, no inline styles) ---------- */
+.qrrs-dashboard-container .rp-kt-1 { font-size:10px; font-weight:700; color:#3b82f6; text-transform:uppercase;float: left; width:100%; line-height: 1.5em; }
+.qrrs-dashboard-container .rp-kt-2 { background:#f0f6fb; border:1px solid #bfdbfe; border-radius:10px; padding:16px; display:flex; align-items:center; gap:12px; }
+.qrrs-dashboard-container .rp-kt-3 { font-size:11px; font-weight:700; color:#2271b1; text-transform:uppercase; }
+.qrrs-dashboard-container .rp-kt-4 { background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:16px; display:flex; align-items:center; gap:12px; }
+.qrrs-dashboard-container .rp-kt-5 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.qrrs-dashboard-container .rp-kt-6 { display:grid; grid-template-columns:repeat(2,1fr); gap:15px; margin-bottom:15px; }
+.qrrs-dashboard-container .rp-kt-7 { background:#f0fdf4; border:2px solid #10b981; padding:20px; border-radius:12px; display:flex; align-items:center; gap:15px; }
+.qrrs-dashboard-container .rp-kt-8 { font-size:36px; }
+.qrrs-dashboard-container .rp-kt-9 { font-size:12px; color:#64748b; }
+.qrrs-dashboard-container .rp-kt-10 { margin-top:8px; height:6px; background:#d1fae5; border-radius:3px; }
+.qrrs-dashboard-container .rp-kt-11 { background:#fffbeb; border:2px solid #f59e0b; padding:20px; border-radius:12px; display:flex; align-items:center; gap:15px; }
+.qrrs-dashboard-container .rp-kt-12 { margin-top:8px; height:6px; background:#fde68a; border-radius:3px; }
+.qrrs-dashboard-container .rp-kt-13 { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:25px; }
+.qrrs-dashboard-container .rp-kt-14 { background:#ede9fe; border-radius:10px; padding:14px; text-align:center; }
+.qrrs-dashboard-container .rp-kt-15 { font-size:10px; font-weight:700; color:#5b21b6; text-transform:uppercase; }
+.qrrs-dashboard-container .rp-kt-16 { background:#dbeafe; border-radius:10px; padding:14px; text-align:center; }
+.qrrs-dashboard-container .rp-kt-17 { font-size:10px; font-weight:700; color:#1e40af; text-transform:uppercase; }
+.qrrs-dashboard-container .rp-kt-18 { background:#fee2e2; border-radius:10px; padding:14px; text-align:center; }
+.qrrs-dashboard-container .rp-kt-19 { font-size:10px; font-weight:700; color:#991b1b; text-transform:uppercase; }
+.qrrs-dashboard-container .rp-kt-20 { background:#f1f5f9; border-radius:10px; padding:14px; text-align:center; }
+.qrrs-dashboard-container .rp-kt-21 { font-size:10px; font-weight:700; color:#475569; text-transform:uppercase; }
+.qrrs-dashboard-container .rp-kt-22 { font-size:40px; margin-bottom:10px; }
+.qrrs-dashboard-container .rp-kt-23 { background:#d1fae5; border:2px solid #10b981; padding:20px; border-radius:12px; }
+.qrrs-dashboard-container .rp-kt-24 { color:#065f46; }
+.qrrs-dashboard-container .rp-kt-25 { background:#fef3c7; border:2px solid #f59e0b; padding:20px; border-radius:12px; }
+.qrrs-dashboard-container .rp-kt-26 { color:#92400e; }
+.qrrs-dashboard-container .rp-kt-27 { background:#fee2e2; border:2px solid #ef4444; padding:20px; border-radius:12px; }
+.qrrs-dashboard-container .rp-kt-28 { color:#991b1b; }
+.qrrs-dashboard-container .rp-kt-29 { font-size:11px; font-weight:700; color:#ef4444; text-transform:uppercase; }
+.qrrs-dashboard-container .rp-kt-30 { font-weight:700; }
+.qrrs-dashboard-container .rp-kt-31 { color:#94a3b8; font-size:11px; }
+.qrrs-dashboard-container .rp-kt-32 { font-weight:700; font-size:16px; color:#1e293b; }
+.qrrs-dashboard-container .rp-kt-33 { width:100%; height:5px; background:#f1f5f9; border-radius:3px; margin-top:4px; }
+.qrrs-dashboard-container .rp-kt-34 { display:none; justify-content:space-between; align-items:center; margin-bottom:20px; padding-bottom:15px; border-bottom:1px solid #f1f5f9; }
+.qrrs-dashboard-container .rp-kt-35 { max-width:80px; height:auto; margin-bottom:6px; }
+.qrrs-dashboard-container .rp-kt-36 { margin:2px 0; font-size:11px; }
+.qrrs-dashboard-container .rp-kt-37 { text-align:center; font-family:Courier New,monospace; margin-bottom:20px; padding-bottom:12px; border-bottom:2px double #000; }
+.qrrs-dashboard-container .rp-kt-38 { margin:0; font-size:20px; text-transform:uppercase; }
+.qrrs-dashboard-container .rp-kt-39 { margin:2px 0; font-size:13px; }
+.qrrs-dashboard-container .rp-kt-40 { margin:8px 0 0; font-size:13px; font-weight:bold; }
+.qrrs-dashboard-container .rp-kt-41 { text-align:center; margin-top:25px; padding-top:10px; border-top:1px dashed #000; font-size:12px; }
+.qrrs-dashboard-container .rp-kt-42 { margin:2px 0; }
+.qrrs-dashboard-container .rp-kt-43 { margin:2px 0; font-weight:bold; }
