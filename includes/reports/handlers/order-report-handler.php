@@ -17,7 +17,7 @@ function handle_fetch_order_report() {
     $report_type = isset($params['order_report_type']) ? sanitize_text_field($params['order_report_type']) : 'total_orders';
 
     if ( empty($date_range) ) {
-        wp_send_json_success(array('data' => '<p style="text-align:center; padding:20px;">Please select a date range.</p>'));
+        wp_send_json_success(array('data' => '<p class="rp-empty">Please select a date range.</p>'));
         return;
     }
 
@@ -50,12 +50,12 @@ function handle_fetch_order_report() {
         ));
 
         if ( $wpdb->last_error ) {
-            wp_send_json_success(array('data' => '<p style="color:red;">DB Error: ' . $wpdb->last_error . '</p>'));
+            wp_send_json_success(array('data' => '<p class="rp-err">DB Error: ' . $wpdb->last_error . '</p>'));
             return;
         }
 
         if ( empty($daily) ) {
-            wp_send_json_success(array('data' => '<div style="text-align:center; padding:50px; color:#94a3b8;"><p>No orders found for this period.</p></div>'));
+            wp_send_json_success(array('data' => '<div class="rp-empty rp-big"><p>No orders found for this period.</p></div>'));
             return;
         }
 
@@ -75,96 +75,96 @@ function handle_fetch_order_report() {
         ?>
 
         <!-- Summary Cards -->
-        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:15px; margin-bottom:25px;">
-            <div style="background:#1e293b; color:#fff; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; opacity:0.7; text-transform:uppercase;">Total Orders</span>
-                <h3 style="margin:5px 0 0; font-size:26px;"><?php echo $g_total; ?></h3>
+        <div class="report-summary-cards">
+            <div class="rp-stat">
+                <span class="rp-stat-label">Total Orders</span>
+                <h3 class="rp-stat-value"><?php echo $g_total; ?></h3>
             </div>
-            <div style="background:#fff; border:2px solid #10b981; padding:20px; border-radius:12px;">
-                <span style="font-size: 10px; font-weight: 700;  color: #10b981;  text-transform: uppercase; float: left; width:100%; line-height: 1.5em;"><i class="far fa-check-circle"></i> Completed</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $g_completed; ?></h3>
-                <small style="color:#64748b;"><?php echo $g_total > 0 ? round(($g_completed/$g_total)*100,1) : 0; ?>%</small>
+            <div class="rp-panel rp-panel-good">
+                <span class="rp-kicker rp-good"><i class="far fa-check-circle"></i> Completed</span>
+                <h3 class="rp-card-title"><?php echo $g_completed; ?></h3>
+                <small class="rp-sub"><?php echo $g_total > 0 ? round(($g_completed/$g_total)*100,1) : 0; ?>%</small>
             </div>
-            <div style="background:#fff; border:2px solid #ef4444; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#ef4444; text-transform:uppercase;float: left; width:100%; line-height: 1.5em;"><i class="fas fa-times"></i> Cancelled</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $g_cancelled; ?></h3>
-                <small style="color:#64748b;"><?php echo $g_total > 0 ? round(($g_cancelled/$g_total)*100,1) : 0; ?>%</small>
+            <div class="rp-panel rp-panel-bad">
+                <span class="rp-kicker rp-neg"><i class="fas fa-times"></i> Cancelled</span>
+                <h3 class="rp-card-title"><?php echo $g_cancelled; ?></h3>
+                <small class="rp-sub"><?php echo $g_total > 0 ? round(($g_cancelled/$g_total)*100,1) : 0; ?>%</small>
             </div>
-            <div style="background:#fff; border:2px solid #f59e0b; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#f59e0b; text-transform:uppercase;float: left; width:100%; line-height: 1.5em;"><i class="fas fa-hourglass-start"></i> Pending</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $g_pending; ?></h3>
-                <small style="color:#64748b;"><?php echo $g_total > 0 ? round(($g_pending/$g_total)*100,1) : 0; ?>%</small>
+            <div class="rp-panel rp-panel-amber">
+                <span class="rp-kicker rp-warn"><i class="fas fa-hourglass-start"></i> Pending</span>
+                <h3 class="rp-card-title"><?php echo $g_pending; ?></h3>
+                <small class="rp-sub"><?php echo $g_total > 0 ? round(($g_pending/$g_total)*100,1) : 0; ?>%</small>
             </div>
         </div>
 
         <!-- Type breakdown -->
-        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:15px; margin-bottom:25px;">
-            <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:15px; border-radius:10px; display:flex; align-items:center; gap:12px;">
-                <span style="font-size:28px;">🍽️</span>
+        <div class="rp-cards-grid-3">
+            <div class="rp-tile rp-tile-green">
+                <span class="rp-big-num">🍽️</span>
                 <div>
-                    <div style="font-size:11px; font-weight:700; color:#10b981; text-transform:uppercase;">Dine-in</div>
-                    <div style="font-size:20px; font-weight:700; color:#1e293b;"><?php echo $g_dinein; ?> <span style="font-size:12px; color:#64748b;">orders</span></div>
+                    <div class="rp-kicker rp-good">Dine-in</div>
+                    <div class="rp-value"><?php echo $g_dinein; ?> <span class="rp-sub">orders</span></div>
                 </div>
             </div>
-            <div style="background:#fffbeb; border:1px solid #fde68a; padding:15px; border-radius:10px; display:flex; align-items:center; gap:12px;">
-                <span style="font-size:28px;">🥡</span>
+            <div class="rp-tile rp-tile-amber">
+                <span class="rp-big-num">🥡</span>
                 <div>
-                    <div style="font-size:11px; font-weight:700; color:#f59e0b; text-transform:uppercase;">Takeaway</div>
-                    <div style="font-size:20px; font-weight:700; color:#1e293b;"><?php echo $g_takeaway; ?> <span style="font-size:12px; color:#64748b;">orders</span></div>
+                    <div class="rp-kicker rp-warn">Takeaway</div>
+                    <div class="rp-value"><?php echo $g_takeaway; ?> <span class="rp-sub">orders</span></div>
                 </div>
             </div>
-            <div style="background:#eff6ff; border:1px solid #bfdbfe; padding:15px; border-radius:10px; display:flex; align-items:center; gap:12px;">
-                <span style="font-size:28px;">🛵</span>
+            <div class="rp-tile rp-tile-blue">
+                <span class="rp-big-num">🛵</span>
                 <div>
-                    <div style="font-size:11px; font-weight:700; color:#3b82f6; text-transform:uppercase;">Delivery</div>
-                    <div style="font-size:20px; font-weight:700; color:#1e293b;"><?php echo $g_delivery; ?> <span style="font-size:12px; color:#64748b;">orders</span></div>
+                    <div class="rp-kicker rp-accent-blue">Delivery</div>
+                    <div class="rp-value"><?php echo $g_delivery; ?> <span class="rp-sub">orders</span></div>
                 </div>
             </div>
         </div>
 
         <!-- Chart -->
-        <div style="background:#fff; border:1px solid #eee; border-radius:12px; padding:20px; margin-bottom:20px;">
-            <h4 style="margin:0 0 15px; color:#1e293b; font-size:14px;">Daily Order Count</h4>
+        <div class="rp-panel">
+            <h4 class="rp-section-title">Daily Order Count</h4>
             <canvas id="total-orders-chart" height="80"></canvas>
         </div>
 
         <!-- Table -->
-        <div style="background:#fff; border-radius:12px; border:1px solid #eee; overflow:hidden;">
-            <table style="width:100%; border-collapse:collapse; text-align:left;">
-                <thead style="background:#f8fafc;">
+        <div class="rp-table-scroll rp-table-card">
+            <table class="rp-table">
+                <thead class="rp-thead">
                     <tr>
-                        <th style="padding:12px;">Date</th>
-                        <th style="padding:12px; text-align:center;">Total</th>
-                        <th style="padding:12px; text-align:center; color:#10b981;">Completed</th>
-                        <th style="padding:12px; text-align:center; color:#ef4444;">Cancelled</th>
-                        <th style="padding:12px; text-align:center; color:#f59e0b;">Pending</th>
-                        <th style="padding:12px; text-align:center;">Dine-in</th>
-                        <th style="padding:12px; text-align:center;">Takeaway</th>
-                        <th style="padding:12px; text-align:center;">Delivery</th>
+                        <th class="rp-th">Date</th>
+                        <th class="rp-th rp-center">Total</th>
+                        <th class="rp-th rp-center">Completed</th>
+                        <th class="rp-th rp-center">Cancelled</th>
+                        <th class="rp-th rp-center">Pending</th>
+                        <th class="rp-th rp-center">Dine-in</th>
+                        <th class="rp-th rp-center">Takeaway</th>
+                        <th class="rp-th rp-center">Delivery</th>
                     </tr>
                 </thead>
                 <tbody>
                 <?php foreach ( $daily as $row ) : ?>
-                    <tr style="border-bottom:1px solid #f1f5f9;">
-                        <td style="padding:12px; font-weight:500;"><?php echo date('M d, Y', strtotime($row->order_date)); ?></td>
-                        <td style="padding:12px; text-align:center; font-weight:700;"><?php echo $row->total_orders; ?></td>
-                        <td style="padding:12px; text-align:center; color:#10b981; font-weight:600;"><?php echo $row->completed; ?></td>
-                        <td style="padding:12px; text-align:center; color:#ef4444;"><?php echo $row->cancelled; ?></td>
-                        <td style="padding:12px; text-align:center; color:#f59e0b;"><?php echo $row->pending; ?></td>
-                        <td style="padding:12px; text-align:center;"><?php echo $row->dinein; ?></td>
-                        <td style="padding:12px; text-align:center;"><?php echo $row->takeaway; ?></td>
-                        <td style="padding:12px; text-align:center;"><?php echo $row->delivery; ?></td>
+                    <tr class="rp-row">
+                        <td class="rp-td rp-medium"><?php echo date('M d, Y', strtotime($row->order_date)); ?></td>
+                        <td class="rp-td rp-center"><?php echo $row->total_orders; ?></td>
+                        <td class="rp-td rp-center"><?php echo $row->completed; ?></td>
+                        <td class="rp-td rp-center rp-neg"><?php echo $row->cancelled; ?></td>
+                        <td class="rp-td rp-center rp-warn"><?php echo $row->pending; ?></td>
+                        <td class="rp-td rp-center"><?php echo $row->dinein; ?></td>
+                        <td class="rp-td rp-center"><?php echo $row->takeaway; ?></td>
+                        <td class="rp-td rp-center"><?php echo $row->delivery; ?></td>
                     </tr>
                 <?php endforeach; ?>
-                    <tr style="background:#f0f6fb; border-top:2px solid #2271b1; font-weight:700;">
-                        <td style="padding:12px;">TOTAL</td>
-                        <td style="padding:12px; text-align:center; color:#2271b1; font-size:15px;"><?php echo $g_total; ?></td>
-                        <td style="padding:12px; text-align:center; color:#10b981;"><?php echo $g_completed; ?></td>
-                        <td style="padding:12px; text-align:center; color:#ef4444;"><?php echo $g_cancelled; ?></td>
-                        <td style="padding:12px; text-align:center; color:#f59e0b;"><?php echo $g_pending; ?></td>
-                        <td style="padding:12px; text-align:center;"><?php echo $g_dinein; ?></td>
-                        <td style="padding:12px; text-align:center;"><?php echo $g_takeaway; ?></td>
-                        <td style="padding:12px; text-align:center;"><?php echo $g_delivery; ?></td>
+                    <tr class="rp-total">
+                        <td class="rp-td">TOTAL</td>
+                        <td class="rp-td rp-center rp-accent rp-lg"><?php echo $g_total; ?></td>
+                        <td class="rp-td rp-center"><?php echo $g_completed; ?></td>
+                        <td class="rp-td rp-center rp-neg"><?php echo $g_cancelled; ?></td>
+                        <td class="rp-td rp-center rp-warn"><?php echo $g_pending; ?></td>
+                        <td class="rp-td rp-center"><?php echo $g_dinein; ?></td>
+                        <td class="rp-td rp-center"><?php echo $g_takeaway; ?></td>
+                        <td class="rp-td rp-center"><?php echo $g_delivery; ?></td>
                     </tr>
                 </tbody>
             </table>
@@ -232,12 +232,12 @@ function handle_fetch_order_report() {
         ));
 
         if ( $wpdb->last_error ) {
-            wp_send_json_success(array('data' => '<p style="color:red;">DB Error: ' . $wpdb->last_error . '</p>'));
+            wp_send_json_success(array('data' => '<p class="rp-err">DB Error: ' . $wpdb->last_error . '</p>'));
             return;
         }
 
         if ( empty($daily) ) {
-            wp_send_json_success(array('data' => '<div style="text-align:center; padding:50px; color:#94a3b8;"><p>No completed orders found.</p></div>'));
+            wp_send_json_success(array('data' => '<div class="rp-empty rp-big"><p>No completed orders found.</p></div>'));
             return;
         }
 
@@ -257,69 +257,69 @@ function handle_fetch_order_report() {
         ?>
 
         <!-- Summary Cards -->
-        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:15px; margin-bottom:25px;">
-            <div style="background:#1e293b; color:#fff; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; opacity:0.7; text-transform:uppercase;">Overall Avg. Value</span>
-                <h3 style="margin:5px 0 0; color:#2ecc71; font-size:22px;"><?php echo $currency . number_format($g_avg, 2); ?></h3>
-                <small style="opacity:0.6;"><?php echo $g_orders; ?> completed orders</small>
+        <div class="report-summary-cards">
+            <div class="rp-stat">
+                <span class="rp-stat-label">Overall Avg. Value</span>
+                <h3 class="rp-stat-value rp-good"><?php echo $currency . number_format($g_avg, 2); ?></h3>
+                <small class="rp-sub"><?php echo $g_orders; ?> completed orders</small>
             </div>
-            <div style="background:#fff; border:2px solid #8b5cf6; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#8b5cf6; text-transform:uppercase;">Total Revenue</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $currency . number_format($g_revenue, 2); ?></h3>
+            <div class="rp-panel rp-panel-violet">
+                <span class="rp-kicker rp-violet">Total Revenue</span>
+                <h3 class="rp-card-title"><?php echo $currency . number_format($g_revenue, 2); ?></h3>
             </div>
-            <div style="background:#fff; border:2px solid #10b981; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#10b981; text-transform:uppercase;float: left;width: 100%;line-height: 1.6em;"><i class="fas fa-arrow-up"></i> Highest Order</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $currency . number_format($g_max, 2); ?></h3>
+            <div class="rp-panel rp-panel-good">
+                <span class="rp-kicker rp-good"><i class="fas fa-arrow-up"></i> Highest Order</span>
+                <h3 class="rp-card-title"><?php echo $currency . number_format($g_max, 2); ?></h3>
             </div>
-            <div style="background:#fff; border:2px solid #ef4444; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#ef4444; text-transform:uppercase;float: left;width: 100%;line-height: 1.6em;"><i class="fas fa-arrow-down"></i> Lowest Order</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $currency . number_format($g_min, 2); ?></h3>
+            <div class="rp-panel rp-panel-bad">
+                <span class="rp-kicker rp-neg"><i class="fas fa-arrow-down"></i> Lowest Order</span>
+                <h3 class="rp-card-title"><?php echo $currency . number_format($g_min, 2); ?></h3>
             </div>
         </div>
 
         <!-- Chart -->
-        <div style="background:#fff; border:1px solid #eee; border-radius:12px; padding:20px; margin-bottom:20px;">
-            <h4 style="margin:0 0 15px; color:#1e293b; font-size:14px;">Daily Average Order Value</h4>
+        <div class="rp-panel">
+            <h4 class="rp-section-title">Daily Average Order Value</h4>
             <canvas id="avg-order-chart" height="80"></canvas>
         </div>
 
         <!-- Table -->
-        <div style="background:#fff; border-radius:12px; border:1px solid #eee; overflow:hidden;">
-            <table style="width:100%; border-collapse:collapse; text-align:left;">
-                <thead style="background:#f8fafc;">
+        <div class="rp-table-scroll rp-table-card">
+            <table class="rp-table">
+                <thead class="rp-thead">
                     <tr>
-                        <th style="padding:12px;">Date</th>
-                        <th style="padding:12px; text-align:center;">Orders</th>
-                        <th style="padding:12px; text-align:right;">Avg. Value</th>
-                        <th style="padding:12px; text-align:right;">Min Order</th>
-                        <th style="padding:12px; text-align:right;">Max Order</th>
-                        <th style="padding:12px; text-align:right;">Avg Dine-in</th>
-                        <th style="padding:12px; text-align:right;">Avg Takeaway</th>
-                        <th style="padding:12px; text-align:right;">Total Revenue</th>
+                        <th class="rp-th">Date</th>
+                        <th class="rp-th rp-center">Orders</th>
+                        <th class="rp-th rp-right">Avg. Value</th>
+                        <th class="rp-th rp-right">Min Order</th>
+                        <th class="rp-th rp-right">Max Order</th>
+                        <th class="rp-th rp-right">Avg Dine-in</th>
+                        <th class="rp-th rp-right">Avg Takeaway</th>
+                        <th class="rp-th rp-right">Total Revenue</th>
                     </tr>
                 </thead>
                 <tbody>
                 <?php foreach ( $daily as $row ) : ?>
-                    <tr style="border-bottom:1px solid #f1f5f9;">
-                        <td style="padding:12px; font-weight:500;"><?php echo date('M d, Y', strtotime($row->order_date)); ?></td>
-                        <td style="padding:12px; text-align:center; font-weight:600;"><?php echo $row->total_orders; ?></td>
-                        <td style="padding:12px; text-align:right; font-weight:700; color:#8b5cf6;"><?php echo $currency . number_format(floatval($row->avg_value), 2); ?></td>
-                        <td style="padding:12px; text-align:right; color:#ef4444;"><?php echo $currency . number_format(floatval($row->min_value), 2); ?></td>
-                        <td style="padding:12px; text-align:right; color:#10b981;"><?php echo $currency . number_format(floatval($row->max_value), 2); ?></td>
-                        <td style="padding:12px; text-align:right; color:#10b981;"><?php echo $row->avg_dinein ? $currency . number_format(floatval($row->avg_dinein), 2) : '-'; ?></td>
-                        <td style="padding:12px; text-align:right; color:#f59e0b;"><?php echo $row->avg_takeaway ? $currency . number_format(floatval($row->avg_takeaway), 2) : '-'; ?></td>
-                        <td style="padding:12px; text-align:right; font-weight:600; color:#2271b1;"><?php echo $currency . number_format(floatval($row->total_revenue), 2); ?></td>
+                    <tr class="rp-row">
+                        <td class="rp-td rp-medium"><?php echo date('M d, Y', strtotime($row->order_date)); ?></td>
+                        <td class="rp-td rp-center"><?php echo $row->total_orders; ?></td>
+                        <td class="rp-td rp-right"><?php echo $currency . number_format(floatval($row->avg_value), 2); ?></td>
+                        <td class="rp-td rp-right"><?php echo $currency . number_format(floatval($row->min_value), 2); ?></td>
+                        <td class="rp-td rp-right rp-good"><?php echo $currency . number_format(floatval($row->max_value), 2); ?></td>
+                        <td class="rp-td rp-right rp-good"><?php echo $row->avg_dinein ? $currency . number_format(floatval($row->avg_dinein), 2) : '-'; ?></td>
+                        <td class="rp-td rp-right"><?php echo $row->avg_takeaway ? $currency . number_format(floatval($row->avg_takeaway), 2) : '-'; ?></td>
+                        <td class="rp-td rp-right"><?php echo $currency . number_format(floatval($row->total_revenue), 2); ?></td>
                     </tr>
                 <?php endforeach; ?>
-                    <tr style="background:#f0f6fb; border-top:2px solid #2271b1; font-weight:700;">
-                        <td style="padding:12px;">TOTAL / AVG</td>
-                        <td style="padding:12px; text-align:center;"><?php echo $g_orders; ?></td>
-                        <td style="padding:12px; text-align:right; color:#8b5cf6; font-size:15px;"><?php echo $currency . number_format($g_avg, 2); ?></td>
-                        <td style="padding:12px; text-align:right; color:#ef4444;"><?php echo $currency . number_format($g_min, 2); ?></td>
-                        <td style="padding:12px; text-align:right; color:#10b981;"><?php echo $currency . number_format($g_max, 2); ?></td>
-                        <td style="padding:12px;"></td>
-                        <td style="padding:12px;"></td>
-                        <td style="padding:12px; text-align:right; color:#2271b1; font-size:15px;"><?php echo $currency . number_format($g_revenue, 2); ?></td>
+                    <tr class="rp-total">
+                        <td class="rp-td">TOTAL / AVG</td>
+                        <td class="rp-td rp-center"><?php echo $g_orders; ?></td>
+                        <td class="rp-td rp-right"><?php echo $currency . number_format($g_avg, 2); ?></td>
+                        <td class="rp-td rp-right"><?php echo $currency . number_format($g_min, 2); ?></td>
+                        <td class="rp-td rp-right rp-good"><?php echo $currency . number_format($g_max, 2); ?></td>
+                        <td class="rp-td"></td>
+                        <td class="rp-td"></td>
+                        <td class="rp-td rp-right"><?php echo $currency . number_format($g_revenue, 2); ?></td>
                     </tr>
                 </tbody>
             </table>
@@ -382,12 +382,12 @@ function handle_fetch_order_report() {
         ));
 
         if ( $wpdb->last_error ) {
-            wp_send_json_success(array('data' => '<p style="color:red;">DB Error: ' . $wpdb->last_error . '</p>'));
+            wp_send_json_success(array('data' => '<p class="rp-err">DB Error: ' . $wpdb->last_error . '</p>'));
             return;
         }
 
         if ( empty($hourly) ) {
-            wp_send_json_success(array('data' => '<div style="text-align:center; padding:50px; color:#94a3b8;"><p>No completed orders found.</p></div>'));
+            wp_send_json_success(array('data' => '<div class="rp-empty rp-big"><p>No completed orders found.</p></div>'));
             return;
         }
 
@@ -435,43 +435,43 @@ function handle_fetch_order_report() {
         ?>
 
         <!-- Summary Cards -->
-        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:15px; margin-bottom:25px;">
-            <div style="background:#1e293b; color:#fff; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; opacity:0.7; text-transform:uppercase;float: left;width: 100%;line-height: 1.6em;"><i class="fas fa-fire-alt"></i> Peak Hour</span>
-                <h3 style="margin:5px 0 0; color:#f59e0b; font-size:18px;"><?php echo $peak_label; ?></h3>
-                <small style="opacity:0.7;"><?php echo $peak_hour->total_orders; ?> orders in this hour</small>
+        <div class="report-summary-cards">
+            <div class="rp-stat">
+                <span class="rp-stat-label"><i class="fas fa-fire-alt"></i> Peak Hour</span>
+                <h3 class="rp-stat-value"><?php echo $peak_label; ?></h3>
+                <small class="rp-sub"><?php echo $peak_hour->total_orders; ?> orders in this hour</small>
             </div>
-            <div style="background:#fff; border:2px solid #f97316; padding:20px; border-radius:12px;">
+            <div class="rp-panel rp-panel-orange">
                 <span style="font-size:10px; font-weight:700; color:#f97316; text-transform:uppercase;float: left;width: 100%;line-height: 1.6em;"><i class="fas fa-cloud-sun"></i> Morning (6–12)</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $m_orders; ?> <span style="font-size:13px; color:#64748b;">orders</span></h3>
+                <h3 class="rp-card-title"><?php echo $m_orders; ?> <span class="rp-sub rp-sub-lg">orders</span></h3>
             </div>
-            <div style="background:#fff; border:2px solid #3b82f6; padding:20px; border-radius:12px;">
+            <div class="rp-panel rp-panel-blue">
                 <span style="font-size:10px; font-weight:700; color:#3b82f6; text-transform:uppercase;float: left;width: 100%;line-height: 1.6em;"><i class="far fa-sun"></i> Afternoon (12–18)</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $a_orders; ?> <span style="font-size:13px; color:#64748b;">orders</span></h3>
+                <h3 class="rp-card-title"><?php echo $a_orders; ?> <span class="rp-sub rp-sub-lg">orders</span></h3>
             </div>
-            <div style="background:#fff; border:2px solid #8b5cf6; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#8b5cf6; text-transform:uppercase;float: left;width: 100%;line-height: 1.6em;"><i class="far fa-moon"></i> Evening (18–24)</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $e_orders; ?> <span style="font-size:13px; color:#64748b;">orders</span></h3>
+            <div class="rp-panel rp-panel-violet">
+                <span class="rp-kicker rp-violet"><i class="far fa-moon"></i> Evening (18–24)</span>
+                <h3 class="rp-card-title"><?php echo $e_orders; ?> <span class="rp-sub rp-sub-lg">orders</span></h3>
             </div>
         </div>
 
         <!-- Chart -->
-        <div style="background:#fff; border:1px solid #eee; border-radius:12px; padding:20px; margin-bottom:20px;">
-            <h4 style="margin:0 0 15px; color:#1e293b; font-size:14px;">Hourly Order Distribution</h4>
+        <div class="rp-panel">
+            <h4 class="rp-section-title">Hourly Order Distribution</h4>
             <canvas id="peak-hours-chart" height="90"></canvas>
         </div>
 
         <!-- Table -->
-        <div style="background:#fff; border-radius:12px; border:1px solid #eee; overflow:hidden;">
-            <table style="width:100%; border-collapse:collapse; text-align:left;">
-                <thead style="background:#f8fafc;">
+        <div class="rp-table-scroll rp-table-card">
+            <table class="rp-table">
+                <thead class="rp-thead">
                     <tr>
-                        <th style="padding:12px;">Hour</th>
-                        <th style="padding:12px;">Period</th>
-                        <th style="padding:12px; text-align:center;">Orders</th>
-                        <th style="padding:12px; text-align:right;">Revenue</th>
-                        <th style="padding:12px; text-align:right;">Avg. Order</th>
-                        <th style="padding:12px;">Activity</th>
+                        <th class="rp-th">Hour</th>
+                        <th class="rp-th">Period</th>
+                        <th class="rp-th rp-center">Orders</th>
+                        <th class="rp-th rp-right">Revenue</th>
+                        <th class="rp-th rp-right">Avg. Order</th>
+                        <th class="rp-th">Activity</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -486,16 +486,16 @@ function handle_fetch_order_report() {
                     $period = in_array($hr, $morning) ? '🌅 Morning' : (in_array($hr, $afternoon) ? '☀️ Afternoon' : (in_array($hr, $evening) ? '🌙 Evening' : '🌙 Night'));
                 ?>
                     <tr style="border-bottom:1px solid #f1f5f9; <?php echo $is_pk ? 'background:#fffbeb;' : ''; ?>">
-                        <td style="padding:12px; font-weight:600; color:#1e293b;">
+                        <td class="rp-td">
                             <?php echo format_hour_label($hr); ?> – <?php echo format_hour_label($hr + 1); ?>
                             <?php if ($is_pk) echo ' <span style="background:#f59e0b; color:#fff; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:700;">PEAK</span>'; ?>
                         </td>
-                        <td style="padding:12px; font-size:12px; color:#64748b;"><?php echo $period; ?></td>
-                        <td style="padding:12px; text-align:center; font-weight:700; font-size:16px; color:#1e293b;"><?php echo $row->total_orders; ?></td>
-                        <td style="padding:12px; text-align:right; color:#2271b1; font-weight:600;"><?php echo $currency . number_format(floatval($row->total_revenue), 2); ?></td>
-                        <td style="padding:12px; text-align:right; color:#64748b;"><?php echo $currency . number_format(floatval($row->avg_value), 2); ?></td>
-                        <td style="padding:12px;">
-                            <div style="display:flex; align-items:center; gap:8px;">
+                        <td class="rp-td"><?php echo $period; ?></td>
+                        <td class="rp-td rp-center"><?php echo $row->total_orders; ?></td>
+                        <td class="rp-td rp-right"><?php echo $currency . number_format(floatval($row->total_revenue), 2); ?></td>
+                        <td class="rp-td rp-right"><?php echo $currency . number_format(floatval($row->avg_value), 2); ?></td>
+                        <td class="rp-td">
+                            <div class="rp-toolbar">
                                 <div style="flex:1; height:8px; background:#f1f5f9; border-radius:4px; overflow:hidden;">
                                     <div style="width:<?php echo $pct; ?>%; height:100%; background:<?php echo $bar_color; ?>; border-radius:4px;"></div>
                                 </div>
@@ -504,12 +504,12 @@ function handle_fetch_order_report() {
                         </td>
                     </tr>
                 <?php endforeach; ?>
-                    <tr style="background:#f0f6fb; border-top:2px solid #2271b1; font-weight:700;">
+                    <tr class="rp-total">
                         <td style="padding:12px;" colspan="2">TOTAL</td>
-                        <td style="padding:12px; text-align:center; color:#2271b1; font-size:15px;"><?php echo $g_orders; ?></td>
-                        <td style="padding:12px; text-align:right; color:#2271b1; font-size:15px;"><?php echo $currency . number_format($g_revenue, 2); ?></td>
-                        <td style="padding:12px;"></td>
-                        <td style="padding:12px;"></td>
+                        <td class="rp-td rp-center rp-accent rp-lg"><?php echo $g_orders; ?></td>
+                        <td class="rp-td rp-right"><?php echo $currency . number_format($g_revenue, 2); ?></td>
+                        <td class="rp-td"></td>
+                        <td class="rp-td"></td>
                     </tr>
                 </tbody>
             </table>
