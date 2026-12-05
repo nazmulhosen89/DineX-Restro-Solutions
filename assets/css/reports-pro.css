@@ -703,4 +703,145 @@
   font-size: 22px;
   font-weight: 800;
   color: var(--dx-accent) !important;
+}/* ---------- Payment report: generated classes for the static styles ---------- */
+.qrrs-dashboard-container .rp-pt-1 { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.qrrs-dashboard-container .rp-pt-2 { font-size:24px; }
+.qrrs-dashboard-container .rp-pt-3 { font-size:12px; color:#64748b; margin-top:3px; }
+.qrrs-dashboard-container .rp-pt-4 { margin-top:10px; height:5px; background:#f1f5f9; border-radius:3px; }
+.qrrs-dashboard-container .rp-pt-5 { background:#fff; border:1px solid #eee; padding:20px; border-radius:12px; }
+.qrrs-dashboard-container .rp-pt-6 { font-size:10px; font-weight:700; color:#64748b; text-transform:uppercase; }
+.qrrs-dashboard-container .rp-pt-7 { display:grid; grid-template-columns:2fr 1fr; gap:20px; margin-bottom:20px; }
+.qrrs-dashboard-container .rp-pt-8 { background:#fff; border:1px solid #eee; border-radius:12px; padding:20px; }
+.qrrs-dashboard-container .rp-pt-9 { display:flex; align-items:center; gap:10px; }
+.qrrs-dashboard-container .rp-pt-10 { font-size:20px; }
+.qrrs-dashboard-container .rp-pt-11 { font-weight:600; color:#1e293b; }
+.qrrs-dashboard-container .rp-pt-12 { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+.qrrs-dashboard-container .rp-pt-13 { width:60px; height:6px; background:#f1f5f9; border-radius:3px; overflow:hidden; }
+.qrrs-dashboard-container .rp-pt-14 { font-size:12px; color:#475569; min-width:38px; }
+.qrrs-dashboard-container .rp-pt-15 { text-align:center; padding:60px; color:#10b981; }
+.qrrs-dashboard-container .rp-pt-16 { font-size:50px; margin-bottom:10px; }
+.qrrs-dashboard-container .rp-pt-17 { color:#10b981; }
+.qrrs-dashboard-container .rp-pt-18 { color:#64748b; }
+.qrrs-dashboard-container .rp-pt-19 { background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:16px 20px; margin-bottom:20px; display:flex; align-items:center; gap:12px; }
+.qrrs-dashboard-container .rp-pt-20 { font-weight:700; color:#dc2626; font-size:15px; }
+.qrrs-dashboard-container .rp-pt-21 { color:#64748b; font-size:13px; margin-top:2px; }
+.qrrs-dashboard-container .rp-pt-22 { color:#dc2626; }
+.qrrs-dashboard-container .rp-pt-23 { background:#fef2f2; border:2px solid #ef4444; padding:20px; border-radius:12px; }
+.qrrs-dashboard-container .rp-pt-24 { font-size:10px; font-weight:700; color:#3b82f6; text-transform:uppercase; }
+.qrrs-dashboard-container .rp-pt-25 { background:#fef2f2; border-top:2px solid #ef4444; font-weight:700; }
+.qrrs-dashboard-container .rp-pt-26 { text-align:center; padding:60px; color:#94a3b8; }
+.qrrs-dashboard-container .rp-pt-27 { display:none; justify-content:space-between; align-items:center; margin-bottom:20px; padding-bottom:15px; border-bottom:1px solid #f1f5f9; }
+.qrrs-dashboard-container .rp-pt-28 { max-width:80px; height:auto; margin-bottom:6px; }
+.qrrs-dashboard-container .rp-pt-29 { margin:2px 0; font-size:11px; }
+.qrrs-dashboard-container .rp-pt-30 { text-align:center; font-family:Courier New,monospace; margin-bottom:20px; padding-bottom:12px; border-bottom:2px double #000; }
+.qrrs-dashboard-container .rp-pt-31 { margin:0; font-size:20px; text-transform:uppercase; }
+.qrrs-dashboard-container .rp-pt-32 { margin:2px 0; font-size:13px; }
+.qrrs-dashboard-container .rp-pt-33 { margin:8px 0 0; font-size:13px; font-weight:bold; }
+.qrrs-dashboard-container .rp-pt-34 { text-align:center; margin-top:25px; padding-top:10px; border-top:1px dashed #000; font-size:12px; }
+.qrrs-dashboard-container .rp-pt-35 { margin:2px 0; }
+.qrrs-dashboard-container .rp-pt-36 { margin:2px 0; font-weight:bold; }
+
+
+
+
+/* ==========================================================================
+   PAYMENT METHOD BREAKDOWN: cards, labels and bars. Dark and light follow the theme;
+   only the method colour is set per method (no inline styles).
+   ========================================================================== */
+.qrrs-dashboard-container .rp-method-card {
+    background: var(--dx-surface) !important; color: var(--dx-text);
+    border: 2px solid var(--dx-border-strong); border-radius: 12px; padding: 20px;
+}
+.qrrs-dashboard-container .rp-method-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--dx-muted); }
+.qrrs-dashboard-container .rp-method-bar { height: 100%; border-radius: 3px; background: var(--dx-muted); }
+.qrrs-dashboard-container .rp-method-card.rp-m-unknown,
+.qrrs-dashboard-container .rp-method-card[class*="rp-m-"] { }
+.qrrs-dashboard-container .rp-method-card.rp-m-cash { border-color: #10b981 !important; }
+.qrrs-dashboard-container .rp-method-label.rp-m-cash { color: #10b981 !important; }
+.qrrs-dashboard-container .rp-method-bar.rp-m-cash { background: #10b981 !important; }
+.qrrs-dashboard-container .rp-method-card.rp-m-card { border-color: #3b82f6 !important; }
+.qrrs-dashboard-container .rp-method-label.rp-m-card { color: #3b82f6 !important; }
+.qrrs-dashboard-container .rp-method-bar.rp-m-card { background: #3b82f6 !important; }
+.qrrs-dashboard-container .rp-method-card.rp-m-bkash { border-color: #e91e8c !important; }
+.qrrs-dashboard-container .rp-method-label.rp-m-bkash { color: #e91e8c !important; }
+.qrrs-dashboard-container .rp-method-bar.rp-m-bkash { background: #e91e8c !important; }
+.qrrs-dashboard-container .rp-method-card.rp-m-nagad { border-color: #f97316 !important; }
+.qrrs-dashboard-container .rp-method-label.rp-m-nagad { color: #f97316 !important; }
+.qrrs-dashboard-container .rp-method-bar.rp-m-nagad { background: #f97316 !important; }
+.qrrs-dashboard-container .rp-method-card.rp-m-rocket { border-color: #8b5cf6 !important; }
+.qrrs-dashboard-container .rp-method-label.rp-m-rocket { color: #8b5cf6 !important; }
+.qrrs-dashboard-container .rp-method-bar.rp-m-rocket { background: #8b5cf6 !important; }
+.qrrs-dashboard-container .rp-method-card.rp-m-upay { border-color: #06b6d4 !important; }
+.qrrs-dashboard-container .rp-method-label.rp-m-upay { color: #06b6d4 !important; }
+.qrrs-dashboard-container .rp-method-bar.rp-m-upay { background: #06b6d4 !important; }
+.qrrs-dashboard-container .rp-method-card.rp-m-unknown { border-color: #94a3b8 !important; }
+.qrrs-dashboard-container .rp-method-label.rp-m-unknown { color: #94a3b8 !important; }
+.qrrs-dashboard-container .rp-method-bar.rp-m-unknown { background: #94a3b8 !important; }
+
+.qrrs-dashboard-container .rp-pmt-7 { display:grid; grid-template-columns:2fr 1fr; gap:20px; margin-bottom:20px; }
+.qrrs-dashboard-container .rp-pmt-8 { background:transparent; border:1px solid #eee; border-radius:12px; padding:20px; }
+.qrrs-dashboard-container .rp-pt-23 { background:transparent; border:2px solid #ef4444; padding:20px; border-radius:12px; }
+
+/* the bar width, in steps of 5% */
+.qrrs-dashboard-container .rp-w-0 { width: 0%; }
+.qrrs-dashboard-container .rp-w-5 { width: 5%; }
+.qrrs-dashboard-container .rp-w-10 { width: 10%; }
+.qrrs-dashboard-container .rp-w-15 { width: 15%; }
+.qrrs-dashboard-container .rp-w-20 { width: 20%; }
+.qrrs-dashboard-container .rp-w-25 { width: 25%; }
+.qrrs-dashboard-container .rp-w-30 { width: 30%; }
+.qrrs-dashboard-container .rp-w-35 { width: 35%; }
+.qrrs-dashboard-container .rp-w-40 { width: 40%; }
+.qrrs-dashboard-container .rp-w-45 { width: 45%; }
+.qrrs-dashboard-container .rp-w-50 { width: 50%; }
+.qrrs-dashboard-container .rp-w-55 { width: 55%; }
+.qrrs-dashboard-container .rp-w-60 { width: 60%; }
+.qrrs-dashboard-container .rp-w-65 { width: 65%; }
+.qrrs-dashboard-container .rp-w-70 { width: 70%; }
+.qrrs-dashboard-container .rp-w-75 { width: 75%; }
+.qrrs-dashboard-container .rp-w-80 { width: 80%; }
+.qrrs-dashboard-container .rp-w-85 { width: 85%; }
+.qrrs-dashboard-container .rp-w-90 { width: 90%; }
+.qrrs-dashboard-container .rp-w-95 { width: 95%; }
+.qrrs-dashboard-container .rp-w-100 { width: 100%; }
+@media (max-width: 640px) { .qrrs-dashboard-container .rp-method-card { padding: 14px; } }
+
+/* ---------- dark mode: report text that was written in a dark colour now follows the theme ---------- */
+.qrrs-dashboard-container[data-theme="dark"] .rp-kt-9 { color: var(--dx-text) !important; }
+.qrrs-dashboard-container[data-theme="dark"] .rp-kt-21 { color: var(--dx-text) !important; }
+.qrrs-dashboard-container[data-theme="dark"] .rp-kt-32 { color: var(--dx-text) !important; }
+.qrrs-dashboard-container[data-theme="dark"] .rp-st-4 { color: var(--dx-text) !important; }
+.qrrs-dashboard-container[data-theme="dark"] .rp-st-8 { color: var(--dx-text) !important; }
+
+/* ==========================================================================
+   PAYMENT METHOD GRID: one card per method, the columns follow the number of
+   methods, and on a phone each card is a full-width row.
+   ========================================================================== */
+.qrrs-dashboard-container .rp-method-grid {
+    display: grid;
+    gap: 15px;
+    margin-bottom: 25px;
+    grid-template-columns: 1fr;
+}
+.qrrs-dashboard-container .rp-method-grid.rp-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.qrrs-dashboard-container .rp-method-grid.rp-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.qrrs-dashboard-container .rp-method-grid.rp-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.qrrs-dashboard-container .rp-method-grid.rp-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.qrrs-dashboard-container .rp-method-grid.rp-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.qrrs-dashboard-container .rp-method-grid > * { min-width: 0; }
+
+/* tablet: at most two cards in a row */
+@media (max-width: 1023px) {
+    .qrrs-dashboard-container .rp-method-grid.rp-cols-3,
+    .qrrs-dashboard-container .rp-method-grid.rp-cols-4,
+    .qrrs-dashboard-container .rp-method-grid.rp-cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* phone: a single card per row */
+@media (max-width: 640px) {
+    .qrrs-dashboard-container .rp-method-grid,
+    .qrrs-dashboard-container .rp-method-grid.rp-cols-1,
+    .qrrs-dashboard-container .rp-method-grid.rp-cols-2,
+    .qrrs-dashboard-container .rp-method-grid.rp-cols-3,
+    .qrrs-dashboard-container .rp-method-grid.rp-cols-4,
+    .qrrs-dashboard-container .rp-method-grid.rp-cols-5 { grid-template-columns: 1fr !important; }
 }
