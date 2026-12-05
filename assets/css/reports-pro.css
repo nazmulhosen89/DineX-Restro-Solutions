@@ -1444,3 +1444,27 @@ span.flatpickr-weekday {
         width: 290px !important;
     }
 }
+
+
+
+
+
+/* ==========================================================================
+   VAT / SERVICE REPORT: the small text, the notes, the main panel and the
+   sidebar's label and date field. Light & dark through the dashboard tokens.
+   ========================================================================== */
+.qrrs-dashboard-container .rp-label-caps { font-size: 11px; font-weight: 700; color: var(--dx-muted); text-transform: uppercase; letter-spacing: .04em; }
+.qrrs-dashboard-container .rp-note-sm2 { margin: 2px 0; font-size: 13px; color: var(--dx-text); }
+.qrrs-dashboard-container .rp-note-xs { margin: 2px 0; font-size: 11px; color: var(--dx-muted); }
+.qrrs-dashboard-container .rp-note-tight { margin: 2px 0; color: var(--dx-text); }
+.qrrs-dashboard-container .rp-note-strong { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--dx-text); }
+.qrrs-dashboard-container .rp-main-pad { padding: 25px !important; }
+@media (max-width: 640px) {
+    .qrrs-dashboard-container .rp-main-pad { padding: 16px !important; }
+}
+/* ---------- VAT/Service report: generated classes for the static styles ---------- */
+.qrrs-dashboard-container .rp-tx-1 { display:none; justify-content:space-between; align-items:center; margin-bottom:20px; padding-bottom:15px; border-bottom:1px solid #f1f5f9; }
+.qrrs-dashboard-container .rp-tx-2 { max-width:80px; height:auto; margin-bottom:6px; }
+.qrrs-dashboard-container .rp-tx-3 { text-align:center; font-family:Courier New,monospace; margin-bottom:20px; padding-bottom:12px; border-bottom:2px double #000; }
+.qrrs-dashboard-container .rp-tx-4 { margin:0; font-size:20px; text-transform:uppercase; }
+.qrrs-dashboard-container .rp-tx-5 { text-align:center; margin-top:25px; padding-top:10px; border-top:1px dashed #000; font-size:12px; }
