@@ -349,9 +349,9 @@ function handle_fetch_payment_report() {
         </div>
 
         <!-- Summary Cards -->
-        <div class="report-summary-cards">
-            <div class="rp-pt-23">
-                <span class="rp-kicker rp-neg">💸 Total Due</span>
+        <div class="report-summary-cards">            
+            <div class="rp-panel rp-panel-bad">
+                <span class="rp-pt-24 rp-neg">💸 Total Due</span>
                 <h3 class="rp-card-title"><?php echo $currency . number_format($g_due, 2); ?></h3>
                 <small class="rp-sub"><?php echo count($orders); ?> orders</small>
             </div>
