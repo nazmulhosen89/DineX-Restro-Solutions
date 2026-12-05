@@ -481,3 +481,126 @@
     .qrrs-dashboard-container .report-summary-cards,
     .qrrs-dashboard-container .rp-cols-5 { grid-template-columns: 1fr; }
 }
+/* ---------- total row: solid background, so scrolled numbers do not show through the sticky TOTAL cell ---------- */
+.qrrs-dashboard-container .rp-total,
+.qrrs-dashboard-container .rp-total > .rp-td {
+    background: color-mix(in srgb, var(--dx-accent) 14%, var(--dx-surface-2)) !important;
+}
+.qrrs-dashboard-container .rp-total > .rp-td:first-child {
+    background: color-mix(in srgb, var(--dx-accent) 14%, var(--dx-surface-2)) !important;
+    z-index: 2;
+}
+
+/* ==========================================================================
+   ORDER REPORT: summary cards, tables, status colours, the filter panel.
+   Light & dark through the dashboard tokens. Tables scroll left and right.
+   ========================================================================== */
+
+/* ---------- small text and figures ---------- */
+.qrrs-dashboard-container .rp-card-title { margin: 0 0 8px !important; font-size: 15px; font-weight: 800; color: var(--dx-text) !important; }
+.qrrs-dashboard-container .rp-section-title { margin: 0 0 15px !important; font-size: 14px; font-weight: 800; color: var(--dx-text) !important; }
+.qrrs-dashboard-container .rp-section-title-lg { font-size: 15px; }
+.qrrs-dashboard-container .rp-value { font-size: 20px; font-weight: 700; color: var(--dx-text); }
+.qrrs-dashboard-container .rp-big-num { font-size: 28px; line-height: 1.1; }
+.qrrs-dashboard-container .rp-sub { font-size: 12px; color: var(--dx-muted); }
+.qrrs-dashboard-container .rp-sub-lg { font-size: 13px; }
+.qrrs-dashboard-container .rp-medium { font-weight: 500; }
+.qrrs-dashboard-container .rp-err { color: #ef4444; margin: 0; }
+.qrrs-dashboard-container .rp-err-center { text-align: center; padding: 40px; }
+.qrrs-dashboard-container .rp-icon-lg { font-size: 50px; opacity: .2; }
+.qrrs-dashboard-container .rp-placeholder { text-align: center; color: var(--dx-muted); margin-top: 120px; }
+
+/* status words (Paid, Pending, Cancelled ...) */
+.qrrs-dashboard-container .rp-kicker { font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.qrrs-dashboard-container .rp-good { color: #10b981 !important; }
+.qrrs-dashboard-container .rp-neg { color: #ef4444 !important; }
+.qrrs-dashboard-container .rp-warn { color: #f59e0b !important; }
+.qrrs-dashboard-container .rp-violet { color: #8b5cf6 !important; }
+.qrrs-dashboard-container .rp-accent-blue { color: #3b82f6 !important; }
+
+/* ---------- summary cards ---------- */
+#order-report-result .report-summary-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.qrrs-dashboard-container .rp-cards-grid-3 {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin-bottom: 22px;
+}
+.qrrs-dashboard-container .rp-cards-grid-3 .rp-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--dx-accent);
+}
+.qrrs-dashboard-container .rp-stat-value.rp-good { color: #4ade80 !important; }
+
+/* panels: a box with a coloured border */
+.qrrs-dashboard-container .rp-panel {
+    background: var(--dx-surface-2) !important; color: var(--dx-text);
+    border: 1px solid var(--dx-border) !important; border-radius: 14px; padding: 20px; margin-bottom: 20px; box-shadow: none;
+}
+.qrrs-dashboard-container .rp-panel.rp-panel-good   { border: 2px solid #10b981 !important; }
+.qrrs-dashboard-container .rp-panel.rp-panel-bad    { border: 2px solid #ef4444 !important; }
+.qrrs-dashboard-container .rp-panel.rp-panel-violet { border: 2px solid #8b5cf6 !important; }
+.qrrs-dashboard-container .rp-panel.rp-panel-amber  { border: 2px solid #f59e0b !important; }
+.qrrs-dashboard-container .rp-panel.rp-panel-orange { border: 2px solid #f97316 !important; }
+.qrrs-dashboard-container .rp-panel.rp-panel-blue   { border: 2px solid #3b82f6 !important; }
+
+/* small tinted tiles: pale background, dark text in both themes */
+.qrrs-dashboard-container .rp-tile-amber { background: #fffbeb; color: #0f172a; }
+.qrrs-dashboard-container .rp-tile-blue  { background: #eff6ff; color: #0f172a; }
+.qrrs-dashboard-container .rp-tile-green { color: #0f172a; }
+.qrrs-dashboard-container .rp-tile { border-radius: 10px; }
+
+/* ---------- table cells (the table itself is styled in the section above) ---------- */
+.qrrs-dashboard-container .rp-th.rp-center,
+.qrrs-dashboard-container .rp-td.rp-center { text-align: center; }
+.qrrs-dashboard-container .rp-td.rp-accent { color: var(--dx-accent); }
+
+/* ---------- filter panel (the left side of the order report) ---------- */
+.qrrs-dashboard-container .rp-aside {
+    width: 100% !important; max-width: 100% !important; flex: 0 0 290px !important;
+    padding: 20px !important; margin: 0 !important;
+    background: var(--dx-surface-2) !important; color: var(--dx-text) !important;
+    border: 1px solid var(--dx-border) !important; border-radius: 14px !important; box-shadow: var(--dx-shadow) !important;
+}
+.qrrs-dashboard-container .rp-aside-title {
+    margin: 0 0 15px !important; padding-bottom: 10px; font-size: 16px; color: var(--dx-text) !important;
+    border-bottom: 1px solid var(--dx-border) !important;
+}
+.qrrs-dashboard-container .rp-main {
+    flex: 1 1 0 !important; min-width: 0 !important; padding: 24px !important; margin: 0 !important;
+    background: var(--dx-surface-2) !important; color: var(--dx-text) !important;
+    border: 1px solid var(--dx-border) !important; border-radius: 14px !important; box-shadow: var(--dx-shadow) !important;
+}
+.qrrs-dashboard-container .rp-filter-form { display: flex; flex-direction: column; gap: 15px; margin-top: 15px; }
+.qrrs-dashboard-container .rp-input-wrap { position: relative; margin-top: 5px; }
+.qrrs-dashboard-container .rp-input-icon { position: absolute; right: 10px; top: 10px; opacity: .5; pointer-events: none; }
+.qrrs-dashboard-container .rp-date-input {
+    width: 100%; padding: 10px 30px 10px 12px; border-radius: 10px; cursor: pointer; box-sizing: border-box;
+    background: var(--dx-surface) !important; color: var(--dx-text) !important; border: 1px solid var(--dx-border-strong) !important;
+}
+.qrrs-dashboard-container .rp-date-input:focus { border-color: var(--dx-accent) !important; outline: none; }
+
+/* buttons above the report */
+.qrrs-dashboard-container .rp-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.qrrs-dashboard-container .rp-btn-ghost {
+    background: var(--dx-surface) !important; color: var(--dx-text) !important; border: 1px solid var(--dx-border-strong) !important;
+    padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.qrrs-dashboard-container .rp-btn-excel,
+.qrrs-dashboard-container .rp-btn-pdf {
+    color: #fff !important; border: none; padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.qrrs-dashboard-container .rp-btn-excel { background: #1a7431 !important; }
+.qrrs-dashboard-container .rp-btn-pdf   { background: #c0392b !important; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+    .qrrs-dashboard-container .rp-cards-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+    .qrrs-dashboard-container .rp-cards-grid-3 { grid-template-columns: 1fr; }
+    .qrrs-dashboard-container .rp-panel { padding: 14px; }
+    .qrrs-dashboard-container .rp-main { padding: 16px !important; }
+    #order-report-result .report-summary-cards {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
