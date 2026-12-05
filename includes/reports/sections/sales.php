@@ -67,7 +67,7 @@ $categories = $wpdb->get_results($wpdb->prepare(
     </aside>
 
     <!-- Right Content Area -->
-    <main class="sales-main-content" style="flex: 1; background: #fff; border-radius: 12px; border: 1px solid #eee; padding: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.02); min-width:0;">
+    <main class="sales-main-content" >
 
         <!-- Action Bar -->
         <div id="report-action-bar" style="display:none; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #f1f5f9;">
