@@ -17,7 +17,7 @@ function handle_fetch_staff_report() {
     $report_type = isset($params['staff_report_type']) ? sanitize_text_field($params['staff_report_type']) : 'sales_performance';
 
     if ( empty($date_range) ) {
-        wp_send_json_success(array('data' => '<p style="text-align:center; padding:20px;">Please select a date range.</p>'));
+        wp_send_json_success(array('data' => '<p class="rp-empty">Please select a date range.</p>'));
         return;
     }
 
@@ -55,12 +55,12 @@ function handle_fetch_staff_report() {
         ));
 
         if ( $wpdb->last_error ) {
-            wp_send_json_success(array('data' => '<p style="color:red; padding:20px;">SQL Error: ' . esc_html($wpdb->last_error) . '</p>'));
+            wp_send_json_success(array('data' => '<p class="rp-err rp-pad">SQL Error: ' . esc_html($wpdb->last_error) . '</p>'));
             return;
         }
 
         if ( empty($results) ) {
-            wp_send_json_success(array('data' => '<p style="text-align:center; padding:30px; color:#64748b;">No sales data found for the selected date range.</p>'));
+            wp_send_json_success(array('data' => '<p class="rp-empty rp-muted">No sales data found for the selected date range.</p>'));
             return;
         }
 
@@ -78,47 +78,47 @@ function handle_fetch_staff_report() {
         ob_start();
         ?>
 
-        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:15px; margin-bottom:25px;">
-            <div style="background:#1e293b; color:#fff; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; opacity:0.7; text-transform:uppercase; float:left; width:100%; line-height:2.2em;"><i style="color:#ea9a1d;" class="fas fa-trophy"></i> Top Performer</span>
-                <h3 style="margin:5px 0 0; font-size:17px; color:#2ecc71; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><?php echo esc_html($top_staff->staff_name); ?></h3>
-                <small style="opacity:0.7;"><?php echo $currency . number_format(floatval($top_staff->total_sales), 2); ?> sales</small>
+        <div class="report-summary-cards">
+            <div class="rp-stat">
+                <span class="rp-stat-label"><i class="fas fa-trophy rp-st-1"></i> Top Performer</span>
+                <h3 class="rp-stat-value"><?php echo esc_html($top_staff->staff_name); ?></h3>
+                <small class="rp-sub"><?php echo $currency . number_format(floatval($top_staff->total_sales), 2); ?> sales</small>
             </div>
-            <div style="background:#fff; border:2px solid #3b82f6; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#3b82f6; text-transform:uppercase;float:left;width:100%;"><i class="fas fa-users"></i> Total Staff</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo count($results); ?></h3>
-                <small style="color:#64748b;">active this period</small>
+            <div class="rp-panel rp-panel-blue">
+                <span class="rp-st-2"><i class="fas fa-users"></i> Total Staff</span>
+                <h3 class="rp-card-title"><?php echo count($results); ?></h3>
+                <small class="rp-sub">active this period</small>
             </div>
-            <div style="background:#fff; border:2px solid #10b981; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#10b981; text-transform:uppercase;float:left;width:100%;"><i class="fas fa-hand-holding-usd"></i> Total Sales</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $currency . number_format($g_sales, 2); ?></h3>
-                <small style="color:#64748b;"><?php echo $g_completed; ?> completed</small>
+            <div class="rp-panel rp-panel-good">
+                <span class="rp-kicker rp-good"><i class="fas fa-hand-holding-usd"></i> Total Sales</span>
+                <h3 class="rp-card-title"><?php echo $currency . number_format($g_sales, 2); ?></h3>
+                <small class="rp-sub"><?php echo $g_completed; ?> completed</small>
             </div>
-            <div style="background:#fff; border:2px solid #f59e0b; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#f59e0b; text-transform:uppercase;float:left;width:100%;"><i class="fas fa-receipt"></i> Total Orders</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $g_orders; ?></h3>
-                <small style="color:#64748b;"><?php echo $g_cancelled; ?> cancelled</small>
+            <div class="rp-panel rp-panel-amber">
+                <span class="rp-kicker rp-warn"><i class="fas fa-receipt"></i> Total Orders</span>
+                <h3 class="rp-card-title"><?php echo $g_orders; ?></h3>
+                <small class="rp-sub"><?php echo $g_cancelled; ?> cancelled</small>
             </div>
         </div>
 
-        <div style="background:#fff; border:1px solid #eee; border-radius:12px; padding:20px; margin-bottom:20px;">
-            <h4 style="margin:0 0 15px; color:#1e293b; font-size:14px;">Sales by Staff Member</h4>
+        <div class="rp-panel">
+            <h4 class="rp-section-title">Sales by Staff Member</h4>
             <canvas id="staff-sales-chart" height="80"></canvas>
         </div>
 
-        <div style="background:#fff; border-radius:12px; border:1px solid #eee; overflow:hidden;">
-            <table style="width:100%; border-collapse:collapse; text-align:left;">
-                <thead style="background:#f8fafc;">
+        <div class="rp-table-scroll rp-table-card">
+            <table class="rp-table">
+                <thead class="rp-thead">
                     <tr>
-                        <th style="padding:12px; text-align:center;">#</th>
-                        <th style="padding:12px;">Staff Name</th>
-                        <th style="padding:12px;">Role</th>
-                        <th style="padding:12px; text-align:center;">Total Orders</th>
-                        <th style="padding:12px; text-align:center; color:#10b981;">Completed</th>
-                        <th style="padding:12px; text-align:center; color:#ef4444;">Cancelled</th>
-                        <th style="padding:12px; text-align:right;">Total Sales</th>
-                        <th style="padding:12px; text-align:right;">Avg. Order</th>
-                        <th style="padding:12px; text-align:right;">% Share</th>
+                        <th class="rp-th rp-center">#</th>
+                        <th class="rp-th">Staff Name</th>
+                        <th class="rp-th">Role</th>
+                        <th class="rp-th rp-center">Total Orders</th>
+                        <th class="rp-th rp-center rp-good">Completed</th>
+                        <th class="rp-th rp-center rp-neg">Cancelled</th>
+                        <th class="rp-th rp-right">Total Sales</th>
+                        <th class="rp-th rp-right">Avg. Order</th>
+                        <th class="rp-th rp-right">% Share</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -129,32 +129,32 @@ function handle_fetch_staff_report() {
                     $color = $colors[($i - 1) % count($colors)];
                     $medal = $i === 1 ? '🥇' : ($i === 2 ? '🥈' : ($i === 3 ? '🥉' : $i));
                 ?>
-                    <tr style="border-bottom:1px solid #f1f5f9;">
-                        <td style="padding:12px; font-weight:700; font-size:16px; text-align:center;"><?php echo $medal; ?></td>
-                        <td style="padding:12px;">
-                            <div style="display:flex; align-items:center; gap:10px;">
+                    <tr class="rp-row">
+                        <td class="rp-td"><?php echo $medal; ?></td>
+                        <td class="rp-td">
+                            <div class="rp-st-3">
                                 <div style="width:36px; height:36px; border-radius:50%; background:<?php echo $color; ?>22; color:<?php echo $color; ?>; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; flex-shrink:0;">
                                     <?php echo strtoupper(substr($row->staff_name, 0, 1)); ?>
                                 </div>
-                                <span style="font-weight:600; color:#1e293b;"><?php echo esc_html($row->staff_name); ?></span>
+                                <span class="rp-st-4"><?php echo esc_html($row->staff_name); ?></span>
                             </div>
                         </td>
-                        <td style="padding:12px;">
-                            <span style="background:#f1f5f9; color:#475569; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600; text-transform:capitalize;">
+                        <td class="rp-td">
+                            <span class="rp-st-5">
                                 <?php echo esc_html($row->staff_role); ?>
                             </span>
                         </td>
-                        <td style="padding:12px; text-align:center; font-weight:700;"><?php echo $row->total_orders; ?></td>
-                        <td style="padding:12px; text-align:center; color:#10b981; font-weight:600;"><?php echo $row->completed_orders; ?></td>
-                        <td style="padding:12px; text-align:center; color:#ef4444;"><?php echo $row->cancelled_orders; ?></td>
-                        <td style="padding:12px; text-align:right; font-weight:700; color:#2271b1;"><?php echo $currency . number_format(floatval($row->total_sales), 2); ?></td>
-                        <td style="padding:12px; text-align:right; color:#64748b;"><?php echo $row->avg_order_value ? $currency . number_format(floatval($row->avg_order_value), 2) : '—'; ?></td>
-                        <td style="padding:12px; text-align:right;">
-                            <div style="display:flex; align-items:center; justify-content:flex-end; gap:8px;">
-                                <div style="width:60px; height:6px; background:#f1f5f9; border-radius:3px; overflow:hidden;">
+                        <td class="rp-td rp-center rp-bold"><?php echo $row->total_orders; ?></td>
+                        <td class="rp-td rp-center"><?php echo $row->completed_orders; ?></td>
+                        <td class="rp-td rp-center rp-neg"><?php echo $row->cancelled_orders; ?></td>
+                        <td class="rp-td rp-right"><?php echo $currency . number_format(floatval($row->total_sales), 2); ?></td>
+                        <td class="rp-td rp-right"><?php echo $row->avg_order_value ? $currency . number_format(floatval($row->avg_order_value), 2) : '—'; ?></td>
+                        <td class="rp-td rp-right">
+                            <div class="rp-st-6">
+                                <div class="rp-st-7">
                                     <div style="width:<?php echo $pct; ?>%; height:100%; background:<?php echo $color; ?>; border-radius:3px;"></div>
                                 </div>
-                                <span style="font-size:12px; color:#475569; min-width:38px;"><?php echo $pct; ?>%</span>
+                                <span class="rp-st-8"><?php echo $pct; ?>%</span>
                             </div>
                         </td>
                     </tr>
@@ -229,12 +229,12 @@ function handle_fetch_staff_report() {
         ));
 
         if ( $wpdb->last_error ) {
-            wp_send_json_success(array('data' => '<p style="color:red; padding:20px;">SQL Error: ' . esc_html($wpdb->last_error) . '</p>'));
+            wp_send_json_success(array('data' => '<p class="rp-err rp-pad">SQL Error: ' . esc_html($wpdb->last_error) . '</p>'));
             return;
         }
 
         if ( empty($results) ) {
-            wp_send_json_success(array('data' => '<p style="text-align:center; padding:30px; color:#64748b;">No order data found for the selected date range.</p>'));
+            wp_send_json_success(array('data' => '<p class="rp-empty rp-muted">No order data found for the selected date range.</p>'));
             return;
         }
 
@@ -251,38 +251,38 @@ function handle_fetch_staff_report() {
         ob_start();
         ?>
 
-        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:15px; margin-bottom:25px;">
-            <div style="background:#1e293b; color:#fff; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; opacity:0.7; text-transform:uppercase;">Total Orders Handled</span>
-                <h3 style="margin:5px 0 0; font-size:26px;"><?php echo $g_total; ?></h3>
+        <div class="report-summary-cards">
+            <div class="rp-stat">
+                <span class="rp-stat-label">Total Orders Handled</span>
+                <h3 class="rp-stat-value"><?php echo $g_total; ?></h3>
             </div>
-            <div style="background:#d1fae5; border:2px solid #10b981; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#10b981; text-transform:uppercase;float:left; width:100%; line-height:2.2em;"><span class="material-icons-outlined">dinner_dining</span> Dine-in</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $g_dinein; ?></h3>
+            <div class="rp-st-9">
+                <span class="rp-kicker rp-good"><span class="material-icons-outlined">dinner_dining</span> Dine-in</span>
+                <h3 class="rp-card-title"><?php echo $g_dinein; ?></h3>
             </div>
-            <div style="background:#fef3c7; border:2px solid #f59e0b; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#f59e0b; text-transform:uppercase;float:left; width:100%; line-height:2.2em;"><span class="material-icons-outlined">takeout_dining</span> Takeaway</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $g_takeaway; ?></h3>
+            <div class="rp-st-10">
+                <span class="rp-kicker rp-warn"><span class="material-icons-outlined">takeout_dining</span> Takeaway</span>
+                <h3 class="rp-card-title"><?php echo $g_takeaway; ?></h3>
             </div>
-            <div style="background:#dbeafe; border:2px solid #3b82f6; padding:20px; border-radius:12px;">
-                <span style="font-size:10px; font-weight:700; color:#3b82f6; text-transform:uppercase;float:left; width:100%; line-height:2.2em;"><span class="material-icons-outlined">delivery_dining</span> Delivery</span>
-                <h3 style="margin:5px 0 0; color:#1e293b;"><?php echo $g_delivery; ?></h3>
+            <div class="rp-st-11">
+                <span class="rp-st-12"><span class="material-icons-outlined">delivery_dining</span> Delivery</span>
+                <h3 class="rp-card-title"><?php echo $g_delivery; ?></h3>
             </div>
         </div>
 
-        <div style="background:#fff; border-radius:12px; border:1px solid #eee; overflow:hidden;">
-            <table style="width:100%; border-collapse:collapse; text-align:left;">
-                <thead style="background:#f8fafc;">
+        <div class="rp-table-scroll rp-table-card">
+            <table class="rp-table">
+                <thead class="rp-thead">
                     <tr>
-                        <th style="padding:12px; text-align:center;">#</th>
-                        <th style="padding:12px;">Staff Name</th>
-                        <th style="padding:12px;">Role</th>
-                        <th style="padding:12px; text-align:center;">Total</th>
-                        <th style="padding:12px; text-align:center; color:#10b981;">Dine-in</th>
-                        <th style="padding:12px; text-align:center; color:#f59e0b;">Takeaway</th>
-                        <th style="padding:12px; text-align:center; color:#3b82f6;">Delivery</th>
-                        <th style="padding:12px; text-align:center; color:#10b981;">Completed</th>
-                        <th style="padding:12px; text-align:center; color:#ef4444;">Cancelled</th>
+                        <th class="rp-th rp-center">#</th>
+                        <th class="rp-th">Staff Name</th>
+                        <th class="rp-th">Role</th>
+                        <th class="rp-th rp-center">Total</th>
+                        <th class="rp-th rp-center rp-good">Dine-in</th>
+                        <th class="rp-th rp-center">Takeaway</th>
+                        <th class="rp-th rp-center">Delivery</th>
+                        <th class="rp-th rp-center rp-good">Completed</th>
+                        <th class="rp-th rp-center rp-neg">Cancelled</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -291,16 +291,16 @@ function handle_fetch_staff_report() {
                 foreach ( $results as $row ) :
                     $medal = $i === 1 ? '🥇' : ($i === 2 ? '🥈' : ($i === 3 ? '🥉' : $i));
                 ?>
-                    <tr style="border-bottom:1px solid #f1f5f9;">
-                        <td style="padding:12px; text-align:center; font-weight:700;"><?php echo $medal; ?></td>
-                        <td style="padding:12px; font-weight:600; color:#1e293b;"><?php echo esc_html($row->staff_name); ?></td>
-                        <td style="padding:12px; text-transform:capitalize;"><?php echo esc_html($row->staff_role); ?></td>
-                        <td style="padding:12px; text-align:center; font-weight:700;"><?php echo $row->total_orders; ?></td>
-                        <td style="padding:12px; text-align:center; color:#10b981;"><?php echo $row->dinein_orders; ?></td>
-                        <td style="padding:12px; text-align:center; color:#f59e0b;"><?php echo $row->takeaway_orders; ?></td>
-                        <td style="padding:12px; text-align:center; color:#3b82f6;"><?php echo $row->delivery_orders; ?></td>
-                        <td style="padding:12px; text-align:center; color:#10b981;"><?php echo $row->completed; ?></td>
-                        <td style="padding:12px; text-align:center; color:#ef4444;"><?php echo $row->cancelled; ?></td>
+                    <tr class="rp-row">
+                        <td class="rp-td rp-center rp-bold"><?php echo $medal; ?></td>
+                        <td class="rp-td"><?php echo esc_html($row->staff_name); ?></td>
+                        <td class="rp-td"><?php echo esc_html($row->staff_role); ?></td>
+                        <td class="rp-td rp-center rp-bold"><?php echo $row->total_orders; ?></td>
+                        <td class="rp-td rp-center"><?php echo $row->dinein_orders; ?></td>
+                        <td class="rp-td rp-center rp-warn"><?php echo $row->takeaway_orders; ?></td>
+                        <td class="rp-td rp-center"><?php echo $row->delivery_orders; ?></td>
+                        <td class="rp-td rp-center"><?php echo $row->completed; ?></td>
+                        <td class="rp-td rp-center rp-neg"><?php echo $row->cancelled; ?></td>
                     </tr>
                 <?php $i++; endforeach; ?>
                 </tbody>
