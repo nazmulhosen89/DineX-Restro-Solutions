@@ -17,14 +17,14 @@ $res_bin     = !empty($restaurant->bin_number)      ? $restaurant->bin_number   
 <div class="report-layout">
 
     <!-- Sidebar -->
-    <aside style="width:280px; background:#fff; border-radius:12px; border:1px solid #eee; padding:20px; box-shadow:0 2px 10px rgba(0,0,0,0.02); flex-shrink:0;">
-        <h4 style="margin-top:0; color:#1e293b; border-bottom:1px solid #f1f5f9; padding-bottom:10px;">Filter Orders</h4>
+    <aside class="rp-aside">
+        <h4 class="rp-aside-title">Filter Orders</h4>
 
-        <form id="order-report-form" style="display:flex; flex-direction:column; gap:15px; margin-top:15px; padding: 0;">
+        <form id="order-report-form" class="rp-filter-form">
             <input type="hidden" name="restaurant_id" value="<?php echo $active_res_id; ?>">
 
             <div class="filter-group">
-                <label style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase;">Report Type</label>
+                <label class="rp-label">Report Type</label>
                 <select name="order_report_type" id="order-report-type" class="filter-input">
                     <option value="total_orders">Total Orders</option>
                     <option value="avg_order_value">Average Order Value</option>
@@ -33,10 +33,10 @@ $res_bin     = !empty($restaurant->bin_number)      ? $restaurant->bin_number   
             </div>
 
             <div class="filter-group">
-                <label style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase;">Date Range</label>
-                <div style="position:relative; margin-top:5px;">
-                    <input type="text" id="order-date-range" name="date_range" class="filter-input" placeholder="Select dates..." readonly style="cursor:pointer; background:#fff; padding-right:30px;">
-                    <span style="position:absolute; right:10px; top:10px; opacity:0.5;">📅</span>
+                <label class="rp-label">Date Range</label>
+                <div class="rp-input-wrap">
+                    <input type="text" id="order-date-range" name="date_range" class="filter-input rp-date-input" placeholder="Select dates..." readonly>
+                    <span class="rp-input-icon">📅</span>
                 </div>
             </div>
 
@@ -47,21 +47,21 @@ $res_bin     = !empty($restaurant->bin_number)      ? $restaurant->bin_number   
     </aside>
 
     <!-- Main Content -->
-    <main style="flex:1; background:#fff; border-radius:12px; border:1px solid #eee; padding:25px; box-shadow:0 2px 10px rgba(0,0,0,0.02); min-width:0;">
+    <main class="rp-main">
 
         <!-- Action Bar -->
         <div id="order-report-action-bar" style="display:none; justify-content:space-between; align-items:center; margin-bottom:20px; padding-bottom:15px; border-bottom:1px solid #f1f5f9;">
-            <h4 id="order-report-title" style="margin:0; color:#1e293b; font-size:15px;">Order Report</h4>
-            <div style="display:flex; gap:8px;">
-                <button onclick="printOrderReport()" style="background:#f8fafc; color:#1e293b; border:1px solid #e2e8f0; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px;">
+            <h4 id="order-report-title" class="rp-section-title rp-section-title-lg">Order Report</h4>
+            <div class="rp-toolbar">
+                <button onclick="printOrderReport()" class="rp-btn-ghost">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                     Print
                 </button>
-                <button onclick="exportOrderExcel()" style="background:#1a7431; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                <button onclick="exportOrderExcel()" class="rp-btn-excel">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     Excel
                 </button>
-                <button onclick="exportOrderPDF()" style="background:#c0392b; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                <button onclick="exportOrderPDF()" class="rp-btn-pdf">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     PDF
                 </button>
@@ -69,8 +69,8 @@ $res_bin     = !empty($restaurant->bin_number)      ? $restaurant->bin_number   
         </div>
 
         <div id="order-report-result">
-            <div style="text-align:center; color:#94a3b8; margin-top:120px;">
-                <div style="font-size:50px; opacity:0.2;">🛒</div>
+            <div class="rp-placeholder">
+                <div class="rp-icon-lg">🛒</div>
                 <h4>Ready to Generate Report</h4>
                 <p>Choose your parameters and click the button.</p>
             </div>
@@ -118,7 +118,7 @@ jQuery(document).ready(function($) {
                 $('#order-report-result').html(response.data.data);
                 $('#order-report-action-bar').css('display', 'flex');
             } else {
-                $('#order-report-result').html('<p style="text-align:center; color:#e74c3c; padding:40px;">No data found for the selected period.</p>');
+                $('#order-report-result').html('<p class="rp-err rp-err-center">No data found for the selected period.</p>');
             }
         });
     });
