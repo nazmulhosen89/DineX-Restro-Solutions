@@ -15,14 +15,14 @@ $res_bin     = !empty($restaurant->bin_number)      ? $restaurant->bin_number   
 
 <div class="report-layout">
 
-    <aside style="width:280px; background:#fff; border-radius:12px; border:1px solid #eee; padding:20px; box-shadow:0 2px 10px rgba(0,0,0,0.02); flex-shrink:0;">
-        <h4 style="margin-top:0; color:#1e293b; border-bottom:1px solid #f1f5f9; padding-bottom:10px;">Filter VAT / Service</h4>
+    <aside class="rp-aside">
+        <h4 class="rp-aside-title">Filter VAT / Service</h4>
 
-        <form id="tax-report-form" style="display:flex; flex-direction:column; gap:15px; margin-top:15px; padding: 0;">
+        <form id="tax-report-form" class="rp-filter-form">
             <input type="hidden" name="restaurant_id" value="<?php echo $active_res_id; ?>">
 
             <div class="filter-group">
-                <label style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase;">Report Type</label>
+                <label class="rp-label rp-label-caps">Report Type</label>
                 <select name="tax_report_type" id="tax-report-type" class="filter-input">
                     <option value="vat">VAT Calculation</option>
                     <option value="service_charge">Service Charge Calculation</option>
@@ -30,10 +30,10 @@ $res_bin     = !empty($restaurant->bin_number)      ? $restaurant->bin_number   
             </div>
 
             <div class="filter-group">
-                <label style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase;">Date Range</label>
-                <div style="position:relative; margin-top:5px;">
-                    <input type="text" id="tax-date-range" name="date_range" class="filter-input" placeholder="Select dates..." readonly style="cursor:pointer; background:#fff; padding-right:30px;">
-                    <span style="position:absolute; right:10px; top:10px; opacity:0.5;">📅</span>
+                <label class="rp-label rp-label-caps">Date Range</label>
+                <div class="rp-input-wrap">
+                    <input type="text" id="tax-date-range" name="date_range" class="filter-input rp-date-input" placeholder="Select dates..." readonly>
+                    <span class="rp-input-icon">📅</span>
                 </div>
             </div>
 
@@ -41,22 +41,22 @@ $res_bin     = !empty($restaurant->bin_number)      ? $restaurant->bin_number   
         </form>
     </aside>
 
-    <main style="flex:1; background:#fff; border-radius:12px; border:1px solid #eee; padding:25px; box-shadow:0 2px 10px rgba(0,0,0,0.02); min-width:0;">
+    <main class="rp-main rp-main-pad">
 
-        <div id="tax-report-action-bar" style="display:none; justify-content:space-between; align-items:center; margin-bottom:20px; padding-bottom:15px; border-bottom:1px solid #f1f5f9;">
-            <h4 id="tax-report-title" style="margin:0; color:#1e293b; font-size:15px;">VAT Report</h4>
-            <div style="display:flex; gap:8px;">
-                <button onclick="printTaxReport()" style="background:#f8fafc; color:#1e293b; border:1px solid #e2e8f0; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px;">
+        <div id="tax-report-action-bar" class="rp-tx-1">
+            <h4 id="tax-report-title" class="rp-section-title rp-section-title-lg">VAT Report</h4>
+            <div class="rp-toolbar">
+                <button onclick="printTaxReport()" class="rp-btn-ghost">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print
                 </button>
-                <button onclick="exportTaxExcel()" style="background:#1a7431; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;">Excel</button>
-                <button onclick="exportTaxPDF()" style="background:#c0392b; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;">PDF</button>
+                <button onclick="exportTaxExcel()" class="rp-btn-excel">Excel</button>
+                <button onclick="exportTaxPDF()" class="rp-btn-pdf">PDF</button>
             </div>
         </div>
 
         <div id="tax-report-result">
-            <div style="text-align:center; color:#94a3b8; margin-top:120px;">
-                <div style="font-size:50px; opacity:0.2;">📜</div>
+            <div class="rp-placeholder">
+                <div class="rp-icon-lg">📜</div>
                 <h4>Ready to Generate Report</h4>
                 <p>Choose your parameters and click the button.</p>
             </div>
@@ -82,7 +82,7 @@ jQuery(document).ready(function($) {
                 $('#tax-report-result').html(response.data.data);
                 $('#tax-report-action-bar').css('display', 'flex');
             } else {
-                $('#tax-report-result').html('<p style="text-align:center; color:#e74c3c; padding:40px;">No data found.</p>');
+                $('#tax-report-result').html('<p class="rp-err rp-err-center">No data found.</p>');
             }
         });
     });
@@ -90,17 +90,17 @@ jQuery(document).ready(function($) {
 
 function buildTaxHeader(dateRange) {
     var info = qrrsTaxResInfo;
-    var logoHtml = info.logo ? '<img src="'+info.logo+'" style="max-width:80px; height:auto; margin-bottom:6px;"><br>' : '';
-    var binHtml  = info.bin  ? '<p style="margin:2px 0; font-size:11px;">BIN: '+info.bin+'</p>' : '';
+    var logoHtml = info.logo ? '<img src="'+info.logo+'" class="rp-tx-2"><br>' : '';
+    var binHtml  = info.bin  ? '<p class="rp-note-xs">BIN: '+info.bin+'</p>' : '';
     var title    = document.getElementById('tax-report-title') ? document.getElementById('tax-report-title').textContent : 'Tax Report';
-    return '<div style="text-align:center; font-family:Courier New,monospace; margin-bottom:20px; padding-bottom:12px; border-bottom:2px double #000;">'
-        + logoHtml + '<h2 style="margin:0; font-size:20px; text-transform:uppercase;">'+info.name+'</h2>'
-        + '<p style="margin:2px 0; font-size:13px;">'+info.address+'</p>'
-        + '<p style="margin:2px 0; font-size:13px;">Phone: '+info.phone+'</p>' + binHtml
-        + '<p style="margin:8px 0 0; font-size:13px; font-weight:bold;">'+title.toUpperCase()+' &mdash; '+dateRange+'</p></div>';
+    return '<div class="rp-tx-3">'
+        + logoHtml + '<h2 class="rp-tx-4">'+info.name+'</h2>'
+        + '<p class="rp-note-sm2">'+info.address+'</p>'
+        + '<p class="rp-note-sm2">Phone: '+info.phone+'</p>' + binHtml
+        + '<p class="rp-note-strong">'+title.toUpperCase()+' &mdash; '+dateRange+'</p></div>';
 }
 function buildTaxFooter() {
-    return '<div style="text-align:center; margin-top:25px; padding-top:10px; border-top:1px dashed #000; font-size:12px;"><p style="margin:2px 0;">Thank You for Visiting!</p><p style="margin:2px 0; font-weight:bold;">Software by: Nazmul Hosen</p></div>';
+    return '<div class="rp-tx-5"><p class="rp-note-tight">Thank You for Visiting!</p><p class="rp-note-tight">Software by: Nazmul Hosen</p></div>';
 }
 
 function printTaxReport() {
