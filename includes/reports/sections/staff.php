@@ -16,14 +16,14 @@ $res_bin     = !empty($restaurant->bin_number)      ? $restaurant->bin_number   
 <div class="report-layout">
 
     <!-- Sidebar -->
-    <aside style="width:280px; background:#fff; border-radius:12px; border:1px solid #eee; padding:20px; box-shadow:0 2px 10px rgba(0,0,0,0.02); flex-shrink:0;">
-        <h4 style="margin-top:0; color:#1e293b; border-bottom:1px solid #f1f5f9; padding-bottom:10px;">Filter Staff</h4>
+    <aside class="rp-aside">
+        <h4 class="rp-aside-title">Filter Staff</h4>
 
-        <form id="staff-report-form" style="display:flex; flex-direction:column; gap:15px; margin-top:15px; padding: 0;">
+        <form id="staff-report-form" class="rp-filter-form">
             <input type="hidden" name="restaurant_id" value="<?php echo $active_res_id; ?>">
 
             <div class="filter-group">
-                <label style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase;">Report Type</label>
+                <label class="rp-label">Report Type</label>
                 <select name="staff_report_type" id="staff-report-type" class="filter-input">
                     <option value="sales_performance">Sales Performance</option>
                     <option value="order_handling">Order Handling</option>
@@ -31,10 +31,10 @@ $res_bin     = !empty($restaurant->bin_number)      ? $restaurant->bin_number   
             </div>
 
             <div class="filter-group">
-                <label style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase;">Date Range</label>
-                <div style="position:relative; margin-top:5px;">
-                    <input type="text" id="staff-date-range" name="date_range" class="filter-input" placeholder="Select dates..." readonly style="cursor:pointer; background:#fff; padding-right:30px;">
-                    <span style="position:absolute; right:10px; top:10px; opacity:0.5;">📅</span>
+                <label class="rp-label">Date Range</label>
+                <div class="rp-input-wrap">
+                    <input type="text" id="staff-date-range" name="date_range" class="filter-input rp-date-input" placeholder="Select dates..." readonly>
+                    <span class="rp-input-icon">📅</span>
                 </div>
             </div>
 
@@ -45,21 +45,21 @@ $res_bin     = !empty($restaurant->bin_number)      ? $restaurant->bin_number   
     </aside>
 
     <!-- Main Content -->
-    <main style="flex:1; background:#fff; border-radius:12px; border:1px solid #eee; padding:25px; box-shadow:0 2px 10px rgba(0,0,0,0.02); min-width:0;">
+    <main class="rp-main">
 
         <!-- Action Bar -->
-        <div id="staff-report-action-bar" style="display:none; justify-content:space-between; align-items:center; margin-bottom:20px; padding-bottom:15px; border-bottom:1px solid #f1f5f9;">
-            <h4 id="staff-report-title" style="margin:0; color:#1e293b; font-size:15px;">Staff Report</h4>
-            <div style="display:flex; gap:8px;">
-                <button onclick="printStaffReport()" style="background:#f8fafc; color:#1e293b; border:1px solid #e2e8f0; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px;">
+        <div id="staff-report-action-bar" class="rp-st-13">
+            <h4 id="staff-report-title" class="rp-section-title rp-section-title-lg">Staff Report</h4>
+            <div class="rp-toolbar">
+                <button onclick="printStaffReport()" class="rp-btn-ghost">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                     Print
                 </button>
-                <button onclick="exportStaffExcel()" style="background:#1a7431; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                <button onclick="exportStaffExcel()" class="rp-btn-excel">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     Excel
                 </button>
-                <button onclick="exportStaffPDF()" style="background:#c0392b; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                <button onclick="exportStaffPDF()" class="rp-btn-pdf">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     PDF
                 </button>
@@ -67,8 +67,8 @@ $res_bin     = !empty($restaurant->bin_number)      ? $restaurant->bin_number   
         </div>
 
         <div id="staff-report-result">
-            <div style="text-align:center; color:#94a3b8; margin-top:120px;">
-                <div style="font-size:50px; opacity:0.2;">👥</div>
+            <div class="rp-placeholder">
+                <div class="rp-icon-lg">👥</div>
                 <h4>Ready to Generate Report</h4>
                 <p>Choose your parameters and click the button.</p>
             </div>
@@ -115,7 +115,7 @@ jQuery(document).ready(function($) {
                 $('#staff-report-result').html(response.data.data);
                 $('#staff-report-action-bar').css('display', 'flex');
             } else {
-                $('#staff-report-result').html('<p style="text-align:center; color:#e74c3c; padding:40px;">No data found for the selected period.</p>');
+                $('#staff-report-result').html('<p class="rp-err rp-err-center">No data found for the selected period.</p>');
             }
         });
     });
@@ -124,23 +124,23 @@ jQuery(document).ready(function($) {
 // ====== HEADER / FOOTER ======
 function buildStaffHeader(dateRange) {
     var info     = qrrsStaffResInfo;
-    var logoHtml = info.logo ? '<img src="' + info.logo + '" style="max-width:80px; height:auto; margin-bottom:6px;"><br>' : '';
-    var binHtml  = info.bin  ? '<p style="margin:2px 0; font-size:11px;">BIN: ' + info.bin + '</p>' : '';
+    var logoHtml = info.logo ? '<img src="' + info.logo + '" class="rp-st-14"><br>' : '';
+    var binHtml  = info.bin  ? '<p class="rp-st-15">BIN: ' + info.bin + '</p>' : '';
     var title    = document.getElementById('staff-report-title') ? document.getElementById('staff-report-title').textContent : 'Staff Report';
-    return '<div style="text-align:center; font-family:Courier New,monospace; margin-bottom:20px; padding-bottom:12px; border-bottom:2px double #000;">'
+    return '<div class="rp-st-16">'
         + logoHtml
-        + '<h2 style="margin:0; font-size:20px; text-transform:uppercase;">' + info.name + '</h2>'
-        + '<p style="margin:2px 0; font-size:13px;">' + info.address + '</p>'
-        + '<p style="margin:2px 0; font-size:13px;">Phone: ' + info.phone + '</p>'
+        + '<h2 class="rp-st-17">' + info.name + '</h2>'
+        + '<p class="rp-st-18">' + info.address + '</p>'
+        + '<p class="rp-st-18">Phone: ' + info.phone + '</p>'
         + binHtml
-        + '<p style="margin:8px 0 0; font-size:13px; font-weight:bold;">' + title.toUpperCase() + ' &mdash; ' + dateRange + '</p>'
+        + '<p class="rp-st-19">' + title.toUpperCase() + ' &mdash; ' + dateRange + '</p>'
         + '</div>';
 }
 
 function buildStaffFooter() {
-    return '<div style="text-align:center; margin-top:25px; padding-top:10px; border-top:1px dashed #000; font-size:12px;">'
-        + '<p style="margin:2px 0;">Thank You for Visiting!</p>'
-        + '<p style="margin:2px 0; font-weight:bold;">Software by: Nazmul Hosen</p>'
+    return '<div class="rp-st-20">'
+        + '<p class="rp-st-21">Thank You for Visiting!</p>'
+        + '<p class="rp-st-22">Software by: Nazmul Hosen</p>'
         + '</div>';
 }
 
