@@ -384,12 +384,12 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             ['qrrs-frontend-style'],
             (string) @filemtime( QRRS_PATH . 'assets/css/dashboard-pro.css' ) ?: '1'
         );
-        // Sales Report: filters and result, light and dark (only changes the Sales report)
+                // Take an Order: layout and theme (only changes the order screen)
         wp_enqueue_style(
-            'qrrs-sales-pro',
-            QRRS_URL . 'assets/css/sales-pro.css',
-            ['qrrs-reports-pro'],
-            (string) @filemtime( QRRS_PATH . 'assets/css/sales-pro.css' ) ?: '1'
+            'qrrs-take-order',
+            QRRS_URL . 'assets/css/take-order.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/take-order.css' ) ?: '1'
         );
         // Reports: light and dark, no nested scroll bars (only changes the dashboard)
         wp_enqueue_style(
