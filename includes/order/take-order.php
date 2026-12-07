@@ -834,6 +834,16 @@ function showOccupiedAlert(tableName, takenBy, itemCount, timeAgo, placementTime
 function closeM() { document.getElementById('vModal').style.display = 'none'; }
 
 // Category Filter
+// on tablet and phone the order is a bottom sheet: tap its header to open or close it
+(function orderSheet() {
+    const sheet = document.querySelector('.sidebar-right');
+    const handle = sheet && sheet.firstElementChild;
+    if (!sheet || !handle) return;
+    handle.addEventListener('click', () => {
+        if (window.matchMedia('(max-width: 899px)').matches) sheet.classList.toggle('sheet-open');
+    });
+})();
+
 // pre-load an item's options as soon as the pointer reaches it, so the click is instant
 (function warmOnHover() {
     const grid = document.querySelector('.item-grid');
