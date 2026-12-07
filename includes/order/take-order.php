@@ -229,7 +229,7 @@ $svc_on = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_f
                 
                 <div class="item-qty-badge" id="badge-<?php echo $item->id; ?>">0</div>
                 
-                <img src="<?php echo esc_url($i_img); ?>" class="item-img" onerror="this.src='https://via.placeholder.com/300x150?text=Food'">
+                <img src="<?php echo esc_url($i_img); ?>" class="item-img" loading="lazy" decoding="async" onerror="this.src='https://via.placeholder.com/300x150?text=Food'">
                 
                 <div style="padding:12px;">
                     <h4 style="margin:0 0 5px 0; font-size:14px; color:#334155; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
@@ -416,13 +416,16 @@ function fetchItemOptions(itemId) {
 function prepareItem(item) {
     pendingItem = item;
     const legacy = parseLegacyAddons(item);
-    fetchItemOptions(item.id).then(groups => {
+    const handle = groups => {
         if (groups.length === 0 && legacy.length === 0) {
             addToCart(item, [], [], [], parseFloat(item.price));
             return;
         }
         renderOptionModal(item, groups, legacy);
-    });
+    };
+    // options already known (pre-loaded on hover): no waiting at all
+    if (optionCache[item.id]) { handle(optionCache[item.id]); return; }
+    fetchItemOptions(item.id).then(handle);
 }
 
 function renderOptionModal(item, groups, legacy) {
@@ -831,6 +834,21 @@ function showOccupiedAlert(tableName, takenBy, itemCount, timeAgo, placementTime
 function closeM() { document.getElementById('vModal').style.display = 'none'; }
 
 // Category Filter
+// pre-load an item's options as soon as the pointer reaches it, so the click is instant
+(function warmOnHover() {
+    const grid = document.querySelector('.item-grid');
+    if (!grid) return;
+    const warm = e => {
+        const card = e.target.closest && e.target.closest('.item-card');
+        if (card && card.id) {
+            const id = card.id.replace('card-', '');
+            if (!optionCache[id]) fetchItemOptions(id);
+        }
+    };
+    grid.addEventListener('pointerover', warm, { passive: true });
+    grid.addEventListener('pointerdown', warm, { passive: true });
+})();
+
 document.querySelectorAll('.cat-item[data-cat]').forEach(el => {
     el.onclick = function() {
         document.querySelectorAll('.cat-item').forEach(c => c.classList.remove('active'));
