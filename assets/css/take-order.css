@@ -1,6 +1,6 @@
 .qrrs-dashboard-container .pos-wrapper {
     display: flex;
-    height: calc(100vh - 251px);
+    height: calc(100vh - 160px);
     background: var(--dx-bg);
     position: relative;
     border-radius: 12px;
@@ -722,4 +722,204 @@
     .qrrs-dashboard-container .tbl-card.occupied { animation: none !important; }
     .qrrs-dashboard-container #step-type .cat-item::after { display: none; }
     .qrrs-dashboard-container .tbl-card, .qrrs-dashboard-container .tbl-icon, .qrrs-dashboard-container #step-type .cat-item { transition: none !important; }
+}
+
+/* ==========================================================================
+   NEW ORDER: a clear, colourful choice. Each order type has its own colour,
+   the four options share one balanced grid, and phones get a comfortable
+   two-column layout. Light & dark through the dashboard tokens.
+   ========================================================================== */
+
+/* one balanced grid for the options (the inline 3-column value is overridden) */
+.qrrs-dashboard-container #step-type > div:not(.table-modal-header) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+    margin-top: 6px;
+}
+
+/* the option tile: a soft gradient, a coloured top edge, a clear label */
+.qrrs-dashboard-container #step-type .cat-item {
+    --to-c: var(--dx-accent);
+    position: relative; overflow: hidden;
+    display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 168px; padding: 26px 16px 22px !important; border-radius: 20px !important;
+    font-size: 19px; font-weight: 800; line-height: 1.25; letter-spacing: .2px; color: var(--dx-text);
+    background:
+        radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--to-c) 22%, transparent), transparent 60%),
+        var(--dx-surface-2) !important;
+    border: 1.5px solid color-mix(in srgb, var(--to-c) 35%, var(--dx-border)) !important;
+    box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--to-c) 60%, transparent);
+}
+.qrrs-dashboard-container #step-type .cat-item:nth-child(1) { --to-c: #f97316; }   /* Dine In: orange */
+.qrrs-dashboard-container #step-type .cat-item:nth-child(2) { --to-c: #14b8a6; }   /* Take Out: teal */
+.qrrs-dashboard-container #step-type .cat-item:nth-child(3) { --to-c: #3b82f6; }   /* Delivery: blue */
+.qrrs-dashboard-container #step-type .cat-item:nth-child(4) { --to-c: #8b5cf6; }   /* Self-service: violet */
+
+/* the coloured top edge */
+.qrrs-dashboard-container #step-type .cat-item::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--to-c), color-mix(in srgb, var(--to-c) 40%, transparent));
+}
+
+/* hover: lift, the colour glows, the border takes the full colour */
+.qrrs-dashboard-container #step-type .cat-item:hover {
+    transform: translateY(-5px);
+    border-color: var(--to-c) !important;
+    box-shadow: 0 20px 36px -18px color-mix(in srgb, var(--to-c) 75%, transparent),
+                0 0 0 4px color-mix(in srgb, var(--to-c) 12%, transparent);
+}
+.qrrs-dashboard-container #step-type .cat-item:active { transform: translateY(-1px) scale(.97); }
+
+/* the small line under a label (for example "Pay at counter") */
+.qrrs-dashboard-container #step-type .cat-item small {
+    display: block; margin-top: 4px; font-size: 12px !important; font-weight: 600 !important;
+    color: var(--dx-muted) !important;
+}
+/* a Pro badge for delivery when it is not on the plan */
+.qrrs-dashboard-container #step-type .cat-item.disabled-option small { color: #ef4444 !important; }
+
+/* the title sits above the options with some air */
+.qrrs-dashboard-container #step-type h1 {
+    font-size: 28px; font-weight: 900; margin-bottom: 22px !important; text-align: center;
+}
+
+/* tablet: two per row; phone: two per row, tighter */
+@media (max-width: 760px) {
+    .qrrs-dashboard-container #step-type > div:not(.table-modal-header) {
+        grid-template-columns: minmax(0, 1fr) !important; gap: 12px !important;
+    }
+    .qrrs-dashboard-container #step-type .cat-item { min-height: 140px; font-size: 16px; border-radius: 16px !important; }
+    .qrrs-dashboard-container #step-type h1 { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .qrrs-dashboard-container #step-type .cat-item { transition: none !important; }
+}
+
+/* ==========================================================================
+   SELECTION CARD WIDTH: the New Order and table cards fit each screen size.
+   Desktop keeps a comfortable width, tablets get more room, phones use nearly
+   the full width.
+   ========================================================================== */
+.qrrs-dashboard-container .pos-overlay .selection-card {
+    width: min(680px, 92%);
+}
+@media (max-width: 1100px) {
+    .qrrs-dashboard-container .pos-overlay .selection-card { width: min(640px, 84%); }
+}
+@media (max-width: 768px) {
+    .qrrs-dashboard-container .pos-overlay .selection-card { width: 92%; padding: 26px 20px; }
+}
+@media (max-width: 480px) {
+    .qrrs-dashboard-container .pos-overlay .selection-card { width: 96%; padding: 20px 14px; border-radius: 20px; }
+}
+
+/* ==========================================================================
+   🪑 SELECT TABLE: the popup fits every screen. Desktop: a wide, comfortable
+   popup with three columns of tables. Tablet: a little narrower. Phone: nearly
+   the full width, two columns, and the footer stacks so nothing is cramped.
+   ========================================================================== */
+.qrrs-dashboard-container #step-table {
+    width: min(880px, 94vw) !important;
+    max-width: 96vw !important;
+}
+.qrrs-dashboard-container .table-modal-header {
+    padding: 20px 24px; gap: 12px 16px;
+}
+.qrrs-dashboard-container .table-modal-header h3 { font-size: 19px; }
+.qrrs-dashboard-container .table-grid-container {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important;
+    padding: 20px 22px; gap: 14px; max-height: 58dvh;
+}
+.qrrs-dashboard-container .table-modal-footer {
+    padding: 14px 22px; gap: 12px;
+}
+
+@media (max-width: 1100px) {
+    .qrrs-dashboard-container #step-table { width: min(760px, 92vw) !important; }
+    .qrrs-dashboard-container .table-grid-container { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important; }
+}
+
+@media (max-width: 640px) {
+    .qrrs-dashboard-container #step-table { width: 96vw !important; border-radius: 20px !important; }
+    .qrrs-dashboard-container .table-modal-header { padding: 16px 16px; }
+    .qrrs-dashboard-container .table-modal-header h3 { font-size: 16px; }
+    .qrrs-dashboard-container .table-legend { gap: 10px; }
+    .qrrs-dashboard-container .legend-dot { font-size: 11px; padding: 3px 8px; }
+    .qrrs-dashboard-container .table-grid-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        padding: 14px; gap: 10px; max-height: 62dvh;
+    }
+    .qrrs-dashboard-container .tbl-card { padding: 12px 8px; }
+    .qrrs-dashboard-container .tbl-name { font-size: 13px; }
+    .qrrs-dashboard-container .table-modal-footer {
+        flex-direction: column; align-items: stretch; padding: 12px 14px;
+    }
+    .qrrs-dashboard-container .table-modal-footer .table-stats-text { text-align: center; }
+    .qrrs-dashboard-container .table-modal-footer button { width: 100%; }
+}
+@media (max-width: 380px) {
+    .qrrs-dashboard-container .table-grid-container { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ==========================================================================
+   INACTIVE TABLES: shown so the staff can see them, but crossed out and
+   greyed. They cannot be selected, and they do not react to the pointer.
+   ========================================================================== */
+.qrrs-dashboard-container .tbl-card.inactive {
+    cursor: not-allowed;
+    opacity: .55;
+    background: repeating-linear-gradient(45deg, transparent 0 9px, color-mix(in srgb, var(--dx-muted) 9%, transparent) 9px 18px), var(--dx-surface-2);
+    border-color: var(--dx-border) !important;
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
+    pointer-events: none;
+}
+.qrrs-dashboard-container .tbl-card.inactive::before { background: var(--dx-muted) !important; }
+.qrrs-dashboard-container .tbl-card.inactive .tbl-icon img { filter: grayscale(1); }
+.qrrs-dashboard-container .tbl-card.inactive .tbl-name,
+.qrrs-dashboard-container .tbl-card.inactive .tbl-capacity { color: var(--dx-muted); text-decoration: line-through; }
+/* the cross */
+.qrrs-dashboard-container .tbl-card.inactive::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1.5px), color-mix(in srgb, #ef4444 75%, transparent) 50%, transparent calc(50% + 1.5px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1.5px), color-mix(in srgb, #ef4444 75%, transparent) 50%, transparent calc(50% + 1.5px));
+}
+.qrrs-dashboard-container .tbl-card.inactive .tbl-status-pill {
+    background: rgba(239, 68, 68, .14) !important; color: #dc2626 !important;
+}
+
+/* ==========================================================================
+   SPEED: the order screen reacts at once when an item is picked. Animations
+   only touch the properties that change, the grid skips drawing items that are
+   off screen, and hover effects are used only where a mouse is available.
+   ========================================================================== */
+.qrrs-dashboard-container .item-grid { contain: layout paint; }
+.qrrs-dashboard-container .item-card {
+    transition: border-color .15s ease, background-color .15s ease;
+    content-visibility: auto;
+    contain-intrinsic-size: 180px 210px;
+    contain: layout paint style;
+}
+.qrrs-dashboard-container .item-card.selected {
+    box-shadow: none;
+    outline: 2px solid var(--dx-accent);
+    outline-offset: -2px;
+}
+.qrrs-dashboard-container .item-img { transition: none; }
+.qrrs-dashboard-container .cart-item-row { transition: background-color .15s ease; }
+.qrrs-dashboard-container .cat-item { transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
+.qrrs-dashboard-container .qty-btn,
+.qrrs-dashboard-container .qty-btn-w { transition: background-color .12s ease; }
+.qrrs-dashboard-container .pos-overlay,
+.qrrs-dashboard-container .v-modal { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* the hover lift only with a mouse; touch screens skip it (no extra painting) */
+@media (hover: none), (pointer: coarse) {
+    .qrrs-dashboard-container .item-card:hover,
+    .qrrs-dashboard-container .tbl-card:hover,
+    .qrrs-dashboard-container #step-type .cat-item:hover,
+    .qrrs-dashboard-container .cat-item:hover { transform: none; box-shadow: none; }
 }
