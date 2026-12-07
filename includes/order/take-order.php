@@ -130,6 +130,9 @@ $svc_on = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_f
 
                         $grand_total = $odata ? number_format($odata->grand_total, 0) : '0';
                         $onclick = "showOccupiedAlert('" . esc_js($t->table_name) . "', '" . esc_js($taken_by) . "', '{$item_count}', '{$time_ago}', '{$placement_time}')";
+                    } elseif ( ( $t->status ?? '' ) === 'inactive' ) {
+                        // inactive tables are shown, crossed out, and cannot take an order
+                        $onclick = '';
                     } else {
                         $free_count++;
                         $onclick = "selectTable({$t->id}, '" . esc_js($t->table_name) . "')";
@@ -138,7 +141,9 @@ $svc_on = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_f
                     $chair_icons = '';
                     for($i = 0; $i < min($capacity, 6); $i++) $chair_icons .= '🪑';
                 ?>
-                <div class="tbl-card <?php echo $is_occupied ? 'occupied' : 'free'; ?>" 
+                <?php $is_inactive = ( ( $t->status ?? '' ) === 'inactive' ); ?>
+                <div class="tbl-card <?php echo $is_inactive ? 'inactive' : ( $is_occupied ? 'occupied' : 'free' ); ?>" 
+                    <?php echo $is_inactive ? 'aria-disabled="true"' : ''; ?>
                     onclick="<?php echo $onclick; ?>">
                     
                     <?php if($is_occupied): ?>
@@ -156,7 +161,7 @@ $svc_on = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_f
                     <div class="tbl-name"><?php echo esc_html($t->table_name); ?></div>
                     <div class="tbl-capacity">👥 <?php echo $capacity; ?> seats</div>
                     <div class="tbl-status-pill">
-                        <?php echo $is_occupied ? '● Occupied' : '● Free'; ?>
+                        <?php echo $is_inactive ? '✕ Inactive' : ( $is_occupied ? '● Occupied' : '● Free' ); ?>
                     </div>
                     <?php if($is_occupied): ?>
                     <div class="tbl-waiter-info">
