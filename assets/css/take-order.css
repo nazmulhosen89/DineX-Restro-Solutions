@@ -1,532 +1,548 @@
+/* ==========================================================================
+   TAKE AN ORDER (POS)
+   Written mobile-first: the general rules are the phone layout, and three
+   breakpoints add the larger layouts:
+       general          below 576px   phone: stacked, categories row, order sheet
+       min-width 576px  large phone and small tablet: two columns
+       min-width 768px  tablet: three columns, wider popups
+       min-width 992px  desktop: three columns side by side (categories | items | order)
+   Colours come from the dashboard tokens (--dx-*), so light and dark both work.
+   ========================================================================== */
+
+/* ---------- GENERAL (phone, below 576px) ---------- */
+
+/* the screen */
 .qrrs-dashboard-container .pos-wrapper {
-    display: flex;
-    height: calc(100vh - 160px);
-    background: var(--dx-bg);
     position: relative;
-    border-radius: 12px;
-    overflow: hidden;
+    display: flex; 
+    flex-direction: column;
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden; 
     font-family: 'Inter', sans-serif;
-    border: 1px solid var(--dx-border);
+    background: var(--dx-bg);
+}
+.qrrs-dashboard-container .pos-wrapper .main-content {
+    display: flex; 
+    flex-direction: column;
+    flex: 1 1 auto; 
+    min-height: 0;
+    width: 100%; 
+    padding: 10px;
+    overflow-y: auto; /* পুরো পেজের বদলে শুধু মেইন কন্টেন্ট যেন স্ক্রল হয় */
+    background: transparent; 
+    border: 0; 
+    box-shadow: none;
 }
 
-.qrrs-dashboard-container .cart-item-row {
-    padding: 12px;
+/* categories: one row you can swipe */
+.qrrs-dashboard-container .pos-wrapper .sidebar-left {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; flex-direction: row; flex-wrap: nowrap; align-items: stretch;
+    width: 100%; min-width: 0; height: auto; min-height: 92px;
+    overflow-x: auto; overflow-y: hidden; white-space: nowrap;
+    padding: 8px 10px; gap: 8px;
+    background: var(--dx-surface); border-right: 0; border-bottom: 1px solid var(--dx-border);
+    -webkit-overflow-scrolling: touch; touch-action: pan-x; overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity; scrollbar-width: thin;
+}
+.qrrs-dashboard-container .pos-wrapper .sidebar-left .cat-item {
+    flex: 0 0 auto; min-width: 96px; min-height: 72px; margin: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 10px 14px; font-size: 13px; white-space: normal;
+    scroll-snap-align: start;
+}
+.qrrs-dashboard-container .menu-wrapper .sidebar-left { width: 100%; height: 105px; display: flex; overflow-x: auto; overflow-y: hidden; white-space: nowrap; border-right: none; border-bottom: 1px solid var(--dx-border); -webkit-overflow-scrolling: touch; }
+.qrrs-dashboard-container .menu-wrapper .sidebar-left .cat-item { flex: 0 0 auto; height: 105px; width: 150px; text-align: center; }
+.qrrs-dashboard-container .menu-wrapper .sidebar-left .cat-item.active { background: var(--dx-accent-soft); border-bottom: 4px solid var(--dx-accent); border-left: none; color: var(--dx-accent); }
+.qrrs-dashboard-container .menu-wrapper .sidebar-left .cat-item h4 { font-size: 15px; margin: 0; }
+.qrrs-dashboard-container .menu-wrapper .sidebar-right { display: none !important; }
+
+/* the category tile */
+.qrrs-dashboard-container .cat-item {
+    padding: 15px 5px; cursor: pointer; text-align: center;
     border-bottom: 1px solid var(--dx-surface-2);
-    transition: 0.2s;
+    transition: border-color .15s ease, background-color .15s ease, color .15s ease;
 }
+.qrrs-dashboard-container .cat-item:hover { border-color: var(--dx-accent); }
+.qrrs-dashboard-container .cat-item.active {
+    background: var(--dx-accent-soft); border-left: 4px solid var(--dx-accent); color: var(--dx-accent);
+}
+.qrrs-dashboard-container .cat-item.disabled-option { opacity: .45; cursor: not-allowed; }
+.qrrs-dashboard-container .cat-icon {
+    width: 45px; height: 45px; border-radius: 50%; object-fit: cover;
+    background: var(--dx-surface-2); margin-bottom: 5px;
+}
+.qrrs-dashboard-container .cat-item h4 { font-size: 11px; margin: 0; color: var(--dx-text); text-transform: uppercase; line-height: 1.2; }
 
+/* the order: a sheet that slides up; its header is the handle */
+.qrrs-dashboard-container .pos-wrapper .sidebar-right {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 200;
+    display: flex; flex-direction: column;
+    width: 100%; height: auto; max-height: 78dvh;
+    background: var(--dx-surface); border: 1px solid var(--dx-border); border-bottom: 0;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -16px 40px -12px rgba(0, 0, 0, .45);
+    transform: translateY(calc(100% - 64px));
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.qrrs-dashboard-container .pos-wrapper .sidebar-right.sheet-open { transform: translateY(0); }
+.qrrs-dashboard-container .pos-wrapper .sidebar-right > div:first-child {
+    position: relative; cursor: pointer; padding: 14px 20px 10px !important;
+    border-bottom: 1px solid var(--dx-border) !important;
+}
+.qrrs-dashboard-container .pos-wrapper .sidebar-right > div:first-child::before {
+    content: ''; display: block; width: 44px; height: 5px; border-radius: 99px;
+    background: var(--dx-border-strong); margin: 0 auto 10px;
+}
+.qrrs-dashboard-container .pos-wrapper .sidebar-right > div:first-child::after {
+    content: 'Tap to view order'; position: absolute; right: 20px; top: 16px;
+    font-size: 11px; font-weight: 700; color: var(--dx-accent);
+}
+.qrrs-dashboard-container .pos-wrapper .sidebar-right.sheet-open > div:first-child::after { content: 'Close'; }
+.qrrs-dashboard-container #cart-list { flex: 1; min-height: 0; max-height: 42dvh; overflow-y: auto; padding: 15px; }
+.qrrs-dashboard-container #cart-summary {
+    padding: 14px 18px; background: var(--dx-surface-2); border-top: 1px solid var(--dx-border) !important;
+}
+.qrrs-dashboard-container .btn-place-order,
+.qrrs-dashboard-container #cart-summary button { min-height: 50px; font-size: 16px !important; }
+.qrrs-dashboard-container #cart-summary button .total-box { float: left; height: auto; width: 100%; font-size: 15px; color: black; }
+
+/* the items: one column, big pictures */
+.qrrs-dashboard-container .item-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    gap: 14px; align-content: start;
+    flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    padding-bottom: 84px;                       /* the last row stays clear of the order bar */
+    contain: layout paint;
+}
+.qrrs-dashboard-container .menu-wrapper .item-grid { gap: 20px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.qrrs-dashboard-container .item-card {
+    position: relative; overflow: hidden; cursor: pointer;
+    background: var(--dx-surface); border: 1px solid var(--dx-border); border-radius: 14px; min-height: unset;
+    transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s ease, border-color .2s ease, background-color .2s ease;
+    content-visibility: auto; contain-intrinsic-size: 180px 210px; contain: layout paint style;
+}
+.qrrs-dashboard-container .item-card:active { transform: scale(.97); }
+.qrrs-dashboard-container .item-card.out-of-stock { cursor: not-allowed; opacity: .7; }
+.qrrs-dashboard-container .item-card.out-of-stock .item-img { filter: grayscale(1); }
+.qrrs-dashboard-container .item-card h4 { font-size: 15px; font-weight: 800; }
+.qrrs-dashboard-container .item-img {
+    display: block; width: 100%; height: 180px; object-fit: cover;
+    background: var(--dx-surface-2); transition: transform .45s ease;
+}
+.qrrs-dashboard-container .menu-wrapper .item-img { height: 135px; }
+.qrrs-dashboard-container .item-qty-badge {
+    position: absolute; top: 8px; right: 8px; z-index: 10;
+    min-width: 24px; height: 24px; padding: 2px; border-radius: 50%;
+    display: none; align-items: center; justify-content: center;
+    background: var(--dx-accent); color: #fff; font-size: 12px; font-weight: bold;
+    border: 2px solid var(--dx-surface); box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
+}
+.qrrs-dashboard-container .menu-wrapper .item-qty-badge { top: 10px; right: 10px; min-width: 28px; height: 28px; font-size: 13px; }
+.qrrs-dashboard-container .item-card.selected {
+    outline: none; border-color: var(--dx-accent); background: var(--dx-accent-soft);
+    box-shadow: 0 0 0 2px var(--dx-accent), 0 12px 24px -14px var(--dx-accent);
+}
+.qrrs-dashboard-container .item-card.selected .item-qty-badge { display: flex; animation: dxPop .34s cubic-bezier(.34, 1.56, .64, 1); }
+
+/* the cart rows and quantity buttons */
+.qrrs-dashboard-container .cart-item-row { padding: 12px; border-bottom: 1px solid var(--dx-surface-2); transition: background-color .15s ease; }
+.qrrs-dashboard-container .qty-btn {
+    width: 30px; height: 30px; padding: 2px 8px; border-radius: 6px; cursor: pointer; font-weight: bold;
+    border: 1px solid var(--dx-border); background: var(--dx-surface);
+    transition: background-color .12s ease;
+}
+.qrrs-dashboard-container .qty-btn:hover { background: var(--dx-accent); color: #fff; border-color: var(--dx-accent); }
+.qrrs-dashboard-container .qty-btn-w { transition: background-color .12s ease; }
+.qrrs-dashboard-container .total-box {
+    margin-top: 15px; padding-top: 15px; border-top: 2px dashed var(--dx-border);
+    font-size: 18px; font-weight: 800; color: var(--dx-text);
+}
 .qrrs-dashboard-container .btn-place-order {
-    width: 100%;
-    background: var(--dx-accent);
-    color: #fff;
-    border: none;
-    padding: 16px;
-    border-radius: 12px;
-    font-weight: bold;
-    cursor: pointer;
-    font-size: 16px;
-    transition: 0.2s;
+    width: 100%; padding: 16px; border: none; border-radius: 12px;
+    background: var(--dx-accent); color: #fff; font-size: 16px; font-weight: bold; cursor: pointer;
+    transition: filter .2s ease, transform .15s ease;
+}
+.qrrs-dashboard-container .btn-place-order:hover { filter: brightness(1.06); }
+.qrrs-dashboard-container .btn-place-order:active { transform: scale(.985); }
+
+/* the success message and the sticky header of a table */
+.qrrs-dashboard-container .success-msg {
+    background: var(--dx-accent-soft); color: var(--dx-text); padding: 12px; border-radius: 8px;
+    margin-bottom: 20px; border: 1px solid var(--dx-border); font-weight: bold;
+}
+.qrrs-dashboard-container .table-sticky-header {
+    display: flex; position: sticky; top: 0; z-index: 10;
+    background: var(--dx-surface); padding: 10px 20px; border-bottom: 1px solid var(--dx-border);
+    justify-content: space-between; align-items: center;
 }
 
-.qrrs-dashboard-container .btn-place-order:hover { background: var(--primary-dark); }
-
+/* popups: the New Order step, the table picker, small dialogs */
 .qrrs-dashboard-container .pos-overlay {
-    position: absolute;
-    inset: 0;
-    background: var(--dx-surface);
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    position: absolute; inset: 0; z-index: 99;
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+    background: var(--dx-surface); backdrop-filter: none; -webkit-backdrop-filter: none;
 }
-
 .qrrs-dashboard-container .selection-card {
-    background: var(--dx-surface);
-    border: 1px solid var(--dx-border);
-    width: 35%;
-    padding: 40px;
-    border-radius: 24px;
-    text-align: center;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    width: 96%; padding: 20px 14px; border-radius: 20px;
+    background: var(--dx-surface); border: 1px solid var(--dx-border);
+    text-align: center; box-shadow: var(--dx-shadow);
+    animation: dxPickIn .32s cubic-bezier(.2, .8, .2, 1) both;
 }
-
 .qrrs-dashboard-container .type-box {
-    border: 2px solid var(--dx-surface-2);
-    border-radius: 16px;
-    padding: 20px;
-    cursor: pointer;
-    transition: 0.2s;
-    font-weight: bold;
+    border: 2px solid var(--dx-surface-2); border-radius: 16px; padding: 20px;
+    cursor: pointer; transition: .2s; font-weight: bold; color: var(--dx-text);
 }
+.qrrs-dashboard-container .type-box:hover { border-color: var(--dx-accent); color: var(--dx-accent); background: var(--dx-accent-soft); }
 
-.qrrs-dashboard-container .type-box:hover {
-    border-color: var(--dx-accent);
-    color: var(--dx-accent);
-    background: var(--dx-accent-soft);
+/* New Order: the title and the four option tiles (one column on a phone) */
+.qrrs-dashboard-container #step-type h1 {
+    margin: 0 0 22px; font-size: 22px; font-weight: 900; text-align: center;
+    background: linear-gradient(90deg, var(--dx-text) 40%, var(--dx-accent));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
+.qrrs-dashboard-container #step-type > div:not(.table-modal-header) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important; margin-top: 6px;
+}
+.qrrs-dashboard-container #step-type .cat-item {
+    --to-c: var(--dx-accent);
+    position: relative; overflow: hidden;
+    display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 140px; padding: 26px 16px 22px !important; border-radius: 16px !important;
+    font-size: 16px; font-weight: 800; line-height: 1.25; letter-spacing: .2px; color: var(--dx-text);
+    background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--to-c) 22%, transparent), transparent 60%), var(--dx-surface-2) !important;
+    border: 1.5px solid color-mix(in srgb, var(--to-c) 35%, var(--dx-border)) !important;
+    box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--to-c) 60%, transparent);
+    transition: transform .2s cubic-bezier(.2, .8, .2, 1), border-color .2s, box-shadow .2s, background .2s;
+    animation: dxPickIn .4s cubic-bezier(.2, .8, .2, 1) both;
+}
+.qrrs-dashboard-container #step-type .cat-item:nth-child(1) { --to-c: #f97316; animation-delay: .04s; }
+.qrrs-dashboard-container #step-type .cat-item:nth-child(2) { --to-c: #14b8a6; animation-delay: .10s; }
+.qrrs-dashboard-container #step-type .cat-item:nth-child(3) { --to-c: #3b82f6; animation-delay: .16s; }
+.qrrs-dashboard-container #step-type .cat-item:nth-child(4) { --to-c: #8b5cf6; animation-delay: .22s; }
+.qrrs-dashboard-container #step-type .cat-item::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--to-c), color-mix(in srgb, var(--to-c) 40%, transparent));
+}
+.qrrs-dashboard-container #step-type .cat-item::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(120deg, transparent 30%, color-mix(in srgb, var(--dx-accent) 14%, transparent) 50%, transparent 70%);
+    transform: translateX(-100%); transition: transform .5s ease;
+}
+.qrrs-dashboard-container #step-type .cat-item small {
+    display: block; margin-top: 4px; font-size: 12px !important; font-weight: 600 !important; color: var(--dx-muted) !important;
+}
+.qrrs-dashboard-container #step-type .cat-item.disabled-option small { color: #ef4444 !important; }
+.qrrs-dashboard-container #step-type .cat-item.disabled-option { opacity: 1; }
 
+.qrrs-dashboard-container #step-type .cat-item .emoji{
+    font-size: 60px;
+}
+/* the table picker */
 .qrrs-dashboard-container #step-table {
-    width: 50vw !important;
-    max-width: 95vw !important;
-    padding: 0 !important;
-    border-radius: 24px !important;
-    overflow: hidden;
-    box-shadow: 0 25px 60px rgba(0,0,0,0.15) !important;
+    width: 96vw !important; max-width: 96vw !important; max-height: 92dvh; padding: 0 !important;
+    border-radius: 20px !important; overflow: hidden; text-align: left;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, .25) !important;
 }
-
 .qrrs-dashboard-container .table-modal-header {
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-    padding: 24px 28px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 16px; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
 }
-
-.qrrs-dashboard-container .table-modal-header h3 {
-    color: #fff;
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.3px;
-}
-
-.qrrs-dashboard-container .table-legend { display: flex; gap: 16px; }
-
+.qrrs-dashboard-container .table-modal-header h3 { color: #fff; margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+.qrrs-dashboard-container .table-legend { display: flex; flex-wrap: wrap; gap: 10px; }
 .qrrs-dashboard-container .legend-dot {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--dx-muted);
-    font-weight: 500;
+    display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 99px;
+    font-size: 11px; font-weight: 600; color: var(--dx-muted);
+    background: color-mix(in srgb, var(--dx-muted) 10%, transparent);
 }
-
-.qrrs-dashboard-container .legend-dot span {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    display: inline-block;
-}
-
+.qrrs-dashboard-container .legend-dot span { width: 10px; height: 10px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 14%, transparent); }
 .qrrs-dashboard-container .table-grid-container {
-    padding: 24px 28px;
-    background: var(--dx-surface-2);
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    max-height: 45vh;
-    overflow-y: auto;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px;
+    padding: 14px; max-height: 62dvh; overflow-y: auto; background: var(--dx-surface-2);
 }
-
 .qrrs-dashboard-container .table-grid-container::-webkit-scrollbar { width: 4px; }
-
 .qrrs-dashboard-container .table-grid-container::-webkit-scrollbar-track { background: var(--dx-surface-2); }
-
-.qrrs-dashboard-container .table-grid-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-
+.qrrs-dashboard-container .table-grid-container::-webkit-scrollbar-thumb { background: var(--dx-border-strong); border-radius: 4px; }
+.qrrs-dashboard-container .table-grid-container .tbl-card {
+    animation: dxPickIn .35s cubic-bezier(.2, .8, .2, 1) both;
+    transition: transform .22s cubic-bezier(.34, 1.4, .64, 1), box-shadow .22s, border-color .22s, background .22s;
+}
+.qrrs-dashboard-container .table-grid-container .tbl-card:nth-child(3n+1) { animation-delay: .03s; }
+.qrrs-dashboard-container .table-grid-container .tbl-card:nth-child(3n+2) { animation-delay: .08s; }
+.qrrs-dashboard-container .table-grid-container .tbl-card:nth-child(3n)   { animation-delay: .13s; }
 .qrrs-dashboard-container .tbl-card {
-    background: var(--dx-surface);
-    border-radius: 16px;
-    padding: 14px 10px;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-    border: 2px solid var(--dx-border);
-    position: relative;
-    overflow: hidden;
-    text-align: center;
-    align-content: center;
+    background: var(--dx-surface); border-radius: 16px; padding: 12px 8px; cursor: pointer;
+    border: 2px solid var(--dx-border); position: relative; overflow: hidden; text-align: center; align-content: center;
 }
-
 .qrrs-dashboard-container .tbl-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: #22c55e;
-    border-radius: 16px 16px 0 0;
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: #22c55e; border-radius: 16px 16px 0 0;
 }
-
 .qrrs-dashboard-container .tbl-card.occupied::before { background: #f97316; }
-
-.qrrs-dashboard-container .tbl-card.free:hover {
-    transform: translateY(-4px) scale(1.02);
-    border-color: #22c55e;
-    box-shadow: 0 8px 24px rgba(34,197,94,0.2);
-}
-
+.qrrs-dashboard-container .tbl-card.free:hover { transform: translateY(-5px) scale(1.03); border-color: #22c55e; box-shadow: 0 16px 32px -14px rgba(34, 197, 94, .55), 0 0 0 4px rgba(34, 197, 94, .12); }
+.qrrs-dashboard-container .tbl-card.free:active { transform: scale(.97); }
+.qrrs-dashboard-container .tbl-card.free:focus-visible { outline: 3px solid rgba(34, 197, 94, .55); outline-offset: 3px; }
 .qrrs-dashboard-container .tbl-card.occupied {
-    cursor: not-allowed;
-    background: var(--dx-accent-soft);
-    border-color: #fed7aa;
+    cursor: not-allowed; background: var(--dx-accent-soft); border-color: #fed7aa;
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, .35);
+    animation: dxPickIn .35s both, dxBusy 2.6s ease-in-out 1s infinite;
 }
-
-.qrrs-dashboard-container .tbl-card.occupied:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(249,115,22,0.15);
-}
-
-.qrrs-dashboard-container .tbl-icon { font-size: 26px; margin-bottom: 6px; display: block; transition: transform 0.2s; }
-
-.qrrs-dashboard-container .tbl-card.free:hover .tbl-icon { transform: scale(1.15); }
-
-.qrrs-dashboard-container .tbl-name { font-size: 12px; font-weight: 700; color: var(--dx-text); margin-bottom: 4px; letter-spacing: 0.3px; }
-
-.qrrs-dashboard-container .tbl-capacity {
-    font-size: 10px; color: var(--dx-muted); margin-bottom: 8px;
-    display: flex; align-items: center; justify-content: center; gap: 3px;
-}
-
+.qrrs-dashboard-container .tbl-card.occupied:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(249, 115, 22, .6); }
+.qrrs-dashboard-container .tbl-icon { display: block; font-size: 26px; margin-bottom: 6px; transition: transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+.qrrs-dashboard-container .tbl-card.free:hover .tbl-icon { transform: scale(1.2) rotate(-4deg); }
+.qrrs-dashboard-container .tbl-name { font-size: 13px; font-weight: 700; color: var(--dx-text); margin-bottom: 4px; letter-spacing: 0.3px; }
+.qrrs-dashboard-container .tbl-capacity { font-size: 11px; color: var(--dx-muted); margin-bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 3px; }
 .qrrs-dashboard-container .tbl-status-pill {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 8px; border-radius: 20px;
-    font-size: 9px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px;
+    font-size: 9px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; transition: transform .2s;
 }
-
-.qrrs-dashboard-container .tbl-card.free     .tbl-status-pill { background: #dcfce7; color: #15803d; }
-
+.qrrs-dashboard-container .tbl-card.free .tbl-status-pill { background: #dcfce7; color: #15803d; }
 .qrrs-dashboard-container .tbl-card.occupied .tbl-status-pill { background: #ffedd5; color: #c2410c; }
-
+.qrrs-dashboard-container .tbl-card:hover .tbl-status-pill { transform: scale(1.06); }
 .qrrs-dashboard-container .tbl-tooltip {
-    position: absolute;
-    bottom: calc(100% + 8px);
-    left: 50%; transform: translateX(-50%);
-    background: #1e293b; color: #fff;
-    padding: 8px 12px; border-radius: 10px;
-    font-size: 11px; white-space: nowrap;
-    pointer-events: none; opacity: 0; transition: opacity 0.2s;
-    z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(4px);
+    background: #1e293b; color: #fff; padding: 8px 12px; border-radius: 10px; font-size: 11px; white-space: nowrap;
+    pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s; z-index: 100; box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
 }
-
 .qrrs-dashboard-container .tbl-tooltip::after {
-    content: '';
-    position: absolute;
-    top: 100%; left: 50%; transform: translateX(-50%);
-    border: 5px solid transparent;
-    border-top-color: #1e293b;
+    content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    border: 5px solid transparent; border-top-color: #1e293b;
 }
-
-.qrrs-dashboard-container .tbl-card.occupied:hover .tbl-tooltip { opacity: 1; }
-
+.qrrs-dashboard-container .tbl-card.occupied:hover .tbl-tooltip { opacity: 1; transform: translateX(-50%); }
 .qrrs-dashboard-container .tbl-waiter-info {
-    display: flex; align-items: center; justify-content: center; gap: 5px;
-    margin-top: 8px; padding-top: 8px;
+    display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 8px; padding-top: 8px;
     border-top: 1px dashed #fed7aa;
 }
-
 .qrrs-dashboard-container .tbl-waiter-avatar {
-    width: 20px; height: 20px;
-    background: linear-gradient(135deg, #f97316, #ea580c);
-    color: #fff; border-radius: 50%;
-    font-size: 10px; font-weight: 800;
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; font-size: 10px; font-weight: 800;
 }
-
-.qrrs-dashboard-container .tbl-waiter-name {
-    font-size: 10px; font-weight: 700; color: #c2410c;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70px;
-}
-
+.qrrs-dashboard-container .tbl-waiter-name { font-size: 10px; font-weight: 700; color: #c2410c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70px; }
 .qrrs-dashboard-container .tbl-order-meta { font-size: 9px; color: var(--dx-muted); margin-top: 4px; font-weight: 500; }
-
 .qrrs-dashboard-container .table-modal-footer {
-    padding: 16px 28px;
-    background: var(--dx-surface);
-    border-top: 1px solid var(--dx-surface-2);
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+    padding: 12px 14px; background: var(--dx-surface); border-top: 1px solid var(--dx-surface-2);
+}
+.qrrs-dashboard-container .table-modal-footer .table-stats-text { text-align: center; font-size: 13px; color: var(--dx-muted); }
+.qrrs-dashboard-container .table-modal-footer button { width: 100%; }
+.qrrs-dashboard-container .table-stats-text strong {
+    display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 2px; border-radius: 8px;
+    background: color-mix(in srgb, var(--dx-accent) 14%, transparent); color: var(--dx-accent);
 }
 
+/* inactive tables: shown, crossed out, not selectable */
+.qrrs-dashboard-container .tbl-card.inactive {
+    cursor: not-allowed; opacity: .55; pointer-events: none;
+    background: repeating-linear-gradient(45deg, transparent 0 9px, color-mix(in srgb, var(--dx-muted) 9%, transparent) 9px 18px), var(--dx-surface-2);
+    border-color: var(--dx-border) !important; box-shadow: none !important; transform: none !important; animation: none !important;
+}
+.qrrs-dashboard-container .tbl-card.inactive::before { background: var(--dx-muted) !important; }
+.qrrs-dashboard-container .tbl-card.inactive .tbl-icon img { filter: grayscale(1); }
+.qrrs-dashboard-container .tbl-card.inactive .tbl-name,
+.qrrs-dashboard-container .tbl-card.inactive .tbl-capacity { color: var(--dx-muted); text-decoration: line-through; }
+.qrrs-dashboard-container .tbl-card.inactive::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1.5px), color-mix(in srgb, #ef4444 75%, transparent) 50%, transparent calc(50% + 1.5px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1.5px), color-mix(in srgb, #ef4444 75%, transparent) 50%, transparent calc(50% + 1.5px));
+}
+.qrrs-dashboard-container .tbl-card.inactive .tbl-status-pill { background: rgba(239, 68, 68, .14) !important; color: #dc2626 !important; }
+
+/* small dialogs (option choice, confirmation, success) */
+.qrrs-dashboard-container .v-modal {
+    position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center;
+    background: rgba(15, 23, 42, .7); backdrop-filter: blur(4px);
+}
+.qrrs-dashboard-container .v-modal-content {
+    width: 94vw; max-width: 460px; max-height: 88dvh; overflow: auto; padding: 18px;
+    background: var(--dx-surface); color: var(--dx-text); border-radius: 20px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, .2); animation: slideIn .2s ease-out;
+}
+.qrrs-dashboard-container .v-modal-content h2,
+.qrrs-dashboard-container .v-modal-content h3 { color: var(--dx-text); }
+.qrrs-dashboard-container .v-modal-content label { color: var(--dx-text); }
+.qrrs-dashboard-container .v_opt_cb,
+.qrrs-dashboard-container .v_size_rb { width: 20px; height: 20px; margin: 0; cursor: pointer; accent-color: var(--dx-accent); }
+
+/* ---------- DESKTOP-SIZED ITEM HOVER (only with a mouse) ---------- */
+@media (hover: hover) and (pointer: fine) {
+    .qrrs-dashboard-container .item-card:hover {
+        transform: translateY(-4px); border-color: var(--dx-accent);
+        box-shadow: 0 16px 28px -14px color-mix(in srgb, var(--dx-accent) 60%, transparent);
+    }
+    .qrrs-dashboard-container .item-card:hover .item-img { transform: scale(1.06); }
+    .qrrs-dashboard-container .cat-item:hover { border-color: var(--dx-accent); }
+    .qrrs-dashboard-container #step-type .cat-item:hover {
+        transform: translateY(-5px); border-color: var(--to-c) !important;
+        box-shadow: 0 20px 36px -18px color-mix(in srgb, var(--to-c) 75%, transparent), 0 0 0 4px color-mix(in srgb, var(--to-c) 12%, transparent);
+    }
+    .qrrs-dashboard-container #step-type .cat-item:hover::after { transform: translateX(100%); }
+    .qrrs-dashboard-container .tbl-card.occupied:hover .tbl-tooltip { opacity: 1; }
+}
+@media (hover: none), (pointer: coarse) {
+    .qrrs-dashboard-container .item-card:hover,
+    .qrrs-dashboard-container .tbl-card:hover,
+    .qrrs-dashboard-container #step-type .cat-item:hover,
+    .qrrs-dashboard-container .cat-item:hover { transform: none; box-shadow: none; }
+}
+.qrrs-dashboard-container #step-type .cat-item:active { transform: translateY(-1px) scale(.97); }
+.qrrs-dashboard-container #step-type .cat-item:focus-visible,
+.qrrs-dashboard-container .item-card:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--dx-accent) 55%, transparent); outline-offset: 3px;
+}
+
+/* ---------- ANIMATIONS (shared) ---------- */
+@keyframes dxPickIn { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes dxBusy { 0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, .30); } 50% { box-shadow: 0 0 0 6px rgba(249, 115, 22, 0); } }
+@keyframes dxPop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .qrrs-dashboard-container .table-stats-text { font-size: 13px; color: var(--dx-muted); }
 
-.qrrs-dashboard-container .table-stats-text strong { color: var(--dx-text); }
-
+/* the printed receipt is not shown on screen */
 #pos-print-area { display: none; }
-
 #pos-print-area, #pos-print-area * { visibility: visible !important; }
+#pos-print-area { display: block !important; width: 72mm; position: absolute; left: 0; top: 0; }
 
-#pos-print-area {
-        display: block !important;
-        width: 72mm;
-        position: absolute;
-        left: 0; top: 0;
+
+
+/* ---------- @media (max-width: 576px): small phone and small tablet: two columns ---------- */
+@media (width <= 576px) {
+    .qrrs-dashboard-container .item-card{
+        height:260px;
+    }
+    .qrrs-dashboard-container .table-grid-container {
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+    }
+    .qrrs-dashboard-container .item-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 12px; }
+    .qrrs-dashboard-container .item-img { height: 190px; }
+    .qrrs-dashboard-container .pos-wrapper .main-content { padding: 12px; }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-left .cat-item { min-width: 104px; min-height: 52px; font-size: 13px; }
+    .qrrs-dashboard-container .selection-card { width: 92%; padding: 26px 20px; border-radius: 22px; }
+    .qrrs-dashboard-container .v-modal-content { width: 92vw; padding: 20px; }
+    .qrrs-dashboard-container #step-table { width: min(640px, 92vw) !important; }
+}
+
+/* ---------- @media (min-width: 577px): large phone and small tablet: two columns ---------- */
+@media (min-width: 577px) {
+    .qrrs-dashboard-container .item-card{
+        height:240px;
+    }
+    .qrrs-dashboard-container .item-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .qrrs-dashboard-container .item-img { height: 170px; }
+    .qrrs-dashboard-container .pos-wrapper .main-content { padding: 12px; }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-left .cat-item { min-width: 104px; min-height: 52px; font-size: 13px; }
+    .qrrs-dashboard-container .selection-card { width: 92%; padding: 26px 20px; border-radius: 22px; }
+    .qrrs-dashboard-container .v-modal-content { width: 92vw; padding: 20px; }
+    .qrrs-dashboard-container #step-table { width: min(640px, 92vw) !important; }
+    .qrrs-dashboard-container #cart-list {
+        max-height: none;
     }
 
-.qrrs-dashboard-container .tbl-card.inactive-table {
-    background-color: #fff1f2 !important;
-    border: 2px dashed #f43f5e !important;
-    cursor: not-allowed !important;
+  .qrrs-dashboard-container .pos-wrapper {
+        position: relative;
+        display: flex; flex-direction: column;
+        height: calc(100vh - 120px); 
+        max-height: calc(100vh - 120px);
+        overflow: hidden;   
+        font-family: 'Inter', sans-serif;
+        background: var(--dx-bg);
+    }
+    .qrrs-dashboard-container .pos-wrapper .main-content {
+        display: flex; flex-direction: column;
+        flex: 1 1 auto; min-height: 0;
+        width: 100%; min-width: 0; padding: 10px 10px 0;
+        overflow: hidden; background: transparent; border: 0; box-shadow: none;
+    }
+
+    .qrrs-dashboard-container .table-grid-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
-.qrrs-dashboard-container .tbl-card.inactive-table:hover {
-    transform: none !important;
-    box-shadow: none !important;
+
+/* ---------- @media (min-width: 768px): tablet: three columns, wider popups ---------- */
+@media (min-width: 768px) {
+    .qrrs-dashboard-container .item-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .qrrs-dashboard-container .item-img { height: 120px; }
+    .qrrs-dashboard-container .pos-wrapper .main-content { padding: 14px; }
+    .qrrs-dashboard-container .selection-card { width: min(680px, 92%); padding: 36px; border-radius: 24px; }
+    .qrrs-dashboard-container #step-type h1 { font-size: 28px; margin-bottom: 22px; }
+    .qrrs-dashboard-container #step-type > div:not(.table-modal-header) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 18px !important; }
+    .qrrs-dashboard-container #step-type .cat-item { min-height: 168px; font-size: 19px; border-radius: 20px !important; }
+    .qrrs-dashboard-container #step-table { width: min(760px, 92vw) !important; }
+    .qrrs-dashboard-container .table-modal-header { padding: 20px 24px; }
+    .qrrs-dashboard-container .table-modal-header h3 { font-size: 19px; }
+    .qrrs-dashboard-container .table-legend { gap: 16px; }
+    .qrrs-dashboard-container .legend-dot { font-size: 12px; font-weight: 600; padding: 4px 10px; }
+    .qrrs-dashboard-container .table-grid-container { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); padding: 20px 22px; gap: 14px; max-height: 58dvh; }
+    .qrrs-dashboard-container .tbl-card { padding: 14px 10px; }
+    .qrrs-dashboard-container .tbl-name { font-size: 12px; }
+    .qrrs-dashboard-container .tbl-status-pill { font-size: 9px; }
+    .qrrs-dashboard-container .table-modal-footer { flex-direction: row; align-items: center; justify-content: space-between; padding: 14px 22px; }
+    .qrrs-dashboard-container .table-modal-footer button { width: auto; }
+    .qrrs-dashboard-container .table-modal-footer .table-stats-text { text-align: left; }
+    .qrrs-dashboard-container #cart-summary { padding: 16px 20px; }
+    .qrrs-dashboard-container #cart-list {
+    max-height: none;
+  }
 }
 
-.qrrs-dashboard-container .tbl-card.inactive-table::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: #ff0000;
-  border-radius: 16px 16px 0 0;
+/* ---------- @media (min-width: 992px): desktop: categories | items | order side by side ---------- */
+@media (min-width: 992px) {
+    .qrrs-dashboard-container .pos-wrapper {
+        display: grid;
+        grid-template-columns: 120px minmax(0, 1fr) 340px;
+        gap: 0;
+        height: calc(100dvh - 150px);
+        min-height: 520px;
+        padding-bottom: 0;
+        border-radius: 16px;
+        overflow: hidden;
+    }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-left {
+        position: static; width: auto; height: auto; min-height: 0;
+        flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0;
+        padding: 0; overflow-y: auto; overflow-x: hidden; white-space: normal;
+        border-right: 1px solid var(--dx-border); border-bottom: 0;
+        scroll-snap-type: none;
+    }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-left .cat-item {
+        min-width: 0; min-height: 84px; padding: 15px 5px; font-size: 11px; scroll-snap-align: none;
+        border-left: 0;
+    }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-left .cat-item.active { border-left: 4px solid var(--dx-accent); }
+    .qrrs-dashboard-container .pos-wrapper .main-content { display: block; overflow-y: auto; padding: 16px; }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-right {
+        position: static; width: auto; max-height: none; height: auto;
+        transform: none; transition: none; box-shadow: none;
+        border: 0; border-left: 1px solid var(--dx-border); border-radius: 0;
+        padding-bottom: 0; overflow: hidden; min-width: 0;
+    }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-right > div:first-child { padding: 20px !important; cursor: default; }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-right > div:first-child::before,
+    .qrrs-dashboard-container .pos-wrapper .sidebar-right > div:first-child::after { display: none; }
+    .qrrs-dashboard-container #cart-list { max-height: none; }
+    .qrrs-dashboard-container .item-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; flex: none; min-height: auto; overflow: visible; padding-bottom: 0; }
+    .qrrs-dashboard-container .item-img { height: 110px; }
+    .qrrs-dashboard-container .selection-card { width: min(680px, 92%); }
+    .qrrs-dashboard-container #step-table { width: min(880px, 94vw) !important; max-width: 96vw !important; }
+    .qrrs-dashboard-container .table-grid-container { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important; padding: 20px 22px; gap: 14px; max-height: 58dvh; }
+    .qrrs-dashboard-container .table-modal-header { padding: 20px 24px; gap: 12px 16px; }
+    .qrrs-dashboard-container .table-modal-footer { padding: 14px 22px; gap: 12px; }
+    .qrrs-dashboard-container .table-sticky-header { display: none; }
+    .qrrs-dashboard-container .pos-overlay { padding: 16px; }
+    .qrrs-dashboard-container .item-card{
+        height:175px;
+    }
 }
 
-.qrrs-dashboard-container .success-msg { background: #e8f5e9; color: #2e7d32; padding: 10px; border-radius: 5px; margin-bottom: 20px; border: 1px solid #c8e6c9; }
-
-.qrrs-dashboard-container .sidebar-left {
-    background: var(--dx-surface);
-    border-right: 1px solid var(--dx-border);
-    overflow-y: auto;
-    text-align: center;
-    flex-shrink: 0;
-}
-
-.qrrs-dashboard-container .menu-wrapper .sidebar-left { width: 90px; }
-
-.qrrs-dashboard-container .pos-wrapper  .sidebar-left { width: 100px; }
-
-.qrrs-dashboard-container .main-content {
-    flex: 1;
-    overflow-y: auto;
-    padding: 20px;
-    background: var(--dx-bg);
-}
-
-.qrrs-dashboard-container .sidebar-right {
-    background: var(--dx-surface);
-    border-left: 1px solid var(--dx-border);
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-}
-
-.qrrs-dashboard-container .menu-wrapper .sidebar-right { width: 340px; }
-
-.qrrs-dashboard-container .pos-wrapper  .sidebar-right { width: 350px; }
-
-.qrrs-dashboard-container .cat-item {
-    padding: 15px 5px;
-    cursor: pointer;
-    text-align: center;
-    border-bottom: 1px solid var(--dx-surface-2);
-    transition: 0.2s;
-}
-
-.qrrs-dashboard-container .cat-item.active {
-    background: var(--dx-accent-soft);
-    border-left: 4px solid var(--dx-accent);
-    color: var(--dx-accent);
-}
-
-.qrrs-dashboard-container .cat-icon {
-    width: 45px;
-    height: 45px;
-    border-radius: 50%;
-    object-fit: cover;
-    background: var(--dx-surface-2);
-    margin-bottom: 5px;
-}
-
-.qrrs-dashboard-container .cat-item h4 {
-    font-size: 11px;
-    margin: 0;
-    color: var(--dx-text);
-    text-transform: uppercase;
-}
-
-.qrrs-dashboard-container .item-grid {
-    display: grid;
-    gap: 15px;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-}
-
-.qrrs-dashboard-container .menu-wrapper .item-grid {
-    gap: 20px;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-}
-
-.qrrs-dashboard-container .item-card {
-    background: var(--dx-surface);
-    border-radius: 12px;
-    border: 1px solid var(--dx-border);
-    overflow: hidden;
-    position: relative;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.qrrs-dashboard-container .item-card:hover {
-    border-color: var(--dx-accent);
-    transform: translateY(-3px);
-    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
-}
-
-.qrrs-dashboard-container .item-card.selected {
-    border-color: var(--dx-accent);
-    background: var(--dx-accent-soft);
-    box-shadow: 0 0 0 2px var(--dx-accent);
-}
-
-.qrrs-dashboard-container .item-card.out-of-stock {
-    cursor: not-allowed;
-    opacity: 0.7;
-}
-
-.qrrs-dashboard-container .item-card.out-of-stock .item-img { filter: grayscale(1); }
-
-.qrrs-dashboard-container .item-img {
-    width: 100%;
-    object-fit: cover;
-    background: var(--dx-surface-2);
-    transition: 0.3s;
-    height: 110px;
-}
-
-.qrrs-dashboard-container .menu-wrapper .item-img { height: 135px; }
-
-.qrrs-dashboard-container .item-qty-badge {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    background: var(--dx-accent);
-    color: #fff;
-    min-width: 22px;
-    height: 22px;
-    padding: 2px;
-    border-radius: 50%;
-    display: none; /* JS toggles to flex */
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: bold;
-    border: 2px solid var(--dx-surface);
-    z-index: 10;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-}
-
-.qrrs-dashboard-container .menu-wrapper .item-qty-badge {
-    top: 10px;
-    right: 10px;
-    min-width: 28px;
-    height: 28px;
-    font-size: 13px;
-}
-
-.qrrs-dashboard-container .qty-btn {
-    border: 1px solid var(--dx-border);
-    background: var(--dx-surface);
-    padding: 2px 8px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: bold;
-    width: 30px;
-    height: 30px;
-    border-radius: 6px;
-}
-
-.qrrs-dashboard-container .qty-btn:hover {
-    background: var(--dx-accent);
-    color: #fff;
-    border-color: var(--dx-accent);
-}
-
-.qrrs-dashboard-container .total-box {
-    margin-top: 15px;
-    padding-top: 15px;
-    border-top: 2px dashed var(--dx-border);
-    font-size: 18px;
-    font-weight: 800;
-    color: var(--dx-text);
-}
-
-.qrrs-dashboard-container .v-modal {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.7);
-    display: none; /* JS sets to flex */
-    align-items: center;
-    justify-content: center;
-    z-index: 99999;
-    backdrop-filter: blur(4px);
-}
-
-.qrrs-dashboard-container .v-modal-content {
-    background: var(--dx-surface);
-    width: 90%;
-    max-width: 400px;
-    border-radius: 20px;
-    padding: 25px;
-    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
-    animation: slideIn 0.2s ease-out;
-}
-
-.qrrs-dashboard-container .success-msg {
-    background: #d1fae5;
-    color: #065f46;
-    padding: 15px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-    border: 1px solid #a7f3d0;
-    font-weight: bold;
-}
-
-.qrrs-dashboard-container .table-sticky-header {
-    display: none;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    background: var(--dx-surface);
-    padding: 10px 20px;
-    border-bottom: 1px solid var(--dx-border);
-    justify-content: space-between;
-    align-items: center;
-}
-
-@media (max-width: 991px) { .qrrs-dashboard-container .table-sticky-header { display: flex; } }
-
-@media (max-width: 799px) { .qrrs-dashboard-container .menu-wrapper .sidebar-left {
-        width: 100%;
-        height: 105px;
-        display: flex;
-        overflow-x: auto;
-        overflow-y: hidden;
-        white-space: nowrap;
-        border-right: none;
-        border-bottom: 1px solid var(--dx-border);
-        -webkit-overflow-scrolling: touch;
-    } }
-
-@media (max-width: 799px) { .qrrs-dashboard-container .menu-wrapper .sidebar-left .cat-item {
-        flex: 0 0 auto;
-        height: 105px;
-        width: 150px;
-        text-align: center;
-    } }
-
-@media (max-width: 799px) { .qrrs-dashboard-container .menu-wrapper .sidebar-left .cat-item.active {
-        background: var(--dx-accent-soft);
-        border-bottom: 4px solid var(--dx-accent);
-        border-left: none;
-        color: var(--dx-accent);
-    } }
-
-@media (max-width: 799px) { .qrrs-dashboard-container .menu-wrapper .sidebar-left .cat-item h4 { font-size: 15px; margin: 0; } }
-
-@media (max-width: 799px) { .qrrs-dashboard-container .menu-wrapper .sidebar-right { display: none !important; } }
-
-@media (max-width: 799px) { .qrrs-dashboard-container .main-content { padding-bottom: 80px; } }
-
-@media (max-width: 799px) { .qrrs-dashboard-container #cart-summary button .total-box {
-        float: left;
-        height: auto;
-        width: 100%;
-        font-size: 15px;
-        color: black;
-    } }
-
-
-/* ---------- Take an Order: generated classes for the static inline styles ---------- */
+/* ---------- STATIC CLASSES (replace the page's old inline styles) ---------- */
 .qrrs-dashboard-container .to-x1 { padding:50px; text-align:center; }
 .qrrs-dashboard-container .to-x2 { margin-bottom:20px; }
 .qrrs-dashboard-container .to-x3 { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:20px; }
@@ -596,330 +612,221 @@
 .qrrs-dashboard-container .to-x67 { background:var(--dx-surface-2); border-radius:12px; padding:16px; text-align:left; border:1px solid var(--dx-border); }
 .qrrs-dashboard-container .to-x68 { display:flex; justify-content:space-between; }
 .qrrs-dashboard-container .to-x69 { margin-top:20px; background:#1e293b; }
-
-
-
-/* the sidebar widths of the order layout */
-.qrrs-dashboard-container .pos-wrapper  .sidebar-left { width: 100px; }
-.qrrs-dashboard-container .pos-wrapper  .sidebar-right { width: 350px; }
-
-/* ---------- phone and tablet: the order screen stacks (categories, items, cart) ---------- */
-@media (max-width: 900px) {
-  .qrrs-dashboard-container .pos-wrapper { display: flex !important; flex-direction: column !important; height: auto !important; min-height: 0; }
-  .qrrs-dashboard-container .pos-wrapper .sidebar-left {
-    width: 100% !important; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--dx-border);
-  }
-  .qrrs-dashboard-container .pos-wrapper .sidebar-left .cat-item { flex: 0 0 auto; min-width: 96px; border-bottom: 0; border-left: 3px solid transparent; }
-  .qrrs-dashboard-container .pos-wrapper .sidebar-right { width: 100% !important; border-left: 0; border-top: 1px solid var(--dx-border); }
-  .qrrs-dashboard-container .main-content { overflow: visible; padding: 12px; }
-  .qrrs-dashboard-container .item-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
-  .qrrs-dashboard-container .item-img { height: 96px !important; }
-  .qrrs-dashboard-container #step-table { width: 96vw !important; }
-  .qrrs-dashboard-container .table-grid-container { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 901px) and (max-width: 1100px) {
-  .qrrs-dashboard-container .pos-wrapper .sidebar-right { width: 300px !important; }
-  .qrrs-dashboard-container .item-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-}
-
-
 /* ==========================================================================
-   INTERACTIVE PICKERS: the New Order step and the table picker feel alive:
-   they enter smoothly, the options lift and glow on hover, tap feedback on
-   press, a clear focus ring, and the tables show their status at a glance.
-   Motion is turned off for people who ask for reduced motion.
+   NO SIDE SCROLL ON THE ORDER SCREEN
+   The order screen fits the window: the header and padding above it are
+   subtracted from the height, and the whole page does not scroll while the
+   order screen is open. Only the item list scrolls.
    ========================================================================== */
-
-/* the card opens with a soft scale-in */
-.qrrs-dashboard-container .pos-overlay .selection-card {
-    animation: dxPickIn .32s cubic-bezier(.2, .8, .2, 1) both;
+html body:has(.qrrs-dashboard-container .pos-wrapper) {
+    overflow: hidden !important;
 }
-@keyframes dxPickIn {
-    from { opacity: 0; transform: translateY(12px) scale(.97); }
-    to   { opacity: 1; transform: none; }
+.qrrs-dashboard-container:has(.pos-wrapper) {
+    min-height: 0 !important;
+    height: auto !important;
+    padding-bottom: 0 !important;
+    overflow: visible !important;
 }
-
-/* New Order: the title has a soft accent gradient */
-.qrrs-dashboard-container #step-type h1 {
-    background: linear-gradient(90deg, var(--dx-text) 40%, var(--dx-accent));
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-}
-
-/* the type options: they enter one after another, lift on hover, and press down */
-.qrrs-dashboard-container #step-type .cat-item {
-    position: relative; overflow: hidden;
-    transition: transform .2s cubic-bezier(.2, .8, .2, 1), border-color .2s, box-shadow .2s, background .2s;
-    animation: dxPickIn .4s cubic-bezier(.2, .8, .2, 1) both;
-}
-.qrrs-dashboard-container #step-type .cat-item:nth-child(1) { animation-delay: .04s; }
-.qrrs-dashboard-container #step-type .cat-item:nth-child(2) { animation-delay: .10s; }
-.qrrs-dashboard-container #step-type .cat-item:nth-child(3) { animation-delay: .16s; }
-.qrrs-dashboard-container #step-type .cat-item:nth-child(4) { animation-delay: .22s; }
-.qrrs-dashboard-container #step-type .cat-item::after {
-    /* a soft light sweep on hover */
-    content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(120deg, transparent 30%, color-mix(in srgb, var(--dx-accent) 14%, transparent) 50%, transparent 70%);
-    transform: translateX(-100%); transition: transform .5s ease;
-}
-.qrrs-dashboard-container #step-type .cat-item:hover::after { transform: translateX(100%); }
-.qrrs-dashboard-container #step-type .cat-item:hover {
-    transform: translateY(-4px); border-color: var(--dx-accent) !important;
-    box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--dx-accent) 70%, transparent);
-}
-.qrrs-dashboard-container #step-type .cat-item:active { transform: translateY(-1px) scale(.97); }
-.qrrs-dashboard-container #step-type .cat-item:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--dx-accent) 55%, transparent); outline-offset: 3px;
-}
-.qrrs-dashboard-container #step-type .cat-item.disabled-option:hover { transform: none; box-shadow: none; border-color: var(--dx-border) !important; }
-
-/* the table picker */
-.qrrs-dashboard-container .table-legend { flex-wrap: wrap; }
-.qrrs-dashboard-container .legend-dot {
-    padding: 4px 10px; border-radius: 99px; background: color-mix(in srgb, var(--dx-muted) 10%, transparent);
-}
-.qrrs-dashboard-container .legend-dot span { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 14%, transparent); }
-
-.qrrs-dashboard-container .table-grid-container .tbl-card {
-    animation: dxPickIn .35s cubic-bezier(.2, .8, .2, 1) both;
-    transition: transform .22s cubic-bezier(.34, 1.4, .64, 1), box-shadow .22s, border-color .22s, background .22s;
-}
-.qrrs-dashboard-container .table-grid-container .tbl-card:nth-child(3n+1) { animation-delay: .03s; }
-.qrrs-dashboard-container .table-grid-container .tbl-card:nth-child(3n+2) { animation-delay: .08s; }
-.qrrs-dashboard-container .table-grid-container .tbl-card:nth-child(3n)   { animation-delay: .13s; }
-
-/* a free table glows green when you point at it */
-.qrrs-dashboard-container .tbl-card.free:hover {
-    transform: translateY(-5px) scale(1.03);
-    border-color: #22c55e;
-    box-shadow: 0 16px 32px -14px rgba(34, 197, 94, .55), 0 0 0 4px rgba(34, 197, 94, .12);
-}
-.qrrs-dashboard-container .tbl-card.free:active { transform: scale(.97); }
-.qrrs-dashboard-container .tbl-card.free:focus-visible { outline: 3px solid rgba(34, 197, 94, .55); outline-offset: 3px; }
-/* a busy table shows a gentle orange pulse, so it is clearly taken */
-.qrrs-dashboard-container .tbl-card.occupied { box-shadow: 0 0 0 0 rgba(249, 115, 22, .35); animation: dxPickIn .35s both, dxBusy 2.6s ease-in-out 1s infinite; }
-@keyframes dxBusy {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, .30); }
-    50%      { box-shadow: 0 0 0 6px rgba(249, 115, 22, 0); }
-}
-.qrrs-dashboard-container .tbl-card.occupied:hover { box-shadow: 0 10px 22px -12px rgba(249, 115, 22, .6); }
-.qrrs-dashboard-container .tbl-icon { transition: transform .25s cubic-bezier(.34, 1.56, .64, 1); }
-.qrrs-dashboard-container .tbl-card.free:hover .tbl-icon { transform: scale(1.2) rotate(-4deg); }
-.qrrs-dashboard-container .tbl-status-pill { transition: transform .2s; }
-.qrrs-dashboard-container .tbl-card:hover .tbl-status-pill { transform: scale(1.06); }
-.qrrs-dashboard-container .tbl-card .tbl-tooltip { transform: translateX(-50%) translateY(4px); transition: opacity .2s, transform .2s; }
-.qrrs-dashboard-container .tbl-card.occupied:hover .tbl-tooltip { transform: translateX(-50%) translateY(0); }
-
-/* footer count: the numbers read at a glance */
-.qrrs-dashboard-container .table-stats-text strong {
-    display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 8px; margin: 0 2px;
-    background: color-mix(in srgb, var(--dx-accent) 14%, transparent); color: var(--dx-accent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .qrrs-dashboard-container .pos-overlay .selection-card,
-    .qrrs-dashboard-container #step-type .cat-item,
-    .qrrs-dashboard-container .table-grid-container .tbl-card,
-    .qrrs-dashboard-container .tbl-card.occupied { animation: none !important; }
-    .qrrs-dashboard-container #step-type .cat-item::after { display: none; }
-    .qrrs-dashboard-container .tbl-card, .qrrs-dashboard-container .tbl-icon, .qrrs-dashboard-container #step-type .cat-item { transition: none !important; }
-}
-
-/* ==========================================================================
-   NEW ORDER: a clear, colourful choice. Each order type has its own colour,
-   the four options share one balanced grid, and phones get a comfortable
-   two-column layout. Light & dark through the dashboard tokens.
-   ========================================================================== */
-
-/* one balanced grid for the options (the inline 3-column value is overridden) */
-.qrrs-dashboard-container #step-type > div:not(.table-modal-header) {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 18px !important;
-    margin-top: 6px;
-}
-
-/* the option tile: a soft gradient, a coloured top edge, a clear label */
-.qrrs-dashboard-container #step-type .cat-item {
-    --to-c: var(--dx-accent);
-    position: relative; overflow: hidden;
-    display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-    min-height: 168px; padding: 26px 16px 22px !important; border-radius: 20px !important;
-    font-size: 19px; font-weight: 800; line-height: 1.25; letter-spacing: .2px; color: var(--dx-text);
-    background:
-        radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--to-c) 22%, transparent), transparent 60%),
-        var(--dx-surface-2) !important;
-    border: 1.5px solid color-mix(in srgb, var(--to-c) 35%, var(--dx-border)) !important;
-    box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--to-c) 60%, transparent);
-}
-.qrrs-dashboard-container #step-type .cat-item:nth-child(1) { --to-c: #f97316; }   /* Dine In: orange */
-.qrrs-dashboard-container #step-type .cat-item:nth-child(2) { --to-c: #14b8a6; }   /* Take Out: teal */
-.qrrs-dashboard-container #step-type .cat-item:nth-child(3) { --to-c: #3b82f6; }   /* Delivery: blue */
-.qrrs-dashboard-container #step-type .cat-item:nth-child(4) { --to-c: #8b5cf6; }   /* Self-service: violet */
-
-/* the coloured top edge */
-.qrrs-dashboard-container #step-type .cat-item::before {
-    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
-    background: linear-gradient(90deg, var(--to-c), color-mix(in srgb, var(--to-c) 40%, transparent));
-}
-
-/* hover: lift, the colour glows, the border takes the full colour */
-.qrrs-dashboard-container #step-type .cat-item:hover {
-    transform: translateY(-5px);
-    border-color: var(--to-c) !important;
-    box-shadow: 0 20px 36px -18px color-mix(in srgb, var(--to-c) 75%, transparent),
-                0 0 0 4px color-mix(in srgb, var(--to-c) 12%, transparent);
-}
-.qrrs-dashboard-container #step-type .cat-item:active { transform: translateY(-1px) scale(.97); }
-
-/* the small line under a label (for example "Pay at counter") */
-.qrrs-dashboard-container #step-type .cat-item small {
-    display: block; margin-top: 4px; font-size: 12px !important; font-weight: 600 !important;
-    color: var(--dx-muted) !important;
-}
-/* a Pro badge for delivery when it is not on the plan */
-.qrrs-dashboard-container #step-type .cat-item.disabled-option small { color: #ef4444 !important; }
-
-/* the title sits above the options with some air */
-.qrrs-dashboard-container #step-type h1 {
-    font-size: 28px; font-weight: 900; margin-bottom: 22px !important; text-align: center;
-}
-
-/* tablet: two per row; phone: two per row, tighter */
-@media (max-width: 760px) {
-    .qrrs-dashboard-container #step-type > div:not(.table-modal-header) {
-        grid-template-columns: minmax(0, 1fr) !important; gap: 12px !important;
+/* below 992px: the screen is the window minus the header; the item list scrolls */
+@media (max-width: 991px) {
+    .qrrs-dashboard-container .pos-wrapper {
+        height: calc(100dvh - 190px) !important;
+        max-height: calc(100dvh - 190px) !important;
+        min-height: 360px !important;
+        overflow: hidden !important;
     }
-    .qrrs-dashboard-container #step-type .cat-item { min-height: 140px; font-size: 16px; border-radius: 16px !important; }
-    .qrrs-dashboard-container #step-type h1 { font-size: 22px; }
+    .qrrs-dashboard-container .pos-wrapper .main-content {
+        overflow: hidden !important;
+        min-height: 0 !important;
+    }
 }
-@media (prefers-reduced-motion: reduce) {
-    .qrrs-dashboard-container #step-type .cat-item { transition: none !important; }
-}
-
-/* ==========================================================================
-   SELECTION CARD WIDTH: the New Order and table cards fit each screen size.
-   Desktop keeps a comfortable width, tablets get more room, phones use nearly
-   the full width.
-   ========================================================================== */
-.qrrs-dashboard-container .pos-overlay .selection-card {
-    width: min(680px, 92%);
-}
-@media (max-width: 1100px) {
-    .qrrs-dashboard-container .pos-overlay .selection-card { width: min(640px, 84%); }
-}
-@media (max-width: 768px) {
-    .qrrs-dashboard-container .pos-overlay .selection-card { width: 92%; padding: 26px 20px; }
-}
-@media (max-width: 480px) {
-    .qrrs-dashboard-container .pos-overlay .selection-card { width: 96%; padding: 20px 14px; border-radius: 20px; }
+/* 992px and up: three columns, the window minus the header */
+@media (min-width: 992px) {
+    .qrrs-dashboard-container .pos-wrapper {
+        height: calc(100dvh - 150px) !important;
+        max-height: calc(100dvh - 150px) !important;
+        min-height: 520px !important;
+        overflow: hidden !important;
+    }
+    .qrrs-dashboard-container .pos-wrapper .main-content {
+        overflow-y: auto !important;
+    }
 }
 
 /* ==========================================================================
-   🪑 SELECT TABLE: the popup fits every screen. Desktop: a wide, comfortable
-   popup with three columns of tables. Tablet: a little narrower. Phone: nearly
-   the full width, two columns, and the footer stacks so nothing is cramped.
+   ROUND TABLES: each table is a round card, like a real table.
+   Free tables have a green ring, busy ones an orange ring, inactive ones are
+   greyed and crossed. The content is sized to sit inside the circle.
    ========================================================================== */
-.qrrs-dashboard-container #step-table {
-    width: min(880px, 94vw) !important;
-    max-width: 96vw !important;
+.qrrs-dashboard-container .table-grid-container .tbl-card {
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    max-width: 200px;
+    justify-self: center;
+    border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14% 10%;
+    overflow: visible;
+    border-width: 4px;
+    text-align: center;
 }
-.qrrs-dashboard-container .table-modal-header {
-    padding: 20px 24px; gap: 12px 16px;
+/* the top bar becomes the ring: the border colour says the state */
+.qrrs-dashboard-container .table-grid-container .tbl-card::before { display: none; }
+.qrrs-dashboard-container .table-grid-container .tbl-card.free { border-color: #22c55e; }
+.qrrs-dashboard-container .table-grid-container .tbl-card.occupied { border-color: #f97316; }
+.qrrs-dashboard-container .table-grid-container .tbl-card.inactive { border-color: var(--dx-border) !important; }
+
+.qrrs-dashboard-container .table-grid-container .tbl-icon { margin: 0 0 2px; }
+.qrrs-dashboard-container .table-grid-container .tbl-icon img { height: 55px !important; }
+.qrrs-dashboard-container .table-grid-container .tbl-name { font-size: 13px; margin: 0; line-height: 1.15; }
+.qrrs-dashboard-container .table-grid-container .tbl-capacity { font-size: 10px; margin: 2px 0 4px; }
+.qrrs-dashboard-container .table-grid-container .tbl-status-pill { font-size: 8px; padding: 2px 7px; }
+.qrrs-dashboard-container .table-grid-container .tbl-waiter-info { margin-top: 4px; padding-top: 4px; border-top: 0; }
+.qrrs-dashboard-container .table-grid-container .tbl-waiter-name { max-width: 80px; font-size: 9px; }
+.qrrs-dashboard-container .table-grid-container .tbl-order-meta { font-size: 8px; margin-top: 2px; }
+
+/* a round card scales with the grid: a little smaller on phones */
+@media (max-width: 575px) {
+    .qrrs-dashboard-container .table-grid-container .tbl-card { width: 100%; }
+    .qrrs-dashboard-container .table-grid-container .tbl-icon img { height: 28px !important; }
+    .qrrs-dashboard-container .table-grid-container .tbl-capacity { display: none; }
 }
-.qrrs-dashboard-container .table-modal-header h3 { font-size: 19px; }
-.qrrs-dashboard-container .table-grid-container {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important;
-    padding: 20px 22px; gap: 14px; max-height: 58dvh;
-}
-.qrrs-dashboard-container .table-modal-footer {
-    padding: 14px 22px; gap: 12px;
+/* ==========================================================================
+   PHONE (up to 576px): the screen fits the window and only the item list
+   scrolls. Cards take the height of their content, so nothing spills out.
+   ========================================================================== */
+@media (max-width: 576px) {
+    .qrrs-dashboard-container .item-card { height: auto !important; min-height: 0; }
+    .qrrs-dashboard-container .pos-wrapper {
+        height: calc(100dvh - 170px) !important;
+        max-height: calc(100dvh - 170px) !important;
+        min-height: 360px !important;
+        overflow: hidden !important;
+    }
+    .qrrs-dashboard-container .pos-wrapper .main-content {
+        display: flex; flex-direction: column;
+        overflow: hidden !important;
+        min-height: 0 !important;
+    }
+    .qrrs-dashboard-container .item-grid {
+        flex: 1 1 auto; min-height: 0;
+        grid-auto-rows: max-content;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+        padding-bottom: 84px;
+    }
 }
 
-@media (max-width: 1100px) {
-    .qrrs-dashboard-container #step-table { width: min(760px, 92vw) !important; }
-    .qrrs-dashboard-container .table-grid-container { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important; }
+/* ==========================================================================
+   NEW ORDER ON A PHONE: the four options fit on one screen, with no scroll
+   inside the card. Each tile is compact; the picture stays clear.
+   ========================================================================== */
+@media (max-width: 576px) {
+    .qrrs-dashboard-container .selection-card {
+        max-height: calc(100dvh - 40px);
+        padding: 16px 12px;
+    }
+    .qrrs-dashboard-container #step-type h1 { font-size: 20px; margin-bottom: 14px; }
+    .qrrs-dashboard-container #step-type > div:not(.table-modal-header) { gap: 10px !important; }
+    .qrrs-dashboard-container #step-type .cat-item {
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 12px 10px 10px !important;
+        font-size: 15px;
+        gap: 4px;
+    }
+    .qrrs-dashboard-container #step-type .cat-item img {
+        height: 50px !important;
+        width: auto !important;
+        object-fit: contain;
+    }
+    .qrrs-dashboard-container #step-type .cat-item small { margin-top: 0; font-size: 11px !important; }
 }
 
-@media (max-width: 640px) {
-    .qrrs-dashboard-container #step-table { width: 96vw !important; border-radius: 20px !important; }
-    .qrrs-dashboard-container .table-modal-header { padding: 16px 16px; }
-    .qrrs-dashboard-container .table-modal-header h3 { font-size: 16px; }
-    .qrrs-dashboard-container .table-legend { gap: 10px; }
-    .qrrs-dashboard-container .legend-dot { font-size: 11px; padding: 3px 8px; }
+/* ==========================================================================
+   FLOATING ORDER BAR (phone and tablet portrait): the order details float
+   above the bottom edge, with a gap on each side, rounded corners and a soft
+   shadow. Tap it to open; when open it still floats.
+   ========================================================================== */
+@media (max-width: 991px) {
+    .qrrs-dashboard-container .pos-wrapper .sidebar-right {
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+        border: 1px solid var(--dx-border) !important;
+        border-radius: 22px !important;
+        box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .5) !important;
+        padding-bottom: 0 !important;
+        /* collapsed: only the header bar shows, floating just above the edge */
+        transform: translateY(calc(100% - 64px - 12px)) !important;
+    }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-right.sheet-open {
+        transform: translateY(0) !important;
+    }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-right > div:first-child {
+        border-radius: 22px 22px 0 0;
+    }
+}
+
+/* ==========================================================================
+   TABLE PICKER ON A PHONE: two round tables per row, so more tables are in
+   view at once. Each circle is sized by its column.
+   ========================================================================== */
+@media (max-width: 576px) {
     .qrrs-dashboard-container .table-grid-container {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        padding: 14px; gap: 10px; max-height: 62dvh;
+        gap: 12px;
+        padding: 12px;
     }
-    .qrrs-dashboard-container .tbl-card { padding: 12px 8px; }
-    .qrrs-dashboard-container .tbl-name { font-size: 13px; }
-    .qrrs-dashboard-container .table-modal-footer {
-        flex-direction: column; align-items: stretch; padding: 12px 14px;
+    .qrrs-dashboard-container .table-grid-container .tbl-card {
+        max-width: none;
+        width: 100%;
+        padding: 10% 8%;
     }
-    .qrrs-dashboard-container .table-modal-footer .table-stats-text { text-align: center; }
-    .qrrs-dashboard-container .table-modal-footer button { width: 100%; }
-}
-@media (max-width: 380px) {
-    .qrrs-dashboard-container .table-grid-container { grid-template-columns: minmax(0, 1fr) !important; }
+    .qrrs-dashboard-container .table-grid-container .tbl-name { font-size: 12px; }
+    .qrrs-dashboard-container .table-grid-container .tbl-icon img { height: 26px !important; }
 }
 
 /* ==========================================================================
-   INACTIVE TABLES: shown so the staff can see them, but crossed out and
-   greyed. They cannot be selected, and they do not react to the pointer.
+   NO PAGE SCROLLER ON THE ORDER SCREEN (all sizes): while Take an Order is
+   open, the page, the body and the theme wrappers around it do not scroll.
+   The screen is exactly the window; only the item list scrolls.
    ========================================================================== */
-.qrrs-dashboard-container .tbl-card.inactive {
-    cursor: not-allowed;
-    opacity: .55;
-    background: repeating-linear-gradient(45deg, transparent 0 9px, color-mix(in srgb, var(--dx-muted) 9%, transparent) 9px 18px), var(--dx-surface-2);
-    border-color: var(--dx-border) !important;
-    box-shadow: none !important;
-    transform: none !important;
-    animation: none !important;
-    pointer-events: none;
+html:has(.qrrs-dashboard-container .pos-wrapper),
+html body:has(.qrrs-dashboard-container .pos-wrapper) {
+    overflow: hidden !important;
+    height: 100% !important;
+    max-height: 100dvh !important;
 }
-.qrrs-dashboard-container .tbl-card.inactive::before { background: var(--dx-muted) !important; }
-.qrrs-dashboard-container .tbl-card.inactive .tbl-icon img { filter: grayscale(1); }
-.qrrs-dashboard-container .tbl-card.inactive .tbl-name,
-.qrrs-dashboard-container .tbl-card.inactive .tbl-capacity { color: var(--dx-muted); text-decoration: line-through; }
-/* the cross */
-.qrrs-dashboard-container .tbl-card.inactive::after {
-    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background:
-        linear-gradient(to top right, transparent calc(50% - 1.5px), color-mix(in srgb, #ef4444 75%, transparent) 50%, transparent calc(50% + 1.5px)),
-        linear-gradient(to bottom right, transparent calc(50% - 1.5px), color-mix(in srgb, #ef4444 75%, transparent) 50%, transparent calc(50% + 1.5px));
-}
-.qrrs-dashboard-container .tbl-card.inactive .tbl-status-pill {
-    background: rgba(239, 68, 68, .14) !important; color: #dc2626 !important;
+html body:has(.qrrs-dashboard-container .pos-wrapper) #page,
+html body:has(.qrrs-dashboard-container .pos-wrapper) .site,
+html body:has(.qrrs-dashboard-container .pos-wrapper) .site-main,
+html body:has(.qrrs-dashboard-container .pos-wrapper) #primary,
+html body:has(.qrrs-dashboard-container .pos-wrapper) .site-content,
+html body:has(.qrrs-dashboard-container .pos-wrapper) .entry-content,
+html body:has(.qrrs-dashboard-container .pos-wrapper) .page-content {
+    height: auto !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
 }
 
 /* ==========================================================================
-   SPEED: the order screen reacts at once when an item is picked. Animations
-   only touch the properties that change, the grid skips drawing items that are
-   off screen, and hover effects are used only where a mouse is available.
+   ROUND TABLES ON A PHONE (two per row): every table stays a true circle.
+   The size is fixed by the grid, not by the text inside, so a busy table with
+   more information does not stretch into an oval.
    ========================================================================== */
-.qrrs-dashboard-container .item-grid { contain: layout paint; }
-.qrrs-dashboard-container .item-card {
-    transition: border-color .15s ease, background-color .15s ease;
-    content-visibility: auto;
-    contain-intrinsic-size: 180px 210px;
-    contain: layout paint style;
-}
-.qrrs-dashboard-container .item-card.selected {
-    box-shadow: none;
-    outline: 2px solid var(--dx-accent);
-    outline-offset: -2px;
-}
-.qrrs-dashboard-container .item-img { transition: none; }
-.qrrs-dashboard-container .cart-item-row { transition: background-color .15s ease; }
-.qrrs-dashboard-container .cat-item { transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
-.qrrs-dashboard-container .qty-btn,
-.qrrs-dashboard-container .qty-btn-w { transition: background-color .12s ease; }
-.qrrs-dashboard-container .pos-overlay,
-.qrrs-dashboard-container .v-modal { backdrop-filter: none; -webkit-backdrop-filter: none; }
-
-/* the hover lift only with a mouse; touch screens skip it (no extra painting) */
-@media (hover: none), (pointer: coarse) {
-    .qrrs-dashboard-container .item-card:hover,
-    .qrrs-dashboard-container .tbl-card:hover,
-    .qrrs-dashboard-container #step-type .cat-item:hover,
-    .qrrs-dashboard-container .cat-item:hover { transform: none; box-shadow: none; }
+@media (max-width: 576px) {
+    .qrrs-dashboard-container .table-grid-container .tbl-card {
+        aspect-ratio: 1 / 1;
+        height: auto;
+        min-height: 0;
+        contain: size;
+        overflow: hidden;
+        justify-content: center;
+    }
+    .qrrs-dashboard-container .table-grid-container .tbl-waiter-info { margin-top: 2px; padding-top: 2px; }
+    .qrrs-dashboard-container .table-grid-container .tbl-waiter-name { max-width: 60px; font-size: 8px; }
+    .qrrs-dashboard-container .table-grid-container .tbl-order-meta { font-size: 7px; margin-top: 1px; }
+    .qrrs-dashboard-container .table-grid-container .tbl-status-pill { font-size: 7px; padding: 2px 5px; }
 }
