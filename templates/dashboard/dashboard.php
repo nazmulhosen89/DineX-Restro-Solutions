@@ -137,7 +137,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
         <div class="site-branding"></div>
     
         <div class="user-actions" style="display:flex; align-items:center; gap:15px;">
-            <a href="<?php echo home_url(); ?>" class="home-btn" style="text-decoration:none; color:#333;"><span class="material-icons-outlined">home</span></a>
+            <!-- <a href="<?php echo home_url(); ?>" class="home-btn" style="text-decoration:none; color:#333;"><span class="material-icons-outlined">home</span></a> -->
             
             <?php if ( qrrs_is_full_admin() ) : ?>
                 <select onchange="location.href='?<?php echo $nav_qs; ?>&set_res=' + this.value" style="padding: 8px; border-radius: 6px; border: 1px solid #ddd; font-size: 13px; background: #fff; cursor: pointer;">
