@@ -107,14 +107,15 @@
     flex: 1 1 auto; min-height: 0;
     overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
     padding-bottom: 84px;                       /* the last row stays clear of the order bar */
+    contain: layout paint;
 }
 .qrrs-dashboard-container .menu-wrapper .item-grid { gap: 20px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-/* .qrrs-dashboard-container .item-card {
+.qrrs-dashboard-container .item-card {
     position: relative; overflow: hidden; cursor: pointer;
-    background: var(--dx-surface); border: 1px solid var(--dx-border); border-radius: 14px; min-height: 44px;
+    background: var(--dx-surface); border: 1px solid var(--dx-border); border-radius: 14px; min-height: unset;
     transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s ease, border-color .2s ease, background-color .2s ease;
-    flex: none;
-} */
+    content-visibility: auto; contain-intrinsic-size: 180px 210px; contain: layout paint style;
+}
 .qrrs-dashboard-container .item-card:active { transform: scale(.97); }
 .qrrs-dashboard-container .item-card.out-of-stock { cursor: not-allowed; opacity: .7; }
 .qrrs-dashboard-container .item-card.out-of-stock .item-img { filter: grayscale(1); }
@@ -230,6 +231,10 @@
 .qrrs-dashboard-container #step-type .cat-item.disabled-option small { color: #ef4444 !important; }
 .qrrs-dashboard-container #step-type .cat-item.disabled-option { opacity: 1; }
 
+
+.qrrs-dashboard-container #step-type .cat-item .emoji{
+    font-size: 60px;
+}
 /* the table picker */
 .qrrs-dashboard-container #step-table {
     width: 96vw !important; max-width: 96vw !important; max-height: 92dvh; padding: 0 !important;
@@ -396,10 +401,20 @@
 #pos-print-area, #pos-print-area * { visibility: visible !important; }
 #pos-print-area { display: block !important; width: 72mm; position: absolute; left: 0; top: 0; }
 
-/* ---------- @media (min-width: 576px): large phone and small tablet: two columns ---------- */
-@media (min-width: 576px) {
+/* ---------- @media (max-width: 576px): small phone: single-column item list ---------- */
+@media (max-width: 576px) {
+    .qrrs-dashboard-container .item-card { height: 260px; }
+    .qrrs-dashboard-container .table-grid-container { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .qrrs-dashboard-container .item-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 12px; }
+    .qrrs-dashboard-container .item-img { height: 190px; }
+}
+
+/* ---------- @media (min-width: 577px): large phone and small tablet: two columns ---------- */
+@media (min-width: 577px) {
+    .qrrs-dashboard-container .item-card { height: 240px; }
     .qrrs-dashboard-container .item-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .qrrs-dashboard-container .item-img { height: 170px; min-height: 170px; }
+}
     .qrrs-dashboard-container .pos-wrapper .main-content { padding: 12px; }
     .qrrs-dashboard-container .pos-wrapper .sidebar-left .cat-item { min-width: 104px; min-height: 52px; font-size: 13px; }
     .qrrs-dashboard-container .selection-card { width: 92%; padding: 26px 20px; border-radius: 22px; }
@@ -476,7 +491,6 @@
     .qrrs-dashboard-container .table-sticky-header { display: none; }
     .qrrs-dashboard-container .pos-overlay { padding: 16px; }
 }
-
 /* ---------- STATIC CLASSES (replace the page's old inline styles) ---------- */
 .qrrs-dashboard-container .to-x1 { padding:50px; text-align:center; }
 .qrrs-dashboard-container .to-x2 { margin-bottom:20px; }
@@ -547,9 +561,221 @@
 .qrrs-dashboard-container .to-x67 { background:var(--dx-surface-2); border-radius:12px; padding:16px; text-align:left; border:1px solid var(--dx-border); }
 .qrrs-dashboard-container .to-x68 { display:flex; justify-content:space-between; }
 .qrrs-dashboard-container .to-x69 { margin-top:20px; background:#1e293b; }
+/* ========================================================================== 
+   NO SIDE SCROLL ON THE ORDER SCREEN
+   The order screen fits the window: the header and padding above it are
+   subtracted from the height, and the whole page does not scroll while the
+   order screen is open. Only the item list scrolls.
+   ========================================================================== */
+html body:has(.qrrs-dashboard-container .pos-wrapper) {
+    overflow: hidden !important;
+}
+.qrrs-dashboard-container:has(.pos-wrapper) {
+    min-height: 0 !important;
+    height: auto !important;
+    padding-bottom: 0 !important;
+    overflow: visible !important;
+}
+/* below 992px: the screen is the window minus the header; the item list scrolls */
+@media (max-width: 991px) {
+    .qrrs-dashboard-container .pos-wrapper {
+        height: calc(100dvh - 190px) !important;
+        max-height: calc(100dvh - 190px) !important;
+        min-height: 360px !important;
+        overflow: hidden !important;
+    }
+    .qrrs-dashboard-container .pos-wrapper .main-content {
+        overflow: hidden !important;
+        min-height: 0 !important;
+    }
+}
+/* 992px and up: three columns, the window minus the header */
+@media (min-width: 992px) {
+    .qrrs-dashboard-container .pos-wrapper {
+        height: calc(100dvh - 150px) !important;
+        max-height: calc(100dvh - 150px) !important;
+        min-height: 520px !important;
+        overflow: hidden !important;
+    }
+    .qrrs-dashboard-container .pos-wrapper .main-content {
+        overflow-y: auto !important;
+    }
+}
 
+/* ========================================================================== 
+   ROUND TABLES: each table is a round card, like a real table.
+   Free tables have a green ring, busy ones an orange ring, inactive ones are
+   greyed and crossed. The content is sized to sit inside the circle.
+   ========================================================================== */
+.qrrs-dashboard-container .table-grid-container .tbl-card {
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    max-width: 200px;
+    justify-self: center;
+    border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14% 10%;
+    overflow: visible;
+    border-width: 4px;
+    text-align: center;
+}
+/* the top bar becomes the ring: the border colour says the state */
+.qrrs-dashboard-container .table-grid-container .tbl-card::before { display: none; }
+.qrrs-dashboard-container .table-grid-container .tbl-card.free { border-color: #22c55e; }
+.qrrs-dashboard-container .table-grid-container .tbl-card.occupied { border-color: #f97316; }
+.qrrs-dashboard-container .table-grid-container .tbl-card.inactive { border-color: var(--dx-border) !important; }
 
+.qrrs-dashboard-container .table-grid-container .tbl-icon { margin: 0 0 2px; }
+.qrrs-dashboard-container .table-grid-container .tbl-icon img { height: 55px !important; }
+.qrrs-dashboard-container .table-grid-container .tbl-name { font-size: 13px; margin: 0; line-height: 1.15; }
+.qrrs-dashboard-container .table-grid-container .tbl-capacity { font-size: 10px; margin: 2px 0 4px; }
+.qrrs-dashboard-container .table-grid-container .tbl-status-pill { font-size: 8px; padding: 2px 7px; }
+.qrrs-dashboard-container .table-grid-container .tbl-waiter-info { margin-top: 4px; padding-top: 4px; border-top: 0; }
+.qrrs-dashboard-container .table-grid-container .tbl-waiter-name { max-width: 80px; font-size: 9px; }
+.qrrs-dashboard-container .table-grid-container .tbl-order-meta { font-size: 8px; margin-top: 2px; }
 
+/* a round card scales with the grid: a little smaller on phones */
+@media (max-width: 575px) {
+    .qrrs-dashboard-container .table-grid-container .tbl-card { width: 100%; }
+    .qrrs-dashboard-container .table-grid-container .tbl-icon img { height: 28px !important; }
+    .qrrs-dashboard-container .table-grid-container .tbl-capacity { display: none; }
+}
+/* ========================================================================== 
+   PHONE (up to 576px): the screen fits the window and only the item list
+   scrolls. Cards take the height of their content, so nothing spills out.
+   ========================================================================== */
+@media (max-width: 576px) {
+    .qrrs-dashboard-container .item-card { height: auto !important; min-height: 0; }
+    .qrrs-dashboard-container .pos-wrapper {
+        height: calc(100dvh - 170px) !important;
+        max-height: calc(100dvh - 170px) !important;
+        min-height: 360px !important;
+        overflow: hidden !important;
+    }
+    .qrrs-dashboard-container .pos-wrapper .main-content {
+        display: flex; flex-direction: column;
+        overflow: hidden !important;
+        min-height: 0 !important;
+    }
+    .qrrs-dashboard-container .item-grid {
+        flex: 1 1 auto; min-height: 0;
+        grid-auto-rows: max-content;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+        padding-bottom: 84px;
+    }
+}
 
+/* ========================================================================== 
+   NEW ORDER ON A PHONE: the four options fit on one screen, with no scroll
+   inside the card. Each tile is compact; the picture stays clear.
+   ========================================================================== */
+@media (max-width: 576px) {
+    .qrrs-dashboard-container .selection-card {
+        max-height: calc(100dvh - 40px);
+        padding: 16px 12px;
+    }
+    .qrrs-dashboard-container #step-type h1 { font-size: 20px; margin-bottom: 14px; }
+    .qrrs-dashboard-container #step-type > div:not(.table-modal-header) { gap: 10px !important; }
+    .qrrs-dashboard-container #step-type .cat-item {
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 12px 10px 10px !important;
+        font-size: 15px;
+        gap: 4px;
+    }
+    .qrrs-dashboard-container #step-type .cat-item img {
+        height: 50px !important;
+        width: auto !important;
+        object-fit: contain;
+    }
+    .qrrs-dashboard-container #step-type .cat-item small { margin-top: 0; font-size: 11px !important; }
+}
 
+/* ========================================================================== 
+   FLOATING ORDER BAR (phone and tablet portrait): the order details float
+   above the bottom edge, with a gap on each side, rounded corners and a soft
+   shadow. Tap it to open; when open it still floats.
+   ========================================================================== */
+@media (max-width: 991px) {
+    .qrrs-dashboard-container .pos-wrapper .sidebar-right {
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+        border: 1px solid var(--dx-border) !important;
+        border-radius: 22px !important;
+        box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .5) !important;
+        padding-bottom: 0 !important;
+        /* collapsed: only the header bar shows, floating just above the edge */
+        transform: translateY(calc(100% - 64px - 12px)) !important;
+    }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-right.sheet-open {
+        transform: translateY(0) !important;
+    }
+    .qrrs-dashboard-container .pos-wrapper .sidebar-right > div:first-child {
+        border-radius: 22px 22px 0 0;
+    }
+}
 
+/* ========================================================================== 
+   TABLE PICKER ON A PHONE: two round tables per row, so more tables are in
+   view at once. Each circle is sized by its column.
+   ========================================================================== */
+@media (max-width: 576px) {
+    .qrrs-dashboard-container .table-grid-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px;
+        padding: 12px;
+    }
+    .qrrs-dashboard-container .table-grid-container .tbl-card {
+        max-width: none;
+        width: 100%;
+        padding: 10% 8%;
+    }
+    .qrrs-dashboard-container .table-grid-container .tbl-name { font-size: 12px; }
+    .qrrs-dashboard-container .table-grid-container .tbl-icon img { height: 26px !important; }
+}
+
+/* ========================================================================== 
+   NO PAGE SCROLLER ON THE ORDER SCREEN (all sizes): while Take an Order is
+   open, the page, the body and the theme wrappers around it do not scroll.
+   The screen is exactly the window; only the item list scrolls.
+   ========================================================================== */
+html:has(.qrrs-dashboard-container .pos-wrapper),
+html body:has(.qrrs-dashboard-container .pos-wrapper) {
+    overflow: hidden !important;
+    height: 100% !important;
+    max-height: 100dvh !important;
+}
+html body:has(.qrrs-dashboard-container .pos-wrapper) #page,
+html body:has(.qrrs-dashboard-container .pos-wrapper) .site,
+html body:has(.qrrs-dashboard-container .pos-wrapper) .site-main,
+html body:has(.qrrs-dashboard-container .pos-wrapper) #primary,
+html body:has(.qrrs-dashboard-container .pos-wrapper) .site-content,
+html body:has(.qrrs-dashboard-container .pos-wrapper) .entry-content,
+html body:has(.qrrs-dashboard-container .pos-wrapper) .page-content {
+    height: auto !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+}
+
+/* ========================================================================== 
+   ROUND TABLES ON A PHONE (two per row): every table stays a true circle.
+   The size is fixed by the grid, not by the text inside, so a busy table with
+   more information does not stretch into an oval.
+   ========================================================================== */
+@media (max-width: 576px) {
+    .qrrs-dashboard-container .table-grid-container .tbl-card {
+        aspect-ratio: 1 / 1;
+        height: auto;
+        min-height: 0;
+        contain: size;
+        overflow: hidden;
+        justify-content: center;
+    }
+    .qrrs-dashboard-container .table-grid-container .tbl-waiter-info { margin-top: 2px; padding-top: 2px; }
+    .qrrs-dashboard-container .table-grid-container .tbl-waiter-name { max-width: 60px; font-size: 8px; }
+    .qrrs-dashboard-container .table-grid-container .tbl-order-meta { font-size: 7px; margin-top: 1px; }
+    .qrrs-dashboard-container .table-grid-container .tbl-status-pill { font-size: 7px; padding: 2px 5px; }
+}
