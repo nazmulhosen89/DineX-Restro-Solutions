@@ -84,22 +84,22 @@ $svc_on = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_f
         <div id="step-type" class="selection-card">
             <h1 style="margin-bottom:20px;">New Order</h1>
             <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:20px;">
-                <div class="cat-item" style="border:1px solid #eee; border-radius:15px; padding:25px; <?php echo empty( $svc_on['dine_in'] ) ? 'display:none;' : ''; ?>" onclick="selectType('dine_in')">🍽️<br>Dine In</div>
-                <div class="cat-item" style="border:1px solid #eee; border-radius:15px; padding:25px; <?php echo empty( $svc_on['take_out'] ) ? 'display:none;' : ''; ?>" onclick="selectType('take_out')">🛍️<br>Take Out</div>
-                <div class="cat-item <?php echo $can_use_delivery ? '' : 'disabled-option'; ?>" style="<?php echo empty( $svc_on['delivery'] ) ? 'display:none;' : ''; ?>border:1px solid #eee; border-radius:15px; padding:25px; <?php echo $can_use_delivery ? 'cursor:pointer;' : 'opacity:0.6; cursor:not-allowed;'; ?> position: relative;" onclick="selectType('delivery')" title="<?php echo $can_use_delivery ? 'Delivery' : 'Available in Pro'; ?>">
-                    🚚<br>Delivery
+                <div class="cat-item" <?php echo empty( $svc_on['dine_in'] ) ? 'display:none;' : ''; ?>" onclick="selectType('dine_in')"><span class="ord-icon">🍽️</span><br>Dine In</div>
+                <div class="cat-item" <?php echo empty( $svc_on['take_out'] ) ? 'display:none;' : ''; ?>" onclick="selectType('take_out')"><span class="ord-icon">🛍️</span><br>Take Out</div>
+                <div class="cat-item <?php echo $can_use_delivery ? '' : 'disabled-option'; ?>"  <?php echo $can_use_delivery ? 'cursor:pointer;' : 'opacity:0.6; cursor:not-allowed;'; ?> position: relative;" onclick="selectType('delivery')" title="<?php echo $can_use_delivery ? 'Delivery' : 'Available in Pro'; ?>">
+                    <span class="ord-icon">🚚</span><br>Delivery
                     <?php if ( ! $can_use_delivery ) : ?>
                         <small style="display:block; font-size:10px; color:#ef4444; margin-top:5px; font-weight:bold;">Pro</small>
                     <?php endif; ?>
                 </div>
-                <div class="cat-item" style="border:1px solid #eee; border-radius:15px; padding:25px; <?php echo empty( $svc_on['self_service'] ) ? 'display:none;' : ''; ?>" onclick="selectSelfService()">🧾<br>Self-service<small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">Pay at counter</small></div>
+                <div class="cat-item" <?php echo empty( $svc_on['self_service'] ) ? 'display:none;' : ''; ?>" onclick="selectSelfService()"><span class="ord-icon">🧾</span><br>Self-service<small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">Pay at counter</small></div>
             </div>
         </div>
         <div id="step-table" class="selection-card" style="display:none;">
             <div class="table-modal-header">
                 <h3>🪑 Select Table</h3>
                 <div class="table-legend">
-                    <div class="legend-dot"><span style="background:#22c55e;"></span> Free</div>
+                    <div class="legend-dot"><span style="background:#22c55e;"></span> Available</div>
                     <div class="legend-dot"><span style="background:#f97316;"></span> Occupied</div>
                 </div>
             </div>
@@ -161,7 +161,7 @@ $svc_on = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_f
                     <div class="tbl-name"><?php echo esc_html($t->table_name); ?></div>
                     <div class="tbl-capacity">👥 <?php echo $capacity; ?> seats</div>
                     <div class="tbl-status-pill">
-                        <?php echo $is_inactive ? '✕ Inactive' : ( $is_occupied ? '● Occupied' : '● Free' ); ?>
+                        <?php echo $is_inactive ? '✕ Inactive' : ( $is_occupied ? '● Occupied' : '● Available' ); ?>
                     </div>
                     <?php if($is_occupied): ?>
                     <div class="tbl-waiter-info">
@@ -176,7 +176,7 @@ $svc_on = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_f
 
             <div class="table-modal-footer">
                 <div class="table-stats-text">
-                    <strong><?php echo $free_count; ?></strong> free · 
+                    <strong><?php echo $free_count; ?></strong> Available · 
                     <strong><?php echo $occupied_count; ?></strong> occupied
                 </div>
                 <button onclick="jQuery('#step-table').hide(); jQuery('#step-type').show();" 
