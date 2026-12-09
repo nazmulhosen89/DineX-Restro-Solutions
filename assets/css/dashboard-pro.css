@@ -64,7 +64,7 @@
 }
 
 .qrrs-dashboard-container .qrrs-header h1 {
-    margin: 0 !important; font-size: clamp(14px, 2vw, 18px) !important; font-weight: 800 !important;
+    margin: 0 0 0 8px !important; font-size: clamp(14px, 2vw, 18px) !important; font-weight: 800 !important;
     color: var(--dx-text) !important; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .qrrs-dashboard-container .qrrs-header h1 span { color: #22c55e !important; font-weight: 900 !important; }
@@ -294,5 +294,96 @@
     .qrrs-dashboard-container .qrrs-main-content > div[style*="display:flex"] > a {
         flex: 0 0 auto !important;
         white-space: nowrap !important;
+    }
+}
+
+
+
+
+@media (width <= 576px) {
+    .qrrs-dashboard-container .qrrs-header {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px 10px !important;
+        padding: 10px 12px !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header > div:first-child {
+        flex: 0 0 auto !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header .header-left {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header h1 {
+        font-size: 13px !important;
+        line-height: 1.25 !important;
+        max-width: 100% !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header .site-branding {
+        display: none !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header .user-actions {
+        flex: 0 0 auto !important;
+        gap: 6px !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header .home-btn {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 34px !important;
+        height: 34px !important;
+        border-radius: 9px !important;
+        background: var(--dx-surface-2) !important;
+        border: 1px solid var(--dx-border) !important;
+        color: var(--dx-text) !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header .home-btn .material-icons-outlined {
+        font-size: 18px !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header .user-info {
+        display: none !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header .user-profile-trigger {
+        height: 34px !important;
+        padding: 2px !important;
+        border-radius: 9px !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header .user-avatar {
+        width: 28px !important;
+        height: 28px !important;
+        font-size: 12px !important;
+        border-radius: 7px !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header .dx-menu-btn,
+    .qrrs-dashboard-container .qrrs-header .dx-theme-btn {
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        border-radius: 9px !important;
+    }
+
+    .qrrs-dashboard-container .qrrs-header .user-actions select {
+        order: 10;
+        flex: 1 0 100% !important;
+        width: 100% !important;
+        height: 36px !important;
+        font-size: 12px !important;
+        margin-top: 2px;
     }
 }
