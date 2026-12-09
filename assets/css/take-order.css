@@ -718,7 +718,13 @@ html body:has(.qrrs-dashboard-container .pos-wrapper) {
     }
 }
 
+<<<<<<< Updated upstream
 /* ========================================================================== 
+=======
+<<<<<<< Updated upstream
+=======
+/* ==========================================================================
+>>>>>>> Stashed changes
    TABLE PICKER ON A PHONE: two round tables per row, so more tables are in
    view at once. Each circle is sized by its column.
    ========================================================================== */
@@ -737,7 +743,11 @@ html body:has(.qrrs-dashboard-container .pos-wrapper) {
     .qrrs-dashboard-container .table-grid-container .tbl-icon img { height: 26px !important; }
 }
 
+<<<<<<< Updated upstream
 /* ========================================================================== 
+=======
+/* ==========================================================================
+>>>>>>> Stashed changes
    NO PAGE SCROLLER ON THE ORDER SCREEN (all sizes): while Take an Order is
    open, the page, the body and the theme wrappers around it do not scroll.
    The screen is exactly the window; only the item list scrolls.
@@ -760,7 +770,11 @@ html body:has(.qrrs-dashboard-container .pos-wrapper) .page-content {
     overflow: hidden !important;
 }
 
+<<<<<<< Updated upstream
 /* ========================================================================== 
+=======
+/* ==========================================================================
+>>>>>>> Stashed changes
    ROUND TABLES ON A PHONE (two per row): every table stays a true circle.
    The size is fixed by the grid, not by the text inside, so a busy table with
    more information does not stretch into an oval.
@@ -778,4 +792,47 @@ html body:has(.qrrs-dashboard-container .pos-wrapper) .page-content {
     .qrrs-dashboard-container .table-grid-container .tbl-waiter-name { max-width: 60px; font-size: 8px; }
     .qrrs-dashboard-container .table-grid-container .tbl-order-meta { font-size: 7px; margin-top: 1px; }
     .qrrs-dashboard-container .table-grid-container .tbl-status-pill { font-size: 7px; padding: 2px 5px; }
+}
+<<<<<<< Updated upstream
+=======
+
+
+/* ==========================================================================
+   PATCH for the Take an Order stylesheet. Paste this at the very END of your
+   take-order.css (after the last rule). It only corrects the items listed here.
+   ========================================================================== */
+
+/* 1. the item cards take the height of their content (no fixed height that cuts the name or price) */
+.qrrs-dashboard-container .item-card,
+.qrrs-dashboard-container .pos-wrapper .item-card {
+    height: auto !important;
+    min-height: 0;
+}
+
+/* 2. the order details (cart) show only while the menu items are being picked;
+      during New Order and the table picker they are hidden, and on desktop the
+      menu fills the freed space */
+.qrrs-dashboard-container .pos-wrapper:not(:has(#pos-overlay[style*="none"]):has(#step-table[style*="none"])) .sidebar-right {
+    display: none !important;
+}
+@media (min-width: 992px) {
+    .qrrs-dashboard-container .pos-wrapper:not(:has(#pos-overlay[style*="none"]):has(#step-table[style*="none"])) {
+        grid-template-columns: 120px minmax(0, 1fr) !important;
+    }
+}
+
+/* 3. while the order screen is open the dashboard side menu keeps the full
+      window height and scrolls by itself, so every item (down to Settings) is reachable */
+/* html body:has(.qrrs-dashboard-container .pos-wrapper) .qrrs-sidebar {
+    position: sticky !important;
+    top: 0 !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+} */
+
+
+.qrrs-dashboard-container #step-type .cat-item .ord-icon{
+    font-size: 45px;
 }
