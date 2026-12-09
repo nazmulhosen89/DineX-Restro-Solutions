@@ -1,0 +1,352 @@
+/* ==========================================================================
+   ORDER MANAGEMENT (dashboard): the same design, made responsive and
+   readable in light and dark. Uses the dashboard's colour tokens (--dx-*),
+   so the page follows the theme button. Four screen sizes only:
+     general        below 576px  phone
+     min-width 576  large phone
+     min-width 768  tablet
+     min-width 992  desktop
+   ========================================================================== */
+
+/* ---------- the page ---------- */
+.qrrs-dashboard-container .order-dash-wrapper {
+    color: var(--dx-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.qrrs-dashboard-container .dash-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 14px;
+}
+.qrrs-dashboard-container .dash-header h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--dx-text); }
+.qrrs-dashboard-container .sound-control { display: flex; align-items: center; gap: 8px; }
+
+/* ---------- the status cards ---------- */
+.qrrs-dashboard-container .orders-stats-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px;
+}
+.qrrs-dashboard-container .stat-card {
+    background: var(--dx-surface); color: var(--dx-text);
+    border: 1px solid var(--dx-border); border-top-width: 3px; border-radius: 14px;
+    padding: 12px 14px; box-shadow: var(--dx-shadow);
+    display: flex; flex-direction: column; gap: 4px; min-width: 0;
+}
+.qrrs-dashboard-container .stat-card small {
+    font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--dx-muted);
+}
+.qrrs-dashboard-container .stat-card strong { font-size: 22px; font-weight: 900; color: var(--dx-text); }
+
+/* the coloured top edge of each status card keeps its own colour in both themes */
+.qrrs-dashboard-container .stat-card[style*="#34495e"] { border-top-color: #34495e; }
+.qrrs-dashboard-container .stat-card[style*="#3498db"] { border-top-color: #3498db; }
+.qrrs-dashboard-container .stat-card[style*="#7c3aed"] { border-top-color: #7c3aed; }
+.qrrs-dashboard-container .stat-card[style*="#f39c12"] { border-top-color: #f39c12; }
+.qrrs-dashboard-container .stat-card[style*="#9b59b6"] { border-top-color: #9b59b6; }
+.qrrs-dashboard-container .stat-card[style*="#d35400"] { border-top-color: #d35400; }
+.qrrs-dashboard-container .stat-card[style*="#2ecc71"] { border-top-color: #2ecc71; }
+.qrrs-dashboard-container .stat-card[style*="#ff7675"] { border-top-color: #ff7675; }
+
+/* ---------- the order cards ---------- */
+.qrrs-dashboard-container .order-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start;
+}
+.qrrs-dashboard-container .order-card {
+    background: var(--dx-surface); color: var(--dx-text);
+    border: 1px solid var(--dx-border); border-left-width: 4px; border-radius: 14px;
+    box-shadow: var(--dx-shadow); overflow: hidden; min-width: 0;
+    display: flex; flex-direction: column;
+}
+.qrrs-dashboard-container .order-card[style*="#34495e"] { border-left-color: #34495e; }
+.qrrs-dashboard-container .order-card[style*="#3498db"] { border-left-color: #3498db; }
+.qrrs-dashboard-container .order-card[style*="#7c3aed"] { border-left-color: #7c3aed; }
+.qrrs-dashboard-container .order-card[style*="#f39c12"] { border-left-color: #f39c12; }
+.qrrs-dashboard-container .order-card[style*="#9b59b6"] { border-left-color: #9b59b6; }
+.qrrs-dashboard-container .order-card[style*="#d35400"] { border-left-color: #d35400; }
+.qrrs-dashboard-container .order-card[style*="#2ecc71"] { border-left-color: #2ecc71; }
+.qrrs-dashboard-container .order-card[style*="#ff7675"] { border-left-color: #ff7675; }
+
+.qrrs-dashboard-container .card-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    padding: 12px 14px; border-bottom: 1px solid var(--dx-border); background: var(--dx-surface-2);
+}
+.qrrs-dashboard-container .card-head strong { color: var(--dx-text) !important; }
+.qrrs-dashboard-container .card-head small { color: var(--dx-muted) !important; }
+.qrrs-dashboard-container .card-body { padding: 12px 14px; flex: 1; color: var(--dx-text); }
+.qrrs-dashboard-container .card-footer {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid var(--dx-border);
+}
+.qrrs-dashboard-container .card-body *,
+.qrrs-dashboard-container .card-footer small { color: inherit; }
+
+.qrrs-dashboard-container .status-badge {
+    display: inline-block; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+}
+.qrrs-dashboard-container .bill-row {
+    display: flex; justify-content: space-between; gap: 10px; padding: 6px 0;
+    border-bottom: 1px dashed var(--dx-border); font-size: 13px; color: var(--dx-text);
+}
+.qrrs-dashboard-container .bill-summary { margin-top: 8px; font-size: 13px; color: var(--dx-muted); }
+.qrrs-dashboard-container .bill-total { font-size: 16px; font-weight: 900; color: var(--dx-text); }
+
+/* ---------- buttons on the cards ---------- */
+.qrrs-dashboard-container .dash-btn,
+.qrrs-dashboard-container .btn-ready,
+.qrrs-dashboard-container .btn-cancel,
+.qrrs-dashboard-container .btn-process,
+.qrrs-dashboard-container .btn-serve,
+.qrrs-dashboard-container .btn-finalize,
+.qrrs-dashboard-container .btn-pay {
+    flex: 1 1 auto; min-height: 40px; padding: 9px 12px; border-radius: 10px;
+    font-size: 13px; font-weight: 800; cursor: pointer; border: 1px solid var(--dx-border);
+    background: var(--dx-surface-2); color: var(--dx-text);
+    transition: filter .15s ease, transform .15s ease;
+}
+.qrrs-dashboard-container .dash-btn:hover,
+.qrrs-dashboard-container .btn-ready:hover,
+.qrrs-dashboard-container .btn-cancel:hover,
+.qrrs-dashboard-container .btn-process:hover,
+.qrrs-dashboard-container .btn-serve:hover,
+.qrrs-dashboard-container .btn-finalize:hover,
+.qrrs-dashboard-container .btn-pay:hover { filter: brightness(1.06); }
+.qrrs-dashboard-container .dash-btn:active,
+.qrrs-dashboard-container .btn-ready:active,
+.qrrs-dashboard-container .btn-cancel:active,
+.qrrs-dashboard-container .btn-process:active,
+.qrrs-dashboard-container .btn-serve:active,
+.qrrs-dashboard-container .btn-finalize:active,
+.qrrs-dashboard-container .btn-pay:active { transform: scale(.98); }
+.qrrs-dashboard-container button[style*="width:100%"] { width: 100% !important; }
+.qrrs-dashboard-container .btn-cancel { color: #dc2626; border-color: rgba(220, 38, 38, .35); }
+.qrrs-dashboard-container .btn-ready,
+.qrrs-dashboard-container .btn-finalize,
+.qrrs-dashboard-container .btn-pay { background: var(--dx-accent); color: #fff; border-color: transparent; }
+
+/* ---------- the empty and loading message ---------- */
+.qrrs-dashboard-container .order-grid > div[style*="text-align:center"] {
+    grid-column: 1 / -1; color: var(--dx-muted); padding: 60px 16px !important;
+}
+
+/* keyboard focus is always visible */
+.qrrs-dashboard-container .order-dash-wrapper button:focus-visible {
+    outline: 2px solid var(--dx-accent); outline-offset: 2px;
+}
+
+/* ==========================================================================
+   SCREEN SIZES
+   ========================================================================== */
+
+/* min-width 576px: a large phone: four status cards in a row, two order cards */
+@media (min-width: 576px) {
+    .qrrs-dashboard-container .orders-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .qrrs-dashboard-container .order-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* min-width 768px: a tablet: the same, with more room */
+@media (min-width: 768px) {
+    .qrrs-dashboard-container .orders-stats-grid { gap: 12px; }
+    .qrrs-dashboard-container .stat-card strong { font-size: 24px; }
+    .qrrs-dashboard-container .order-grid { gap: 14px; }
+}
+
+/* min-width 992px: a desktop: three order cards across */
+@media (min-width: 992px) {
+    .qrrs-dashboard-container .order-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ==========================================================================
+   STATUS CARDS: one row on desktop, two rows on tablet, and a side-scrolling
+   row on a phone. Each card has a faint icon behind its number.
+   ========================================================================== */
+
+/* phone (below 768px): one row that scrolls left and right */
+.qrrs-dashboard-container .orders-stats-grid {
+    display: flex; flex-wrap: nowrap; gap: 10px;
+    overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity; padding: 2px 2px 8px; margin-bottom: 14px;
+    scrollbar-width: thin;
+}
+.qrrs-dashboard-container .orders-stats-grid .stat-card {
+    flex: 0 0 132px; scroll-snap-align: start;
+}
+
+/* tablet (768px and up): two rows of four */
+@media (min-width: 768px) {
+    .qrrs-dashboard-container .orders-stats-grid {
+        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+        overflow: visible; padding: 0; scroll-snap-type: none;
+    }
+    .qrrs-dashboard-container .orders-stats-grid .stat-card { flex: none; }
+}
+
+/* desktop (992px and up): all the cards in one row */
+@media (min-width: 992px) {
+    .qrrs-dashboard-container .orders-stats-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+/* ---------- the icon behind each status number ---------- */
+.qrrs-dashboard-container .stat-card {
+    position: relative; overflow: hidden; isolation: isolate;
+}
+.qrrs-dashboard-container .stat-card::after {
+    content: ''; position: absolute; right: -8px; bottom: -10px; z-index: -1;
+    font-size: 58px; line-height: 1; opacity: .13; pointer-events: none;
+    transform: rotate(-8deg);
+}
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(1)::after { content: '🧾'; }  /* Total */
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(2)::after { content: '⏳'; }  /* Pending */
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(3)::after { content: '📱'; }  /* QR review */
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(4)::after { content: '🍳'; }  /* Kitchen */
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(5)::after { content: '🍽️'; } /* Served */
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(6)::after { content: '💳'; }  /* Billing */
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(7)::after { content: '✅'; }  /* Completed */
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(8)::after { content: '✖️'; }  /* Cancelled */
+.qrrs-dashboard-container .stat-card strong { position: relative; }
+
+/* ==========================================================================
+   ORDER GRID AND ORDER CARDS: the grid breathes, each card lifts when the
+   pointer is over it, the status edge glows, buttons press, and the cards
+   come in one after another. Motion is off for reduced-motion users.
+   ========================================================================== */
+
+/* the grid: a little air between the cards; empty state stays centred */
+.qrrs-dashboard-container .order-grid { gap: 14px; height: calc(100vh - 326px);  overflow-x: scroll; 
+    /* overflow: visible !important; */
+    grid-auto-rows: max-content;
+    align-items: start;
+    align-content: start;
+}
+.qrrs-dashboard-container .order-card {
+    flex: none;
+}
+
+/* the card itself */
+.qrrs-dashboard-container .order-card {
+    position: relative;
+    transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s ease, border-color .22s ease;
+    animation: ordCardIn .4s cubic-bezier(.2, .8, .2, 1) both;
+}
+.qrrs-dashboard-container .order-card:nth-child(1) { animation-delay: .02s; }
+.qrrs-dashboard-container .order-card:nth-child(2) { animation-delay: .06s; }
+.qrrs-dashboard-container .order-card:nth-child(3) { animation-delay: .10s; }
+.qrrs-dashboard-container .order-card:nth-child(4) { animation-delay: .14s; }
+.qrrs-dashboard-container .order-card:nth-child(5) { animation-delay: .18s; }
+.qrrs-dashboard-container .order-card:nth-child(n+6) { animation-delay: .22s; }
+@keyframes ordCardIn {
+    from { opacity: 0; transform: translateY(10px) scale(.985); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* the header of the card: the table name reads first */
+.qrrs-dashboard-container .card-head strong { font-size: 17px; letter-spacing: -.2px; }
+.qrrs-dashboard-container .card-head small { font-size: 12px; }
+
+/* the status badge: a soft pulse while the order is waiting */
+.qrrs-dashboard-container .status-badge {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 40%, transparent);
+}
+.qrrs-dashboard-container .order-card[class*="pending"] .status-badge,
+.qrrs-dashboard-container .order-card[class*="verif"] .status-badge {
+    animation: ordPulse 2.2s ease-out infinite;
+}
+@keyframes ordPulse {
+    0%   { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); }
+    70%  { box-shadow: 0 0 0 7px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* hover (mouse only): the card lifts and its edge brightens */
+@media (hover: hover) and (pointer: fine) {
+    .qrrs-dashboard-container .order-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 18px 32px -16px rgba(0, 0, 0, .45);
+        border-color: color-mix(in srgb, var(--dx-accent) 40%, var(--dx-border));
+    }
+}
+/* a touch press gives the same feedback */
+.qrrs-dashboard-container .order-card:active { transform: scale(.985); }
+
+/* the footer buttons respond to the pointer and to the keyboard */
+.qrrs-dashboard-container .card-footer button { position: relative; overflow: hidden; }
+.qrrs-dashboard-container .card-footer button::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .35), transparent 60%);
+    opacity: 0; transform: scale(.4); transition: opacity .35s ease, transform .35s ease;
+}
+.qrrs-dashboard-container .card-footer button:active::after { opacity: 1; transform: scale(1.4); transition: none; }
+.qrrs-dashboard-container .card-footer button:active { transform: scale(.97); }
+.qrrs-dashboard-container .card-footer button:focus-visible {
+    outline: 2px solid var(--dx-accent); outline-offset: 2px;
+}
+
+/* a card that is being updated dims a little */
+.qrrs-dashboard-container .order-card[style*="opacity"] { transition: opacity .2s ease; }
+
+/* reduced motion: no movement */
+@media (prefers-reduced-motion: reduce) {
+    .qrrs-dashboard-container .order-card,
+    .qrrs-dashboard-container .order-card *,
+    .qrrs-dashboard-container .card-footer button::after { animation: none !important; transition: none !important; }
+    .qrrs-dashboard-container .order-card:hover { transform: none; }
+}
+
+/* ==========================================================================
+   READABLE ORDER CARDS (light and dark):
+   - the status badge is a clear pill with its own dot, readable in both themes
+   - the item list inside a card follows the theme (no white boxes in dark mode)
+   - the small buttons on a card (Print KOT) are visible in both themes
+   ========================================================================== */
+
+/* the status badge: a clear pill, with a dot in the status colour */
+.qrrs-dashboard-container .status-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+    background: var(--dx-surface-2) !important;
+    color: var(--dx-text) !important;
+    border: 1px solid var(--dx-border-strong) !important;
+}
+.qrrs-dashboard-container .status-badge::before {
+    content: ''; width: 7px; height: 7px; border-radius: 50%;
+    background: currentColor; opacity: .9; flex: 0 0 auto;
+}
+
+/* the item list and the bill boxes inside a card follow the theme */
+.qrrs-dashboard-container .order-card [style*="background:#fff"],
+.qrrs-dashboard-container .order-card [style*="background: #fff"],
+.qrrs-dashboard-container .order-card [style*="background:#f8fafc"],
+.qrrs-dashboard-container .order-card [style*="background: #f8fafc"] {
+    background: var(--dx-surface-2) !important;
+    color: var(--dx-text) !important;
+    border-color: var(--dx-border) !important;
+}
+.qrrs-dashboard-container .order-card [style*="color:#2d3436"],
+.qrrs-dashboard-container .order-card [style*="color: #2d3436"],
+.qrrs-dashboard-container .order-card [style*="color:#334155"],
+.qrrs-dashboard-container .order-card [style*="color: #334155"] {
+    color: var(--dx-text) !important;
+}
+.qrrs-dashboard-container .order-card [style*="color:#888"],
+.qrrs-dashboard-container .order-card [style*="color: #888"] {
+    color: var(--dx-muted) !important;
+}
+
+/* small buttons on a card (Print KOT and similar): readable in both themes */
+.qrrs-dashboard-container .order-card button:not(.btn-ready):not(.btn-process):not(.btn-serve):not(.btn-finalize):not(.btn-pay):not(.btn-cancel) {
+    color: var(--dx-text) !important;
+    border: 1px solid var(--dx-border-strong) !important;
+    background: var(--dx-surface-2) !important;
+    opacity: 1 !important;
+}
+.qrrs-dashboard-container .order-card button:not(.btn-ready):not(.btn-process):not(.btn-serve):not(.btn-finalize):not(.btn-pay):not(.btn-cancel):hover {
+    border-color: var(--dx-accent) !important; color: var(--dx-accent) !important;
+}
+
+/* the main action buttons keep their own bright colour, with white text */
+.qrrs-dashboard-container .order-card .btn-ready,
+.qrrs-dashboard-container .order-card .btn-process,
+.qrrs-dashboard-container .order-card .btn-serve,
+.qrrs-dashboard-container .order-card .btn-finalize,
+.qrrs-dashboard-container .order-card .btn-pay {
+    color: #fff !important;
+}
