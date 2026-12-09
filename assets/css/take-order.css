@@ -173,7 +173,7 @@
 
 /* popups: the New Order step, the table picker, small dialogs */
 .qrrs-dashboard-container .pos-overlay {
-    position: absolute; inset: 0; z-index: 1000;
+    position: absolute; inset: 0; z-index: 99;
     display: flex; align-items: center; justify-content: center; padding: 14px;
     background: var(--dx-surface); backdrop-filter: none; -webkit-backdrop-filter: none;
 }
@@ -414,7 +414,7 @@
     .qrrs-dashboard-container .item-card { height: 240px; }
     .qrrs-dashboard-container .item-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .qrrs-dashboard-container .item-img { height: 170px; min-height: 170px; }
-}
+
     .qrrs-dashboard-container .pos-wrapper .main-content { padding: 12px; }
     .qrrs-dashboard-container .pos-wrapper .sidebar-left .cat-item { min-width: 104px; min-height: 52px; font-size: 13px; }
     .qrrs-dashboard-container .selection-card { width: 92%; padding: 26px 20px; border-radius: 22px; }
@@ -645,6 +645,11 @@ html body:has(.qrrs-dashboard-container .pos-wrapper) {
    scrolls. Cards take the height of their content, so nothing spills out.
    ========================================================================== */
 @media (max-width: 576px) {
+    .qrrs-dashboard-container #step-type > div:not(.table-modal-header) {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 10px !important;
+    }
     .qrrs-dashboard-container .item-card { height: auto !important; min-height: 0; }
     .qrrs-dashboard-container .pos-wrapper {
         height: calc(100dvh - 170px) !important;
