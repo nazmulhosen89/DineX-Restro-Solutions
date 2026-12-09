@@ -212,7 +212,7 @@ function loadAllOrders() {
                     </div>
                 </div>
                 <div class="card-body">
-                    <div style="background:#f9f9f9; padding:12px; border-radius:10px; border:1px dashed #ddd;">
+                    <div>
                         ${itemsProcessedHtml}
                     </div>
                     ${billSummaryHtml}
