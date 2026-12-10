@@ -35,7 +35,7 @@ function qrrs_salary_unpaid_days( $restaurant_id, $staff_id, $pstart, $pend ) {
     $unpaid_ids = [];
     foreach ( qrrs_leave_types_get( $restaurant_id ) as $t ) { if ( empty( $t['paid'] ) ) $unpaid_ids[] = $t['id']; }
     if ( empty( $unpaid_ids ) ) return 0;
-    $in = implode( ',', array_map( fn( $id ) => $wpdb->prepare( '%s', $id ), $unpaid_ids ) );
+    $in   = implode( ',', array_map( fn( $id ) => $wpdb->prepare( '%s', $id ), $unpaid_ids ) );
     $rows = $wpdb->get_results( $wpdb->prepare(
         "SELECT start_date, end_date FROM {$wpdb->prefix}qrrs_leaves
          WHERE restaurant_id = %d AND staff_id = %d AND leave_type_id IN ($in) AND end_date >= %s AND start_date <= %s",
@@ -70,8 +70,7 @@ add_action( 'admin_post_qrrs_salary_pay', function () {
             'gross' => $gross, 'deduction' => $deduct, 'net' => $net,
             'paid_by' => get_current_user_id(), 'paid_at' => current_time( 'mysql' ),
         ] );
-        // the same payment goes into Expenses, under Salary
-        $srow = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_staff WHERE id = %d", $sid ) );
+        $srow  = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_staff WHERE id = %d", $sid ) );
         $sname = $srow ? qrrs_staff_display_name( $srow ) : ( 'Staff #' . $sid );
         $wpdb->insert( $wpdb->prefix . 'qrrs_expenses', [
             'restaurant_id' => $rid,
@@ -94,78 +93,84 @@ function qrrs_salary_render( $restaurant_id ) {
         "SELECT * FROM {$wpdb->prefix}qrrs_staff WHERE restaurant_id = %d AND status = 'active' ORDER BY id", $rid ) );
     $money = fn( $v ) => number_format( (float) $v, 2 ) . ' ৳';
     ?>
-    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; margin-top:14px;">
-        
-        <!-- হেডার ও এক লাইনে ফিক্সড ফিল্টার ফর্ম -->
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:16px; background:#f8fafc; padding:14px 18px; border-radius:12px; border:1px solid #f1f5f9;">
+    <div class="qrrs-hr-panel">
+        <div class="qrrs-hr-sec-head qrrs-hr-sec-head--box">
             <div>
-                <div style="font-size:15px; font-weight:800; color:#0f172a;">Salary & Payroll</div>
-                <div style="font-size:13px; color:#64748b; margin-top:2px;">Pick a date. Each staff member is shown for the pay cycle that contains it.</div>
+                <div class="qrrs-hr-sec-title">Salary &amp; Payroll</div>
+                <div class="qrrs-hr-sec-sub">Pick a date. Each staff member is shown for the pay cycle that contains it.</div>
             </div>
-            
-            <!-- এক লাইনে আনার জন্য ফ্লেক্স লেআউট -->
-            <form method="get" style="display:flex; align-items:center; gap:8px; margin:0; flex-wrap:nowrap;">
+
+            <form method="get" class="qrrs-hr-inline-form">
                 <input type="hidden" name="tab" value="accounts">
                 <input type="hidden" name="acc" value="hr">
-                <input type="date" name="sal" value="<?php echo esc_attr( $date ); ?>" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff; color:#0f172a; outline:none; height:38px; box-sizing:border-box;">
-                <button type="submit" style="padding:0 18px; height:38px; border:none; border-radius:8px; background:#0f172a; color:#fff; font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap; box-shadow:0 2px 4px rgba(15,23,42,0.1);">Show</button>
+                <input type="date" name="sal" value="<?php echo esc_attr( $date ); ?>" class="qrrs-hr-input qrrs-hr-input--auto" aria-label="Salary date">
+                <button type="submit" class="qrrs-hr-btn-dark">Show</button>
             </form>
         </div>
 
         <?php if ( empty( $staff ) ) : ?>
-            <div style="padding:14px; text-align:center; color:#94a3b8; border:1px dashed #cbd5e1; border-radius:10px;">No active staff yet.</div>
+            <div class="qrrs-hr-empty-box">No active staff yet.</div>
         <?php else : ?>
-        <div style="overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; font-size:14px;">
-            <thead><tr style="text-align:left; font-size:11px; text-transform:uppercase; color:#94a3b8; background:#f8fafc;">
-                <th style="padding:10px;">Staff</th><th style="padding:10px;">Pay type</th><th style="padding:10px;">Cycle</th><th style="padding:10px; text-align:right;">Pay</th><th style="padding:10px; text-align:right;">Unpaid leave</th><th style="padding:10px; text-align:right;">Deduction</th><th style="padding:10px; text-align:right;">Net</th><th style="padding:10px;">Status</th>
-            </tr></thead>
-            <tbody>
-            <?php foreach ( $staff as $s ) :
-                [ $ps, $pe ] = qrrs_salary_period( $s->salary_type, $date );
-                $per_day  = qrrs_staff_per_day( $s->salary_type, $s->salary_amount );
-                $gross    = (float) $s->salary_amount;
-                $u_days   = qrrs_salary_unpaid_days( $rid, $s->id, $ps, $pe );
-                $deduct   = round( $u_days * $per_day, 2 );
-                $net      = max( 0, round( $gross - $deduct, 2 ) );
-                $paid     = $wpdb->get_row( $wpdb->prepare(
-                    "SELECT * FROM {$wpdb->prefix}qrrs_salary_payments WHERE restaurant_id = %d AND staff_id = %d AND period_start = %s AND period_end = %s",
-                    $rid, $s->id, $ps, $pe ) );
-                $name = qrrs_staff_display_name( $s ); ?>
-                <tr style="border-top:1px solid #f1f5f9;">
-                    <td style="padding:10px; font-weight:600;"><?php echo esc_html( $name ); ?></td>
-                    <td style="padding:10px;"><?php echo esc_html( qrrs_staff_pay_label( $s->salary_type ) ); ?></td>
-                    <td style="padding:10px; font-size:12px; color:#475569;"><?php echo esc_html( $ps === $pe ? $ps : $ps . ' → ' . $pe ); ?></td>
-                    <td style="padding:10px; text-align:right;"><?php echo $money( $gross ); ?></td>
-                    <td style="padding:10px; text-align:right;"><?php echo intval( $u_days ); ?> day(s)</td>
-                    <td style="padding:10px; text-align:right; color:#b45309;"><?php echo $deduct > 0 ? '−' . $money( $deduct ) : '—'; ?></td>
-                    <td style="padding:10px; text-align:right; font-weight:800;"><?php echo $money( $net ); ?></td>
-                    <td style="padding:10px;">
-                    <?php if ( $paid ) : ?>
-                        <span style="background:#dcfce7; color:#166534; font-size:11px; font-weight:800; padding:3px 8px; border-radius:6px;">Paid <?php echo esc_html( date( 'd M', strtotime( $paid->paid_at ) ) ); ?></span>
-                    <?elseif ( $can ) : ?>
-                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Record this payment?');" style="margin:0;">
-                            <input type="hidden" name="action" value="qrrs_salary_pay">
-                            <input type="hidden" name="restaurant_id" value="<?php echo $rid; ?>">
-                            <input type="hidden" name="staff_id" value="<?php echo intval( $s->id ); ?>">
-                            <input type="hidden" name="period_start" value="<?php echo esc_attr( $ps ); ?>">
-                            <input type="hidden" name="period_end" value="<?php echo esc_attr( $pe ); ?>">
-                            <input type="hidden" name="gross" value="<?php echo esc_attr( $gross ); ?>">
-                            <input type="hidden" name="deduction" value="<?php echo esc_attr( $deduct ); ?>">
-                            <input type="hidden" name="sal_date" value="<?php echo esc_attr( $date ); ?>">
-                            <?php wp_nonce_field( 'qrrs_salary_pay' ); ?>
-                            <button type="submit" style="padding:6px 12px; border:none; border-radius:8px; background:#16a34a; color:#fff; font-size:12px; font-weight:800; cursor:pointer;">Record payment</button>
-                        </form>
-                    <?php else : ?>
-                        <span style="background:#fef3c7; color:#92400e; font-size:11px; font-weight:800; padding:3px 8px; border-radius:10px;">Due</span>
-                    <?php endif; ?>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
+        <div class="qrrs-acc-table-responsive">
+            <table class="qrrs-acc-table">
+                <thead>
+                    <tr>
+                        <th>Staff</th>
+                        <th>Pay type</th>
+                        <th>Cycle</th>
+                        <th class="text-right">Pay</th>
+                        <th class="text-right">Unpaid leave</th>
+                        <th class="text-right">Deduction</th>
+                        <th class="text-right">Net</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ( $staff as $s ) :
+                    [ $ps, $pe ] = qrrs_salary_period( $s->salary_type, $date );
+                    $per_day  = qrrs_staff_per_day( $s->salary_type, $s->salary_amount );
+                    $gross    = (float) $s->salary_amount;
+                    $u_days   = qrrs_salary_unpaid_days( $rid, $s->id, $ps, $pe );
+                    $deduct   = round( $u_days * $per_day, 2 );
+                    $net      = max( 0, round( $gross - $deduct, 2 ) );
+                    $paid     = $wpdb->get_row( $wpdb->prepare(
+                        "SELECT * FROM {$wpdb->prefix}qrrs_salary_payments WHERE restaurant_id = %d AND staff_id = %d AND period_start = %s AND period_end = %s",
+                        $rid, $s->id, $ps, $pe ) );
+                    $name = qrrs_staff_display_name( $s ); ?>
+                    <tr>
+                        <td class="qrrs-sup-name"><?php echo esc_html( $name ); ?></td>
+                        <td><?php echo esc_html( qrrs_staff_pay_label( $s->salary_type ) ); ?></td>
+                        <td class="col-date"><?php echo esc_html( $ps === $pe ? $ps : $ps . ' → ' . $pe ); ?></td>
+                        <td class="text-right"><?php echo esc_html( $money( $gross ) ); ?></td>
+                        <td class="text-right"><?php echo intval( $u_days ); ?> day(s)</td>
+                        <td class="qrrs-hr-deduct"><?php echo $deduct > 0 ? '−' . esc_html( $money( $deduct ) ) : '—'; ?></td>
+                        <td class="col-amount text-right"><?php echo esc_html( $money( $net ) ); ?></td>
+                        <td>
+                        <?php if ( $paid ) : ?>
+                            <span class="qrrs-hr-badge qrrs-hr-badge--ok">Paid <?php echo esc_html( date( 'd M', strtotime( $paid->paid_at ) ) ); ?></span>
+                        <?php elseif ( $can ) : ?>
+                            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Record this payment?');" class="inline-form">
+                                <input type="hidden" name="action" value="qrrs_salary_pay">
+                                <input type="hidden" name="restaurant_id" value="<?php echo $rid; ?>">
+                                <input type="hidden" name="staff_id" value="<?php echo intval( $s->id ); ?>">
+                                <input type="hidden" name="period_start" value="<?php echo esc_attr( $ps ); ?>">
+                                <input type="hidden" name="period_end" value="<?php echo esc_attr( $pe ); ?>">
+                                <input type="hidden" name="gross" value="<?php echo esc_attr( $gross ); ?>">
+                                <input type="hidden" name="deduction" value="<?php echo esc_attr( $deduct ); ?>">
+                                <input type="hidden" name="sal_date" value="<?php echo esc_attr( $date ); ?>">
+                                <?php wp_nonce_field( 'qrrs_salary_pay' ); ?>
+                                <button type="submit" class="qrrs-hr-btn-green qrrs-hr-btn-sm">Record payment</button>
+                            </form>
+                        <?php else : ?>
+                            <span class="qrrs-hr-badge qrrs-hr-badge--warn">Due</span>
+                        <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
         </div>
-        <div style="font-size:12px; color:#64748b; margin-top:12px;">Deduction = unpaid leave days × per-day rate. Paid leave is not deducted. Per-day rate: daily = amount, weekly = amount ÷ 7, half month = amount ÷ 15, monthly = amount ÷ 30.</div>
+        <div class="qrrs-hr-footnote">Deduction = unpaid leave days × per-day rate. Paid leave is not deducted. Per-day rate: daily = amount, weekly = amount ÷ 7, half month = amount ÷ 15, monthly = amount ÷ 30.</div>
         <?php endif; ?>
     </div>
     <?php
