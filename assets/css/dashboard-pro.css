@@ -173,7 +173,7 @@
     min-width: 0 !important; margin: 0 !important; padding: 20px !important;
     background: var(--dx-surface) !important; border: 1px solid var(--dx-border) !important;
     border-radius: 16px !important; box-shadow: var(--dx-shadow) !important;
-    color: var(--dx-text) !important; height: 100% !important; min-height: calc(100dvh - 130px);
+    color: var(--dx-text) !important; height: calc(100dvh - var(--dx-header-h) - 48px) !important; overflow-y: auto; overflow-x: hidden;
 }
 
 /* dropdown from the profile */
