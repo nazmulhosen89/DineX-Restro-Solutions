@@ -1,0 +1,626 @@
+/* ==========================================================================
+   TABLE MANAGEMENT (dashboard): add a table, the table list, and the QR
+   popup. Light and dark through the dashboard tokens (--dx-*). Four screen
+   sizes: phone (below 576px), 576px, 768px and 992px.
+   ========================================================================== */
+
+/* ---------- empty state ---------- */
+.qrrs-dashboard-container .tables-empty-notice {
+    padding: 56px 20px;
+    text-align: center;
+    color: var(--dx-muted);
+    background: var(--dx-surface);
+    border: 1px solid var(--dx-border);
+    border-radius: 16px;
+}
+
+.qrrs-dashboard-container .tables-empty-notice h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--dx-text);
+}
+
+/* ---------- the cards on the page ---------- */
+.qrrs-dashboard-container .qrrs-card {
+    background: var(--dx-surface);
+    color: var(--dx-text);
+    border: 1px solid var(--dx-border);
+    border-radius: 16px;
+    box-shadow: var(--dx-shadow);
+    padding: 16px;
+    margin-bottom: 18px;
+}
+.qrrs-dashboard-container .qrrs-card-table {
+    background: var(--dx-surface);
+    color: var(--dx-text);
+    border: 1px solid var(--dx-border);
+    border-radius: 16px;
+    box-shadow: var(--dx-shadow);
+    padding: 16px;
+    margin-bottom: 0;
+}
+
+.qrrs-dashboard-container .qrrs-card .card-header,
+.qrrs-dashboard-container .qrrs-card-table .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--dx-border);
+}
+
+.qrrs-dashboard-container .qrrs-card .card-header h3,
+.qrrs-dashboard-container .qrrs-card-table .card-header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--dx-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.qrrs-dashboard-container .qrrs-card .card-header .material-icons-outlined,
+.qrrs-dashboard-container .qrrs-card-table .card-header .material-icons-outlined {
+    color: var(--dx-accent);
+    font-size: 20px;
+}
+
+.qrrs-dashboard-container .table-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ---------- the add-table form ---------- */
+.qrrs-dashboard-container .qrrs-form {
+    margin: 0;
+}
+
+.qrrs-dashboard-container .qrrs-form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-items: end;
+}
+
+.qrrs-dashboard-container .qrrs-form .form-col {
+    min-width: 0;
+}
+
+.qrrs-dashboard-container .qrrs-form label {
+    display: block;
+    color: var(--dx-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    margin-bottom: 6px;
+}
+
+.qrrs-dashboard-container .qrrs-form .form-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 500;
+    background: var(--dx-surface-2);
+    color: var(--dx-text);
+    border: 1px solid var(--dx-border-strong);
+    border-radius: 10px;
+    box-sizing: border-box;
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.qrrs-dashboard-container .qrrs-form .form-input:disabled {
+    color: var(--dx-muted);
+    opacity: .85;
+    cursor: not-allowed;
+}
+
+.qrrs-dashboard-container .qrrs-form .form-input:focus {
+    border-color: var(--dx-accent);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dx-accent) 22%, transparent);
+}
+
+.qrrs-dashboard-container .btn-create-table {
+    width: 100%;
+    height: 44px;
+    padding: 0 22px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 8px 18px -10px rgba(37, 99, 235, .65);
+    transition: filter .15s ease, transform .15s ease;
+}
+
+.qrrs-dashboard-container .btn-create-table .material-icons-outlined {
+    font-size: 18px;
+}
+
+.qrrs-dashboard-container .btn-create-table:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.qrrs-dashboard-container .btn-create-table:active {
+    transform: scale(.98);
+}
+
+/* ---------- table filter & search toolbar ---------- */
+.qrrs-dashboard-container .table-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.qrrs-dashboard-container .table-filter-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.qrrs-dashboard-container .table-filter-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--dx-border);
+    background: var(--dx-surface-2);
+    color: var(--dx-muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color .16s ease, color .16s ease, border-color .16s ease;
+}
+
+.qrrs-dashboard-container .table-filter-pill:hover {
+    color: var(--dx-text);
+    border-color: var(--dx-border-strong);
+}
+
+.qrrs-dashboard-container .table-filter-pill.is-active {
+    background: var(--dx-accent);
+    border-color: transparent;
+    color: #fff;
+}
+
+.qrrs-dashboard-container .table-search-box {
+    position: relative;
+    min-width: 210px;
+    flex: 1 1 210px;
+    max-width: 280px;
+}
+
+.qrrs-dashboard-container .table-search-box .material-icons-outlined {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 17px;
+    color: var(--dx-muted);
+    pointer-events: none;
+}
+
+.qrrs-dashboard-container .table-search-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px 0 32px;
+    border-radius: 10px;
+    border: 1px solid var(--dx-border-strong);
+    background: var(--dx-surface-2);
+    color: var(--dx-text);
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+.qrrs-dashboard-container .table-search-input:focus {
+    outline: none;
+    border-color: var(--dx-accent);
+}
+
+/* ---------- the table list ---------- */
+.qrrs-dashboard-container .qrrs-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 12px;
+    border: 1px solid var(--dx-border);
+    height: calc(100dvh - 488px);
+}
+
+.qrrs-dashboard-container .qrrs-table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    color: var(--dx-text);
+}
+
+.qrrs-dashboard-container .qrrs-table th {
+    background: var(--dx-surface-2);
+    color: var(--dx-muted);
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding: 12px 14px;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--dx-border);
+}
+
+.qrrs-dashboard-container .qrrs-table th.is-right,
+.qrrs-dashboard-container .qrrs-table td.is-right {
+    text-align: right;
+}
+
+.qrrs-dashboard-container .qrrs-table td {
+    padding: 12px 14px;
+    color: var(--dx-text);
+    border-bottom: 1px solid var(--dx-border);
+    white-space: nowrap;
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+.qrrs-dashboard-container .qrrs-table tbody tr {
+    transition: background-color .15s ease;
+}
+
+.qrrs-dashboard-container .qrrs-table tbody tr:hover {
+    background: var(--dx-surface-2);
+}
+
+.qrrs-dashboard-container .qrrs-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.qrrs-dashboard-container .table-name-cell {
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--dx-text);
+}
+
+.qrrs-dashboard-container .table-capacity-cell {
+    color: var(--dx-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.qrrs-dashboard-container .table-empty-row {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--dx-muted);
+    font-weight: 600;
+}
+
+/* ---------- status badges ---------- */
+.qrrs-dashboard-container .table-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.qrrs-dashboard-container .table-status-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.qrrs-dashboard-container .table-status-badge.is-active {
+    background: rgba(34, 197, 94, .16);
+    color: #22c55e;
+    border: 1px solid rgba(34, 197, 94, .35);
+}
+
+.qrrs-dashboard-container .table-status-badge.is-inactive {
+    background: rgba(239, 68, 68, .15);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, .35);
+}
+
+/* ---------- token badge (click to copy) ---------- */
+.qrrs-dashboard-container .table-token-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--dx-surface-2);
+    border: 1px solid var(--dx-border);
+    padding: 4px 9px;
+    border-radius: 7px;
+    color: var(--dx-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color .15s ease, color .15s ease;
+}
+
+.qrrs-dashboard-container .table-token-btn:hover {
+    border-color: var(--dx-accent);
+    color: var(--dx-text);
+}
+
+.qrrs-dashboard-container .table-token-btn.is-copied {
+    border-color: #22c55e;
+    color: #22c55e;
+}
+
+/* ---------- QR buttons ---------- */
+.qrrs-dashboard-container .print-qr-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    background: color-mix(in srgb, #3b82f6 12%, var(--dx-surface-2));
+    color: #60a5fa;
+    border: 1px solid rgba(59, 130, 246, .35);
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+}
+
+.qrrs-dashboard-container .print-qr-btn:hover {
+    border-color: #3b82f6;
+    background: color-mix(in srgb, #3b82f6 20%, var(--dx-surface-2));
+}
+
+.qrrs-dashboard-container .print-qr-btn:active {
+    transform: scale(.97);
+}
+
+.qrrs-dashboard-container .btn-print-all-qr {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    border: none;
+    box-shadow: 0 8px 18px -10px rgba(5, 150, 105, .65);
+    transition: filter .15s ease, transform .15s ease;
+}
+
+.qrrs-dashboard-container .btn-print-all-qr:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.qrrs-dashboard-container .btn-print-all-qr:active {
+    transform: scale(.98);
+}
+
+/* ---------- active/inactive toggle button ---------- */
+.qrrs-dashboard-container .table-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 13px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: filter .15s ease, transform .15s ease;
+}
+
+.qrrs-dashboard-container .table-toggle-btn:hover {
+    filter: brightness(1.1);
+}
+
+.qrrs-dashboard-container .table-toggle-btn:active {
+    transform: scale(.97);
+}
+
+.qrrs-dashboard-container .table-toggle-btn.to-active {
+    background: rgba(34, 197, 94, .16);
+    color: #22c55e;
+    border: 1px solid rgba(34, 197, 94, .38);
+}
+
+.qrrs-dashboard-container .table-toggle-btn.to-inactive {
+    background: rgba(239, 68, 68, .15);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, .38);
+}
+
+/* ---------- hidden print helper ---------- */
+.qrrs-dashboard-container .is-hidden {
+    display: none;
+}
+
+/* ---------- the QR popup ---------- */
+.qrrs-dashboard-container .qr-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, .72);
+    backdrop-filter: blur(4px);
+}
+
+.qrrs-dashboard-container .qr-modal.is-open {
+    display: flex;
+}
+
+.qrrs-dashboard-container .qr-modal-content {
+    position: relative;
+    width: min(370px, 100%);
+    max-height: 90dvh;
+    overflow: auto;
+    background: var(--dx-surface);
+    color: var(--dx-text);
+    border: 1px solid var(--dx-border-strong);
+    border-radius: 20px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 24px 48px -16px rgba(0, 0, 0, .6);
+    animation: qrModalPop .22s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+@keyframes qrModalPop {
+    from { opacity: 0; transform: scale(.94) translateY(8px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.qrrs-dashboard-container .close-modal {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--dx-muted);
+    background: var(--dx-surface-2);
+    border: 1px solid var(--dx-border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color .15s ease, border-color .15s ease;
+}
+
+.qrrs-dashboard-container .close-modal:hover {
+    color: var(--dx-text);
+    border-color: var(--dx-accent);
+}
+
+.qrrs-dashboard-container .printable-qr-box {
+    text-align: center;
+    padding: 10px 0;
+}
+
+.qrrs-dashboard-container .modal-res-title {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--dx-text);
+}
+
+.qrrs-dashboard-container .modal-table-title {
+    margin: 0 0 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--dx-muted);
+}
+
+.qrrs-dashboard-container .qr-code-holder {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 14px;
+    margin: 10px auto;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid var(--dx-border);
+}
+
+.qrrs-dashboard-container .qr-scan-caption {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dx-muted);
+    margin: 10px 0 0;
+}
+
+.qrrs-dashboard-container .qr-modal-content .save-btn {
+    width: 100%;
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #fff;
+    box-shadow: 0 8px 18px -10px rgba(37, 99, 235, .65);
+    transition: filter .15s ease, transform .15s ease;
+}
+
+.qrrs-dashboard-container .qr-modal-content .save-btn:hover {
+    filter: brightness(1.08);
+}
+
+.qrrs-dashboard-container .qr-modal-content .save-btn:active {
+    transform: scale(.98);
+}
+
+.qrrs-dashboard-container button:focus-visible,
+.qrrs-dashboard-container a:focus-visible,
+.qrrs-dashboard-container input:focus-visible {
+    outline: 2px solid var(--dx-accent);
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   SCREEN SIZES
+   ========================================================================== */
+
+/* 576px and up: the add-table form in two columns */
+@media (min-width: 576px) {
+    .qrrs-dashboard-container .qrrs-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .qrrs-dashboard-container .qrrs-form-grid .form-col--submit {
+        grid-column: 1 / -1;
+    }
+}
+
+/* 768px and up: the form on one row, the table list has room */
+@media (min-width: 768px) {
+    .qrrs-dashboard-container .qrrs-card,
+    .qrrs-dashboard-container .qrrs-card-table {
+        padding: 20px;
+    }
+    .qrrs-dashboard-container .qrrs-form-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .qrrs-dashboard-container .qrrs-form-grid .form-col--submit {
+        grid-column: auto;
+    }
+    .qrrs-dashboard-container .qrrs-table {
+        min-width: 0;
+    }
+}
+
+/* 992px and up: the form and the actions in one row, the list fills the width */
+@media (min-width: 992px) {
+    .qrrs-dashboard-container .qrrs-form-grid {
+        grid-template-columns: 1.5fr 1.5fr 130px auto;
+    }
+    .qrrs-dashboard-container .btn-create-table {
+        width: auto;
+    }
+}
