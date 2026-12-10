@@ -21,16 +21,18 @@ function qrrs_void_panel_html( $order ) {
     $st = sanitize_key( $_GET['vr_status'] ?? '' );
     if ( isset( $msgs[ $st ] ) ) {
         [ $k, $txt ] = $msgs[ $st ];
-        echo '<div style="background:' . ( 'ok' === $k ? '#dcfce7;color:#166534' : '#fee2e2;color:#991b1b' ) . '; padding:10px 14px; border-radius:8px; margin-bottom:12px;">' . esc_html( $txt ) . '</div>';
+        $cls = 'ok' === $k ? 'vr-alert--ok' : 'vr-alert--err';
+        echo '<div class="vr-alert ' . esc_attr( $cls ) . '">' . esc_html( $txt ) . '</div>';
     }
-    $id = intval( $order->id );
-    $pay = (string) ( $order->payment_status ?? '' );
+    $id   = intval( $order->id );
+    $pay  = (string) ( $order->payment_status ?? '' );
     $done = in_array( $pay, [ 'voided', 'refunded' ], true ) || 'cancelled' === $order->order_status;
-    echo '<div style="border:1px solid #fde68a; background:#fffbeb; border-radius:10px; padding:14px 16px; margin-bottom:14px;">';
+    echo '<div class="vr-panel-card">';
     if ( $done ) {
-        echo '<strong style="color:#92400e;">This bill is ' . esc_html( 'refunded' === $pay ? 'refunded' : ( 'voided' === $pay || 'cancelled' === $order->order_status ? 'voided' : $order->order_status ) ) . '.</strong>';
+        $status_label = 'refunded' === $pay ? 'refunded' : ( 'voided' === $pay || 'cancelled' === $order->order_status ? 'voided' : $order->order_status );
+        echo '<strong class="vr-panel-title">This bill is ' . esc_html( $status_label ) . '.</strong>';
         if ( ! empty( $order->void_reason ) || ! empty( $order->refund_reason ) ) {
-            echo '<div style="font-size:13px; color:#78350f; margin-top:4px;">Reason: ' . esc_html( $order->refund_reason ?: $order->void_reason ) . '</div>';
+            echo '<div class="vr-panel-reason">Reason: ' . esc_html( $order->refund_reason ?: $order->void_reason ) . '</div>';
         }
         echo '</div>';
         return;
@@ -50,15 +52,15 @@ function qrrs_void_panel_html( $order ) {
         $warn = 'The kitchen has not started this order, so the raw materials go back to stock.';
     }
     ?>
-    <strong style="color:#92400e;"><?php echo $is_paid ? 'Refund a paid bill' : 'Void an unpaid bill'; ?></strong>
-    <p style="margin:4px 0 10px; font-size:12px; color:#78350f;"><?php echo esc_html( $warn ); ?></p>
-    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( $label . '? This cannot be undone.' ); ?>');" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+    <strong class="vr-panel-title"><?php echo esc_html( $is_paid ? 'Refund a paid bill' : 'Void an unpaid bill' ); ?></strong>
+    <p class="vr-panel-warn"><?php echo esc_html( $warn ); ?></p>
+    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( $label . '? This cannot be undone.' ); ?>');" class="vr-inline-form">
         <input type="hidden" name="action" value="qrrs_void_refund">
         <input type="hidden" name="order_id" value="<?php echo $id; ?>">
         <input type="hidden" name="mode" value="<?php echo esc_attr( $mode ); ?>">
         <?php wp_nonce_field( 'qrrs_void_refund_' . $id ); ?>
-        <input type="text" name="reason" required minlength="3" maxlength="200" placeholder="Reason (required)" style="padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; min-width:260px;">
-        <button type="submit" style="background:#dc2626; color:#fff; border:none; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer;"><?php echo esc_html( $label ); ?></button>
+        <input type="text" name="reason" required minlength="3" maxlength="200" placeholder="Reason (required)" class="vr-reason-input">
+        <button type="submit" class="vr-btn-submit"><?php echo esc_html( $label ); ?></button>
     </form>
     </div>
     <?php
@@ -97,7 +99,6 @@ add_action( 'admin_post_qrrs_void_refund', function () {
             "SELECT COUNT(*) FROM {$wpdb->prefix}qrrs_order_items WHERE order_id = %d AND inventory_deducted = 1", $id
         ) ) > 0;
         if ( ! $used ) {
-            // Not cooked yet: the cancel hook returns the raw materials
             do_action( 'qrrs_order_status_changed', $id, 'cancelled' );
         }
         qrrs_audit( 'order_voided', 'order', $id, [ 'reason' => $reason, 'total' => $order->grand_total, 'stock_returned' => ! $used ], (int) $order->restaurant_id );
@@ -136,7 +137,8 @@ function qrrs_void_button_html( $order ) {
     ];
     if ( isset( $msgs[ $st ] ) ) {
         [ $k, $txt ] = $msgs[ $st ];
-        echo '<div style="flex-basis:100%; background:' . ( 'ok' === $k ? '#dcfce7;color:#166534' : '#fee2e2;color:#991b1b' ) . '; padding:8px 12px; border-radius:8px; margin-top:10px;">' . esc_html( $txt ) . '</div>';
+        $cls = 'ok' === $k ? 'vr-alert--ok' : 'vr-alert--err';
+        echo '<div class="vr-alert ' . esc_attr( $cls ) . '">' . esc_html( $txt ) . '</div>';
     }
     $done = in_array( $pay, [ 'voided', 'refunded' ], true ) || 'cancelled' === $order->order_status;
     if ( $done ) return;
@@ -155,28 +157,47 @@ function qrrs_void_button_html( $order ) {
     }
     $title = $is_paid ? 'Refund this bill?' : 'Void this bill?';
     $label = $is_paid ? 'Refund' : 'Void';
+    $modal_id = 'vr-modal-' . $id;
     ?>
-    <button type="button" onclick="document.getElementById('vr-modal-<?php echo $id; ?>').style.display='flex';"
-        style="flex:0 0 150px; height:55px; margin-top:20px; background:#fff; border:2px solid #dc2626; color:#dc2626; border-radius:8px; font-weight:700; font-size:15px; cursor:pointer;">
+    <button type="button" onclick="qrrsVrOpenModal('<?php echo esc_js( $modal_id ); ?>')" class="vr-btn-trigger">
         ✖ <?php echo esc_html( $label ); ?>
     </button>
-    <div id="vr-modal-<?php echo $id; ?>" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:100001; align-items:center; justify-content:center;">
-        <div style="background:#fff; border-radius:12px; padding:22px; width:400px; max-width:92vw; box-shadow:0 15px 40px rgba(0,0,0,0.2);">
-            <h3 style="margin:0 0 8px; color:#1e293b; font-size:18px;"><?php echo esc_html( $title ); ?></h3>
-            <p style="margin:0 0 14px; font-size:13px; color:#78350f; background:#fffbeb; padding:10px 12px; border-radius:8px;"><?php echo esc_html( $warn ); ?></p>
+    <div id="<?php echo esc_attr( $modal_id ); ?>" class="vr-modal" role="dialog" aria-modal="true" onclick="if(event.target===this)qrrsVrCloseModal('<?php echo esc_js( $modal_id ); ?>')">
+        <div class="vr-modal-box">
+            <h3 class="vr-modal-title"><?php echo esc_html( $title ); ?></h3>
+            <p class="vr-modal-warn"><?php echo esc_html( $warn ); ?></p>
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <input type="hidden" name="action" value="qrrs_void_refund">
                 <input type="hidden" name="order_id" value="<?php echo $id; ?>">
                 <input type="hidden" name="mode" value="<?php echo esc_attr( $mode ); ?>">
                 <?php wp_nonce_field( 'qrrs_void_refund_' . $id ); ?>
-                <label style="font-size:13px; font-weight:700; color:#1e293b; display:block; margin-bottom:6px;">Reason (required)</label>
-                <textarea name="reason" required minlength="3" maxlength="200" rows="3" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box;"></textarea>
-                <div style="display:flex; gap:10px; margin-top:14px;">
-                    <button type="button" onclick="document.getElementById('vr-modal-<?php echo $id; ?>').style.display='none';" style="flex:1; padding:12px; background:#f1f5f9; border:none; border-radius:8px; font-weight:600; cursor:pointer;">Cancel</button>
-                    <button type="submit" style="flex:1; padding:12px; background:#dc2626; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Submit</button>
+                <label class="vr-modal-label">Reason (required)</label>
+                <textarea name="reason" required minlength="3" maxlength="200" rows="3" class="vr-modal-textarea"></textarea>
+                <div class="vr-modal-actions">
+                    <button type="button" onclick="qrrsVrCloseModal('<?php echo esc_js( $modal_id ); ?>')" class="vr-btn-cancel">Cancel</button>
+                    <button type="submit" class="vr-btn-confirm">Submit</button>
                 </div>
             </form>
         </div>
     </div>
+    <script>
+    if (typeof qrrsVrOpenModal !== 'function') {
+        function qrrsVrOpenModal(id) {
+            var el = document.getElementById(id);
+            if (el) el.classList.add('is-open');
+        }
+        function qrrsVrCloseModal(id) {
+            var el = document.getElementById(id);
+            if (el) el.classList.remove('is-open');
+        }
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.vr-modal.is-open').forEach(function(m) {
+                    m.classList.remove('is-open');
+                });
+            }
+        });
+    }
+    </script>
     <?php
 }
