@@ -399,6 +399,13 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             ['qrrs-dashboard-pro'],
             (string) @filemtime( QRRS_PATH . 'assets/css/orders-pro.css' ) ?: '1'
         );
+        // Table Management: responsive, light and dark (only changes the tables page)
+        wp_enqueue_style(
+            'qrrs-tables-pro',
+            QRRS_URL . 'assets/css/tables-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/tables-pro.css' ) ?: '1'
+        );
 
         // Reports: light and dark, no nested scroll bars (only changes the dashboard)
         wp_enqueue_style(
