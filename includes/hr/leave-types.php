@@ -55,62 +55,78 @@ function qrrs_leave_types_render( $restaurant_id ) {
     $list = qrrs_leave_types_get( $rid );
     $can  = function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
     $st   = sanitize_key( $_GET['lv_status'] ?? '' );
-    $msgs = [ 'saved' => [ '#dcfce7', '#166534', 'Leave type saved.' ], 'deleted' => [ '#dcfce7', '#166534', 'Leave type removed.' ], 'bad' => [ '#fee2e2', '#991b1b', 'Enter a name for the leave type.' ] ];
-    $inp  = 'padding:9px 10px; border:1px solid #cbd5e1; border-radius:10px; font-size:14px; box-sizing:border-box;';
+    $msgs = [
+        'saved'   => [ 'success', 'Leave type saved.' ],
+        'deleted' => [ 'success', 'Leave type removed.' ],
+        'bad'     => [ 'error', 'Enter a name for the leave type.' ],
+    ];
     ?>
-    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; margin-top:14px;">
-        <div style="font-size:15px; font-weight:800; color:#0f172a; margin-bottom:4px;">Leave types</div>
-        <div style="font-size:13px; color:#64748b; margin-bottom:12px;">Set the leave types and the days allowed per year. Paid leave is not deducted from salary; unpaid leave is.</div>
+    <div class="qrrs-hr-panel">
+        <div class="qrrs-hr-sec-title">Leave types</div>
+        <div class="qrrs-hr-sec-sub">Set the leave types and the days allowed per year. Paid leave is not deducted from salary; unpaid leave is.</div>
 
-        <?php if ( isset( $msgs[ $st ] ) ) : [ $bg, $fg, $txt ] = $msgs[ $st ]; ?>
-            <div style="background:<?php echo $bg; ?>; color:<?php echo $fg; ?>; padding:10px 14px; border-radius:10px; margin-bottom:12px; font-size:14px;"><?php echo esc_html( $txt ); ?></div>
+        <?php if ( isset( $msgs[ $st ] ) ) : [ $type_cls, $txt ] = $msgs[ $st ]; ?>
+            <div class="qrrs-acc-alert <?php echo esc_attr( $type_cls ); ?>"><?php echo esc_html( $txt ); ?></div>
         <?php endif; ?>
 
         <?php if ( empty( $list ) ) : ?>
-            <div style="padding:14px; text-align:center; color:#94a3b8; border:1px dashed #cbd5e1; border-radius:10px; margin-bottom:12px;">No leave types yet. Add the first one below.</div>
+            <div class="qrrs-hr-empty-box">No leave types yet. Add the first one below.</div>
         <?php else : ?>
-            <table style="width:100%; border-collapse:collapse; font-size:14px; margin-bottom:14px;">
-                <thead><tr style="text-align:left; font-size:11px; text-transform:uppercase; color:#94a3b8; background:#f8fafc;">
-                    <th style="padding:10px;">Leave type</th><th style="padding:10px;">Days per year</th><th style="padding:10px;">Paid / unpaid</th><th style="padding:10px;"></th>
-                </tr></thead>
-                <tbody>
-                <?php foreach ( $list as $t ) : ?>
-                    <tr style="border-top:1px solid #f1f5f9;">
-                        <td style="padding:10px; font-weight:600;"><?php echo esc_html( $t['name'] ); ?></td>
-                        <td style="padding:10px;"><?php echo intval( $t['days'] ); ?> days</td>
-                        <td style="padding:10px;"><?php echo $t['paid'] ? '<span style="color:#166534; font-weight:700;">Paid</span>' : '<span style="color:#b45309; font-weight:700;">Unpaid (salary deducted)</span>'; ?></td>
-                        <td style="padding:10px; text-align:right;">
-                            <?php if ( $can ) : ?>
-                            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Remove this leave type?');" style="margin:0;">
-                                <input type="hidden" name="action" value="qrrs_leave_type_delete">
-                                <input type="hidden" name="restaurant_id" value="<?php echo $rid; ?>">
-                                <input type="hidden" name="leave_id" value="<?php echo esc_attr( $t['id'] ); ?>">
-                                <?php wp_nonce_field( 'qrrs_leave_type_delete_' . $t['id'] ); ?>
-                                <button type="submit" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:13px;">Remove</button>
-                            </form>
-                            <?php endif; ?>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
+            <div class="qrrs-acc-table-responsive">
+                <table class="qrrs-acc-table">
+                    <thead>
+                        <tr>
+                            <th>Leave type</th>
+                            <th>Days per year</th>
+                            <th>Paid / unpaid</th>
+                            <th class="text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ( $list as $t ) : ?>
+                        <tr>
+                            <td class="qrrs-sup-name"><?php echo esc_html( $t['name'] ); ?></td>
+                            <td><?php echo intval( $t['days'] ); ?> days</td>
+                            <td>
+                                <?php if ( $t['paid'] ) : ?>
+                                    <span class="qrrs-hr-badge qrrs-hr-badge--ok">Paid</span>
+                                <?php else : ?>
+                                    <span class="qrrs-hr-badge qrrs-hr-badge--warn">Unpaid (salary deducted)</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-right">
+                                <?php if ( $can ) : ?>
+                                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Remove this leave type?');" class="inline-form">
+                                    <input type="hidden" name="action" value="qrrs_leave_type_delete">
+                                    <input type="hidden" name="restaurant_id" value="<?php echo $rid; ?>">
+                                    <input type="hidden" name="leave_id" value="<?php echo esc_attr( $t['id'] ); ?>">
+                                    <?php wp_nonce_field( 'qrrs_leave_type_delete_' . $t['id'] ); ?>
+                                    <button type="submit" class="qrrs-hr-link-remove">Remove</button>
+                                </form>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
         <?php endif; ?>
 
         <?php if ( $can ) : ?>
-        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; align-items:end; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
+        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="qrrs-hr-form-grid">
             <input type="hidden" name="action" value="qrrs_leave_type_save">
             <input type="hidden" name="restaurant_id" value="<?php echo $rid; ?>">
             <?php wp_nonce_field( 'qrrs_leave_type_save' ); ?>
-            <label style="font-size:12px; font-weight:700; color:#334155;">Leave type name
-                <input type="text" name="name" required maxlength="80" placeholder="e.g. Casual, Sick, Annual" style="<?php echo $inp; ?> width:100%; margin-top:4px;">
+            <label class="qrrs-hr-label">Leave type name
+                <input type="text" name="name" required maxlength="80" placeholder="e.g. Casual, Sick, Annual" class="qrrs-hr-input">
             </label>
-            <label style="font-size:12px; font-weight:700; color:#334155;">Days per year
-                <input type="number" name="days" min="0" max="365" value="0" style="<?php echo $inp; ?> width:100%; margin-top:4px;">
+            <label class="qrrs-hr-label">Days per year
+                <input type="number" name="days" min="0" max="365" value="0" class="qrrs-hr-input">
             </label>
-            <label style="font-size:13px; font-weight:700; color:#334155; display:flex; align-items:center; gap:8px; padding-bottom:10px;">
+            <label class="qrrs-hr-checkbox-label">
                 <input type="checkbox" name="paid" value="1" checked> Paid leave
             </label>
-            <div><button type="submit" style="padding:10px 18px; background:#16a34a; color:#fff; border:none; border-radius:10px; font-weight:800; cursor:pointer;">Add leave type</button></div>
+            <div><button type="submit" class="qrrs-hr-btn-green">Add leave type</button></div>
         </form>
         <?php endif; ?>
     </div>
