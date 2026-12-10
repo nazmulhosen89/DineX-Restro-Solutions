@@ -467,3 +467,218 @@
         width: auto;
     }
 }
+
+
+
+
+
+
+/* ==========================================================================
+   ACCOUNTS & HR > SUPPLIERS: due summary, balances table, payment form
+   & supplier payment history. Uses --dx-* tokens for light & dark themes.
+   ========================================================================== */
+
+.qrrs-dashboard-container .qrrs-sup-wrap {
+    color: var(--dx-text);
+}
+
+.qrrs-dashboard-container .qrrs-sup-summary-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.qrrs-dashboard-container .qrrs-sup-due-card {
+    background: linear-gradient(180deg, rgba(249, 115, 22, .14) 0%, var(--dx-surface) 100%);
+    border: 1.5px solid #f97316;
+    border-radius: 14px;
+    padding: 14px 18px;
+    min-width: 210px;
+    box-shadow: var(--dx-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.qrrs-dashboard-container .qrrs-sup-due-card small {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #fb923c;
+}
+
+.qrrs-dashboard-container .qrrs-sup-due-card strong {
+    font-size: 21px;
+    font-weight: 900;
+    color: #fb923c;
+}
+
+.qrrs-dashboard-container .qrrs-sup-table tr.is-selected-sup {
+    background: color-mix(in srgb, var(--dx-accent) 9%, var(--dx-surface-2));
+}
+
+.qrrs-dashboard-container .qrrs-sup-name {
+    font-weight: 700;
+    color: var(--dx-text);
+}
+
+.qrrs-dashboard-container .qrrs-sup-num {
+    text-align: right;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.qrrs-dashboard-container .qrrs-sup-due-val {
+    text-align: right;
+    white-space: nowrap;
+    font-weight: 800;
+}
+
+.qrrs-dashboard-container .qrrs-sup-due-val.has-due {
+    color: #ef4444;
+}
+
+.qrrs-dashboard-container .qrrs-sup-due-val.is-clear {
+    color: #22c55e;
+}
+
+.qrrs-dashboard-container .qrrs-sup-history-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--dx-text);
+    background: var(--dx-surface-2);
+    border: 1px solid var(--dx-border-strong);
+    transition: border-color .15s ease, color .15s ease;
+}
+
+.qrrs-dashboard-container .qrrs-sup-history-link:hover,
+.qrrs-dashboard-container .qrrs-sup-history-link.is-active {
+    border-color: var(--dx-accent);
+    color: var(--dx-accent);
+}
+
+.qrrs-dashboard-container .qrrs-sup-pay-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+}
+
+.qrrs-dashboard-container .qrrs-sup-input {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--dx-border-strong);
+    background: var(--dx-surface-2);
+    color: var(--dx-text);
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    box-sizing: border-box;
+    transition: border-color .15s ease;
+}
+
+.qrrs-dashboard-container .qrrs-sup-input:focus {
+    outline: none;
+    border-color: var(--dx-accent);
+}
+
+.qrrs-dashboard-container .qrrs-sup-submit-btn {
+    width: 100%;
+    height: 42px;
+    padding: 0 18px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #ffffff;
+    border: none;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 8px 18px -10px rgba(22, 163, 74, .7);
+    transition: filter .15s ease, transform .15s ease;
+}
+
+.qrrs-dashboard-container .qrrs-sup-submit-btn:hover {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+}
+
+.qrrs-dashboard-container .qrrs-sup-ref {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    color: var(--dx-muted);
+}
+
+.qrrs-dashboard-container .qrrs-sup-muted {
+    color: var(--dx-muted);
+}
+
+.qrrs-dashboard-container .qrrs-sup-remove-btn {
+    background: none;
+    border: none;
+    color: #ef4444;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+
+.qrrs-dashboard-container .qrrs-sup-remove-btn:hover {
+    background: rgba(239, 68, 68, .12);
+}
+
+@media (min-width: 768px) {
+    .qrrs-dashboard-container .qrrs-sup-pay-form {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1100px) {
+    .qrrs-dashboard-container .qrrs-sup-pay-form {
+        grid-template-columns: minmax(170px, 1.3fr) 145px 135px 125px minmax(140px, 1fr) minmax(150px, 1.2fr) auto;
+    }
+}
+
+
+/* Below 768px (phone / small screen): 1 clean column, full-width button */
+@media (max-width: 767px) {
+    .qrrs-dashboard-container .qrrs-sup-pay-form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+    .qrrs-dashboard-container .qrrs-sup-submit-btn {
+        width: 100%;
+        margin-top: 2px;
+    }
+}
+
+/* 768px to 1099px (tablet): 2 balanced columns, button spans full width */
+@media (min-width: 768px) {
+    .qrrs-dashboard-container .qrrs-sup-pay-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .qrrs-dashboard-container .qrrs-sup-submit-btn {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+}
+
+/* 1100px and up (desktop): single row */
+@media (min-width: 1100px) {
+    .qrrs-dashboard-container .qrrs-sup-pay-form {
+        grid-template-columns: minmax(170px, 1.3fr) 145px 135px 125px minmax(140px, 1fr) minmax(150px, 1.2fr) auto;
+    }
+    .qrrs-dashboard-container .qrrs-sup-submit-btn {
+        grid-column: auto;
+        width: auto;
+    }
+}
