@@ -1,7 +1,7 @@
 /* ==========================================================================
-   ORDER MANAGEMENT (dashboard): the same design, made responsive and
-   readable in light and dark. Uses the dashboard's colour tokens (--dx-*),
-   so the page follows the theme button. Four screen sizes only:
+   ORDER MANAGEMENT (dashboard): responsive, readable in light and dark.
+   Uses the dashboard's colour tokens (--dx-*), so the page follows the theme.
+   Breakpoints:
      general        below 576px  phone
      min-width 576  large phone
      min-width 768  tablet
@@ -13,340 +13,892 @@
     color: var(--dx-text);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
+
+.qrrs-dashboard-container .dash-empty-state {
+    text-align: center;
+    padding: 90px 20px;
+    color: var(--dx-muted);
+}
+
+.qrrs-dashboard-container .dash-empty-icon {
+    width: 100px;
+    height: auto;
+    max-height: 163px;
+    object-fit: contain;
+    margin: 0 auto 14px;
+    display: block;
+}
+
 .qrrs-dashboard-container .dash-header {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     margin-bottom: 14px;
 }
-.qrrs-dashboard-container .dash-header h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--dx-text); }
-.qrrs-dashboard-container .sound-control { display: flex; align-items: center; gap: 8px; }
+
+.qrrs-dashboard-container .dash-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.qrrs-dashboard-container .dash-header h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--dx-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.qrrs-dashboard-container .dash-live-clock {
+    color: var(--dx-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.qrrs-dashboard-container .dash-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* ---------- iconic sound button ---------- */
+.qrrs-dashboard-container .sound-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 7px 14px 7px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--dx-border-strong);
+    background: var(--dx-surface);
+    color: var(--dx-text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--dx-shadow);
+    transition: transform .16s ease, background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+
+.qrrs-dashboard-container .sound-control .sound-icon-badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--dx-accent) 16%, transparent);
+    color: var(--dx-accent);
+    transition: transform .2s ease, background-color .2s ease, color .2s ease;
+}
+
+.qrrs-dashboard-container .sound-control .sound-icon-badge .material-icons-outlined {
+    font-size: 17px;
+}
+
+.qrrs-dashboard-container .sound-control .sound-state-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, .22);
+    transition: background-color .2s ease, box-shadow .2s ease;
+}
+
+.qrrs-dashboard-container .sound-control:hover {
+    transform: translateY(-1px);
+    border-color: var(--dx-accent);
+}
+
+.qrrs-dashboard-container .sound-control:active {
+    transform: scale(.97);
+}
+
+.qrrs-dashboard-container .sound-control.is-muted {
+    background: var(--dx-surface-2);
+    border-color: rgba(239, 68, 68, .35);
+    color: var(--dx-muted);
+}
+
+.qrrs-dashboard-container .sound-control.is-muted .sound-icon-badge {
+    background: rgba(239, 68, 68, .14);
+    color: #ef4444;
+}
+
+.qrrs-dashboard-container .sound-control.is-muted .sound-state-dot {
+    background: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, .18);
+}
+
+.qrrs-dashboard-container .sound-control.is-ringing .sound-icon-badge {
+    animation: ordBellRing .65s ease;
+}
+
+@keyframes ordBellRing {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(-16deg); }
+    40% { transform: rotate(15deg); }
+    60% { transform: rotate(-10deg); }
+    80% { transform: rotate(8deg); }
+}
+
+/* ---------- interactive status filter bar ---------- */
+.qrrs-dashboard-container .order-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 10px;
+    margin-bottom: 10px;
+    scrollbar-width: thin;
+}
+
+.qrrs-dashboard-container .order-filter-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--dx-border);
+    background: var(--dx-surface);
+    color: var(--dx-muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .15s ease;
+}
+
+.qrrs-dashboard-container .order-filter-btn:hover {
+    color: var(--dx-text);
+    border-color: var(--dx-border-strong);
+    transform: translateY(-1px);
+}
+
+.qrrs-dashboard-container .order-filter-btn.is-active {
+    background: var(--dx-accent);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 6px 14px -8px var(--dx-accent);
+}
 
 /* ---------- the status cards ---------- */
 .qrrs-dashboard-container .orders-stats-grid {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px;
-}
-.qrrs-dashboard-container .stat-card {
-    background: var(--dx-surface); color: var(--dx-text);
-    border: 1px solid var(--dx-border); border-top-width: 3px; border-radius: 14px;
-    padding: 12px 14px; box-shadow: var(--dx-shadow);
-    display: flex; flex-direction: column; gap: 4px; min-width: 0;
-}
-.qrrs-dashboard-container .stat-card small {
-    font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--dx-muted);
-}
-.qrrs-dashboard-container .stat-card strong { font-size: 22px; font-weight: 900; color: var(--dx-text); }
-
-/* the coloured top edge of each status card keeps its own colour in both themes */
-.qrrs-dashboard-container .stat-card[style*="#34495e"] { border-top-color: #34495e; }
-.qrrs-dashboard-container .stat-card[style*="#3498db"] { border-top-color: #3498db; }
-.qrrs-dashboard-container .stat-card[style*="#7c3aed"] { border-top-color: #7c3aed; }
-.qrrs-dashboard-container .stat-card[style*="#f39c12"] { border-top-color: #f39c12; }
-.qrrs-dashboard-container .stat-card[style*="#9b59b6"] { border-top-color: #9b59b6; }
-.qrrs-dashboard-container .stat-card[style*="#d35400"] { border-top-color: #d35400; }
-.qrrs-dashboard-container .stat-card[style*="#2ecc71"] { border-top-color: #2ecc71; }
-.qrrs-dashboard-container .stat-card[style*="#ff7675"] { border-top-color: #ff7675; }
-
-/* ---------- the order cards ---------- */
-.qrrs-dashboard-container .order-grid {
-    display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start;
-}
-.qrrs-dashboard-container .order-card {
-    background: var(--dx-surface); color: var(--dx-text);
-    border: 1px solid var(--dx-border); border-left-width: 4px; border-radius: 14px;
-    box-shadow: var(--dx-shadow); overflow: hidden; min-width: 0;
-    display: flex; flex-direction: column;
-}
-.qrrs-dashboard-container .order-card[style*="#34495e"] { border-left-color: #34495e; }
-.qrrs-dashboard-container .order-card[style*="#3498db"] { border-left-color: #3498db; }
-.qrrs-dashboard-container .order-card[style*="#7c3aed"] { border-left-color: #7c3aed; }
-.qrrs-dashboard-container .order-card[style*="#f39c12"] { border-left-color: #f39c12; }
-.qrrs-dashboard-container .order-card[style*="#9b59b6"] { border-left-color: #9b59b6; }
-.qrrs-dashboard-container .order-card[style*="#d35400"] { border-left-color: #d35400; }
-.qrrs-dashboard-container .order-card[style*="#2ecc71"] { border-left-color: #2ecc71; }
-.qrrs-dashboard-container .order-card[style*="#ff7675"] { border-left-color: #ff7675; }
-
-.qrrs-dashboard-container .card-head {
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
-    padding: 12px 14px; border-bottom: 1px solid var(--dx-border); background: var(--dx-surface-2);
-}
-.qrrs-dashboard-container .card-head strong { color: var(--dx-text) !important; }
-.qrrs-dashboard-container .card-head small { color: var(--dx-muted) !important; }
-.qrrs-dashboard-container .card-body { padding: 12px 14px; flex: 1; color: var(--dx-text); }
-.qrrs-dashboard-container .card-footer {
-    display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid var(--dx-border);
-}
-.qrrs-dashboard-container .card-body *,
-.qrrs-dashboard-container .card-footer small { color: inherit; }
-
-.qrrs-dashboard-container .status-badge {
-    display: inline-block; padding: 3px 9px; border-radius: 999px;
-    font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
-}
-.qrrs-dashboard-container .bill-row {
-    display: flex; justify-content: space-between; gap: 10px; padding: 6px 0;
-    border-bottom: 1px dashed var(--dx-border); font-size: 13px; color: var(--dx-text);
-}
-.qrrs-dashboard-container .bill-summary { margin-top: 8px; font-size: 13px; color: var(--dx-muted); }
-.qrrs-dashboard-container .bill-total { font-size: 16px; font-weight: 900; color: var(--dx-text); }
-
-/* ---------- buttons on the cards ---------- */
-.qrrs-dashboard-container .dash-btn,
-.qrrs-dashboard-container .btn-ready,
-.qrrs-dashboard-container .btn-cancel,
-.qrrs-dashboard-container .btn-process,
-.qrrs-dashboard-container .btn-serve,
-.qrrs-dashboard-container .btn-finalize,
-.qrrs-dashboard-container .btn-pay {
-    flex: 1 1 auto; min-height: 40px; padding: 9px 12px; border-radius: 10px;
-    font-size: 13px; font-weight: 800; cursor: pointer; border: 1px solid var(--dx-border);
-    background: var(--dx-surface-2); color: var(--dx-text);
-    transition: filter .15s ease, transform .15s ease;
-}
-.qrrs-dashboard-container .dash-btn:hover,
-.qrrs-dashboard-container .btn-ready:hover,
-.qrrs-dashboard-container .btn-cancel:hover,
-.qrrs-dashboard-container .btn-process:hover,
-.qrrs-dashboard-container .btn-serve:hover,
-.qrrs-dashboard-container .btn-finalize:hover,
-.qrrs-dashboard-container .btn-pay:hover { filter: brightness(1.06); }
-.qrrs-dashboard-container .dash-btn:active,
-.qrrs-dashboard-container .btn-ready:active,
-.qrrs-dashboard-container .btn-cancel:active,
-.qrrs-dashboard-container .btn-process:active,
-.qrrs-dashboard-container .btn-serve:active,
-.qrrs-dashboard-container .btn-finalize:active,
-.qrrs-dashboard-container .btn-pay:active { transform: scale(.98); }
-.qrrs-dashboard-container button[style*="width:100%"] { width: 100% !important; }
-.qrrs-dashboard-container .btn-cancel { color: #dc2626; border-color: rgba(220, 38, 38, .35); }
-.qrrs-dashboard-container .btn-ready,
-.qrrs-dashboard-container .btn-finalize,
-.qrrs-dashboard-container .btn-pay { background: var(--dx-accent); color: #fff; border-color: transparent; }
-
-/* ---------- the empty and loading message ---------- */
-.qrrs-dashboard-container .order-grid > div[style*="text-align:center"] {
-    grid-column: 1 / -1; color: var(--dx-muted); padding: 60px 16px !important;
-}
-
-/* keyboard focus is always visible */
-.qrrs-dashboard-container .order-dash-wrapper button:focus-visible {
-    outline: 2px solid var(--dx-accent); outline-offset: 2px;
-}
-
-/* ==========================================================================
-   SCREEN SIZES
-   ========================================================================== */
-
-/* min-width 576px: a large phone: four status cards in a row, two order cards */
-@media (min-width: 576px) {
-    .qrrs-dashboard-container .orders-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .qrrs-dashboard-container .order-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-/* min-width 768px: a tablet: the same, with more room */
-@media (min-width: 768px) {
-    .qrrs-dashboard-container .orders-stats-grid { gap: 12px; }
-    .qrrs-dashboard-container .stat-card strong { font-size: 24px; }
-    .qrrs-dashboard-container .order-grid { gap: 14px; }
-}
-
-/* min-width 992px: a desktop: three order cards across */
-@media (min-width: 992px) {
-    .qrrs-dashboard-container .order-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-/* ==========================================================================
-   STATUS CARDS: one row on desktop, two rows on tablet, and a side-scrolling
-   row on a phone. Each card has a faint icon behind its number.
-   ========================================================================== */
-
-/* phone (below 768px): one row that scrolls left and right */
-.qrrs-dashboard-container .orders-stats-grid {
-    display: flex; flex-wrap: nowrap; gap: 10px;
-    overflow-x: auto; overflow-y: hidden;
-    -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity; padding: 2px 2px 8px; margin-bottom: 14px;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    padding: 2px 2px 8px;
+    margin-bottom: 14px;
     scrollbar-width: thin;
 }
+
 .qrrs-dashboard-container .orders-stats-grid .stat-card {
-    flex: 0 0 132px; scroll-snap-align: start;
+    flex: 0 0 132px;
+    scroll-snap-align: start;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--dx-surface);
+    color: var(--dx-text);
+    border-style: solid;
+    border-width: 1.5px;
+    border-color: #64748b;
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: var(--dx-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease;
 }
 
-/* tablet (768px and up): two rows of four */
-@media (min-width: 768px) {
-    .qrrs-dashboard-container .orders-stats-grid {
-        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-        overflow: visible; padding: 0; scroll-snap-type: none;
-    }
-    .qrrs-dashboard-container .orders-stats-grid .stat-card { flex: none; }
+.qrrs-dashboard-container .stat-card:hover {
+    transform: translateY(-2px);
 }
 
-/* desktop (992px and up): all the cards in one row */
-@media (min-width: 992px) {
-    .qrrs-dashboard-container .orders-stats-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.qrrs-dashboard-container .stat-card small {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--dx-muted);
 }
 
-/* ---------- the icon behind each status number ---------- */
-.qrrs-dashboard-container .stat-card {
-    position: relative; overflow: hidden; isolation: isolate;
+.qrrs-dashboard-container .stat-card strong {
+    position: relative;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--dx-text);
 }
+
+/* exact matched status colors */
+.qrrs-dashboard-container .orders-stats-grid .stat-card--total {
+    border-color: #64748b;
+    background: linear-gradient(180deg, rgba(100, 116, 139, .14) 0%, var(--dx-surface) 100%);
+}
+.qrrs-dashboard-container .orders-stats-grid .stat-card--pending {
+    border-color: #38bdf8;
+    background: linear-gradient(180deg, rgba(56, 189, 248, .14) 0%, var(--dx-surface) 100%);
+}
+.qrrs-dashboard-container .orders-stats-grid .stat-card--verification {
+    border-color: #a855f7;
+    background: linear-gradient(180deg, rgba(168, 85, 247, .14) 0%, var(--dx-surface) 100%);
+}
+.qrrs-dashboard-container .orders-stats-grid .stat-card--preparing {
+    border-color: #f59e0b;
+    background: linear-gradient(180deg, rgba(245, 158, 11, .14) 0%, var(--dx-surface) 100%);
+}
+.qrrs-dashboard-container .orders-stats-grid .stat-card--served {
+    border-color: #c084fc;
+    background: linear-gradient(180deg, rgba(192, 132, 252, .14) 0%, var(--dx-surface) 100%);
+}
+.qrrs-dashboard-container .orders-stats-grid .stat-card--settling {
+    border-color: #f97316;
+    background: linear-gradient(180deg, rgba(249, 115, 22, .15) 0%, var(--dx-surface) 100%);
+}
+.qrrs-dashboard-container .orders-stats-grid .stat-card--completed {
+    border-color: #22c55e;
+    background: linear-gradient(180deg, rgba(34, 197, 94, .14) 0%, var(--dx-surface) 100%);
+}
+.qrrs-dashboard-container .orders-stats-grid .stat-card--cancelled {
+    border-color: #ef4444;
+    background: linear-gradient(180deg, rgba(239, 68, 68, .14) 0%, var(--dx-surface) 100%);
+}
+
+/* status label color accent */
+.qrrs-dashboard-container .stat-card--total small { color: #94a3b8; }
+.qrrs-dashboard-container .stat-card--pending small { color: #38bdf8; }
+.qrrs-dashboard-container .stat-card--verification small { color: #c084fc; }
+.qrrs-dashboard-container .stat-card--preparing small { color: #fbbf24; }
+.qrrs-dashboard-container .stat-card--served small { color: #d8b4fe; }
+.qrrs-dashboard-container .stat-card--settling small { color: #fb923c; }
+.qrrs-dashboard-container .stat-card--completed small { color: #4ade80; }
+.qrrs-dashboard-container .stat-card--cancelled small { color: #f87171; }
+
+/* selected state ring */
+.qrrs-dashboard-container .orders-stats-grid .stat-card--total.is-selected { box-shadow: 0 0 0 2px #94a3b8, var(--dx-shadow); }
+.qrrs-dashboard-container .orders-stats-grid .stat-card--pending.is-selected { box-shadow: 0 0 0 2px #38bdf8, var(--dx-shadow); }
+.qrrs-dashboard-container .orders-stats-grid .stat-card--verification.is-selected { box-shadow: 0 0 0 2px #a855f7, var(--dx-shadow); }
+.qrrs-dashboard-container .orders-stats-grid .stat-card--preparing.is-selected { box-shadow: 0 0 0 2px #f59e0b, var(--dx-shadow); }
+.qrrs-dashboard-container .orders-stats-grid .stat-card--served.is-selected { box-shadow: 0 0 0 2px #c084fc, var(--dx-shadow); }
+.qrrs-dashboard-container .orders-stats-grid .stat-card--settling.is-selected { box-shadow: 0 0 0 2px #f97316, var(--dx-shadow); }
+.qrrs-dashboard-container .orders-stats-grid .stat-card--completed.is-selected { box-shadow: 0 0 0 2px #22c55e, var(--dx-shadow); }
+.qrrs-dashboard-container .orders-stats-grid .stat-card--cancelled.is-selected { box-shadow: 0 0 0 2px #ef4444, var(--dx-shadow); }
+
+/* faint icon behind each status number */
 .qrrs-dashboard-container .stat-card::after {
-    content: ''; position: absolute; right: -8px; bottom: -10px; z-index: -1;
-    font-size: 58px; line-height: 1; opacity: .13; pointer-events: none;
+    content: '';
+    position: absolute;
+    right: -8px;
+    bottom: -10px;
+    z-index: -1;
+    font-size: 58px;
+    line-height: 1;
+    opacity: .14;
+    pointer-events: none;
     transform: rotate(-8deg);
 }
-.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(1)::after { content: '🧾'; }  /* Total */
-.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(2)::after { content: '⏳'; }  /* Pending */
-.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(3)::after { content: '📱'; }  /* QR review */
-.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(4)::after { content: '🍳'; }  /* Kitchen */
-.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(5)::after { content: '🍽️'; } /* Served */
-.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(6)::after { content: '💳'; }  /* Billing */
-.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(7)::after { content: '✅'; }  /* Completed */
-.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(8)::after { content: '✖️'; }  /* Cancelled */
-.qrrs-dashboard-container .stat-card strong { position: relative; }
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(1)::after { content: '🧾'; }
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(2)::after { content: '⏳'; }
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(3)::after { content: '📱'; }
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(4)::after { content: '🍳'; }
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(5)::after { content: '🍽️'; }
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(6)::after { content: '💳'; }
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(7)::after { content: '✅'; }
+.qrrs-dashboard-container .orders-stats-grid .stat-card:nth-child(8)::after { content: '✖️'; }
 
-/* ==========================================================================
-   ORDER GRID AND ORDER CARDS: the grid breathes, each card lifts when the
-   pointer is over it, the status edge glows, buttons press, and the cards
-   come in one after another. Motion is off for reduced-motion users.
-   ========================================================================== */
-
-/* the grid: a little air between the cards; empty state stays centred */
-.qrrs-dashboard-container .order-grid { gap: 14px; height: calc(100vh - 326px);  overflow-x: scroll; 
-    /* overflow: visible !important; */
-    grid-auto-rows: max-content;
+/* ---------- the order grid & cards ---------- */
+.qrrs-dashboard-container .order-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
     align-items: start;
     align-content: start;
-}
-.qrrs-dashboard-container .order-card {
-    flex: none;
+    grid-auto-rows: max-content;
+    height: calc(100vh - 326px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 2px;
 }
 
-/* the card itself */
-.qrrs-dashboard-container .order-card {
+.qrrs-dashboard-container .order-grid-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 80px 16px;
+    color: var(--dx-muted);
+    font-weight: 600;
+}
+
+.qrrs-dashboard-container .order-dash-wrapper .order-card {
     position: relative;
-    transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s ease, border-color .22s ease;
+    flex: none;
+    background: var(--dx-surface);
+    color: var(--dx-text);
+    border-style: solid;
+    border-width: 1.5px 1.5px 1.5px 5px;
+    border-color: #64748b;
+    border-left-color: #64748b;
+    border-radius: 14px;
+    box-shadow: var(--dx-shadow);
+    overflow: hidden;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s ease, border-color .22s ease, opacity .2s ease;
     animation: ordCardIn .4s cubic-bezier(.2, .8, .2, 1) both;
 }
+
+.qrrs-dashboard-container .order-card.is-busy {
+    opacity: .5;
+    pointer-events: none;
+}
+
+/* exact matched status border & left bar on order cards */
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-pending {
+    border-color: #38bdf8;
+    border-left-color: #38bdf8;
+}
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-awaiting_verification {
+    border-color: #a855f7;
+    border-left-color: #a855f7;
+}
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-preparing {
+    border-color: #f59e0b;
+    border-left-color: #f59e0b;
+}
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-ready {
+    border-color: #fb7185;
+    border-left-color: #fb7185;
+}
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-served,
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-out_for_delivery,
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-delivered {
+    border-color: #c084fc;
+    border-left-color: #c084fc;
+}
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-billing,
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-settle_bill,
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-awaiting_payment {
+    border-color: #f97316;
+    border-left-color: #f97316;
+}
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-completed {
+    border-color: #22c55e;
+    border-left-color: #22c55e;
+}
+.qrrs-dashboard-container .order-dash-wrapper .order-card.card-cancelled {
+    border-color: #ef4444;
+    border-left-color: #ef4444;
+}
+
+/* matching status badge border & dot color on order cards */
+.qrrs-dashboard-container .order-card.card-pending .status-badge { border-color: #38bdf8; color: #7dd3fc; }
+.qrrs-dashboard-container .order-card.card-pending .status-badge::before { background: #38bdf8; }
+
+.qrrs-dashboard-container .order-card.card-awaiting_verification .status-badge { border-color: #a855f7; color: #d8b4fe; }
+.qrrs-dashboard-container .order-card.card-awaiting_verification .status-badge::before { background: #a855f7; }
+
+.qrrs-dashboard-container .order-card.card-preparing .status-badge { border-color: #f59e0b; color: #fcd34d; }
+.qrrs-dashboard-container .order-card.card-preparing .status-badge::before { background: #f59e0b; }
+
+.qrrs-dashboard-container .order-card.card-ready .status-badge { border-color: #fb7185; color: #fda4af; }
+.qrrs-dashboard-container .order-card.card-ready .status-badge::before { background: #fb7185; }
+
+.qrrs-dashboard-container .order-card.card-served .status-badge,
+.qrrs-dashboard-container .order-card.card-out_for_delivery .status-badge,
+.qrrs-dashboard-container .order-card.card-delivered .status-badge { border-color: #c084fc; color: #e9d5ff; }
+.qrrs-dashboard-container .order-card.card-served .status-badge::before,
+.qrrs-dashboard-container .order-card.card-out_for_delivery .status-badge::before,
+.qrrs-dashboard-container .order-card.card-delivered .status-badge::before { background: #c084fc; }
+
+.qrrs-dashboard-container .order-card.card-billing .status-badge,
+.qrrs-dashboard-container .order-card.card-settle_bill .status-badge,
+.qrrs-dashboard-container .order-card.card-awaiting_payment .status-badge { border-color: #f97316; color: #fdba74; }
+.qrrs-dashboard-container .order-card.card-billing .status-badge::before,
+.qrrs-dashboard-container .order-card.card-settle_bill .status-badge::before,
+.qrrs-dashboard-container .order-card.card-awaiting_payment .status-badge::before { background: #f97316; }
+
+.qrrs-dashboard-container .order-card.card-completed .status-badge { border-color: #22c55e; color: #86efac; }
+.qrrs-dashboard-container .order-card.card-completed .status-badge::before { background: #22c55e; }
+
+.qrrs-dashboard-container .order-card.card-cancelled .status-badge { border-color: #ef4444; color: #fca5a5; }
+.qrrs-dashboard-container .order-card.card-cancelled .status-badge::before { background: #ef4444; }
+
 .qrrs-dashboard-container .order-card:nth-child(1) { animation-delay: .02s; }
 .qrrs-dashboard-container .order-card:nth-child(2) { animation-delay: .06s; }
 .qrrs-dashboard-container .order-card:nth-child(3) { animation-delay: .10s; }
 .qrrs-dashboard-container .order-card:nth-child(4) { animation-delay: .14s; }
 .qrrs-dashboard-container .order-card:nth-child(5) { animation-delay: .18s; }
 .qrrs-dashboard-container .order-card:nth-child(n+6) { animation-delay: .22s; }
+
 @keyframes ordCardIn {
     from { opacity: 0; transform: translateY(10px) scale(.985); }
     to   { opacity: 1; transform: none; }
 }
 
-/* the header of the card: the table name reads first */
-.qrrs-dashboard-container .card-head strong { font-size: 17px; letter-spacing: -.2px; }
-.qrrs-dashboard-container .card-head small { font-size: 12px; }
+.qrrs-dashboard-container .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--dx-border);
+    background: var(--dx-surface-2);
+}
 
-/* the status badge: a soft pulse while the order is waiting */
+.qrrs-dashboard-container .card-table-name {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -.2px;
+    color: var(--dx-text);
+}
+
+.qrrs-dashboard-container .card-meta {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--dx-muted);
+}
+
+.qrrs-dashboard-container .card-head-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.qrrs-dashboard-container .card-flags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.qrrs-dashboard-container .flag-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+
+.qrrs-dashboard-container .flag-badge--big {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.qrrs-dashboard-container .flag-badge--low {
+    background: #fef3c7;
+    color: #92400e;
+}
+
 .qrrs-dashboard-container .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    background: var(--dx-surface);
+    color: var(--dx-text);
+    border: 1px solid var(--dx-border-strong);
     box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 40%, transparent);
 }
-.qrrs-dashboard-container .order-card[class*="pending"] .status-badge,
-.qrrs-dashboard-container .order-card[class*="verif"] .status-badge {
+
+.qrrs-dashboard-container .status-badge::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .95;
+    flex: 0 0 auto;
+}
+
+.qrrs-dashboard-container .order-card.card-pending .status-badge,
+.qrrs-dashboard-container .order-card.card-awaiting_verification .status-badge {
     animation: ordPulse 2.2s ease-out infinite;
 }
+
 @keyframes ordPulse {
     0%   { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); }
     70%  { box-shadow: 0 0 0 7px transparent; }
     100% { box-shadow: 0 0 0 0 transparent; }
 }
 
-/* hover (mouse only): the card lifts and its edge brightens */
+.qrrs-dashboard-container .card-body {
+    padding: 12px 14px;
+    flex: 1;
+    color: var(--dx-text);
+}
+
+/* ---------- order items ---------- */
+.qrrs-dashboard-container .order-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--dx-border);
+    color: var(--dx-text);
+}
+
+.qrrs-dashboard-container .order-item-row:last-child {
+    margin-bottom: 0;
+    padding-bottom: 2px;
+    border-bottom: 0;
+}
+
+.qrrs-dashboard-container .order-item-row.is-additional {
+    color: #8b5cf6;
+    font-style: italic;
+}
+
+.qrrs-dashboard-container .order-item-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.qrrs-dashboard-container .order-item-qty {
+    font-weight: 800;
+    margin-right: 4px;
+}
+
+.qrrs-dashboard-container .order-item-tag {
+    color: #8b5cf6;
+    font-weight: 800;
+    font-style: normal;
+    margin-right: 4px;
+}
+
+.qrrs-dashboard-container .order-item-low {
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 10px;
+    font-weight: 800;
+    font-style: normal;
+    padding: 2px 6px;
+    border-radius: 5px;
+    margin-left: 4px;
+    vertical-align: middle;
+}
+
+.qrrs-dashboard-container .order-item-variant {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 3px;
+    margin-left: 14px;
+    color: #e67e22;
+    font-style: normal;
+    font-weight: 600;
+}
+
+.qrrs-dashboard-container .order-item-variant .material-icons-outlined {
+    font-size: 14px;
+}
+
+.qrrs-dashboard-container .order-item-price {
+    font-weight: 700;
+    font-style: normal;
+    color: var(--dx-text);
+    white-space: nowrap;
+}
+
+/* ---------- billing summary ---------- */
+.qrrs-dashboard-container .bill-summary {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--dx-surface-2);
+    border: 1px solid var(--dx-border);
+    font-size: 13px;
+    color: var(--dx-muted);
+}
+
+.qrrs-dashboard-container .bill-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px dashed var(--dx-border);
+    font-size: 13px;
+    color: var(--dx-text);
+}
+
+.qrrs-dashboard-container .bill-row:last-of-type {
+    border-bottom: 0;
+}
+
+.qrrs-dashboard-container .bill-total {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 2px dashed #27ae60 !important;
+    border-bottom: 0 !important;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--dx-text);
+}
+
+.qrrs-dashboard-container .bill-actual-note {
+    display: block;
+    text-align: right;
+    color: var(--dx-muted);
+    margin-top: 2px;
+}
+
+/* ---------- delivery customer box ---------- */
+.qrrs-dashboard-container .delivery-customer-box {
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid rgba(59, 130, 246, .35);
+    border-radius: 10px;
+    background: color-mix(in srgb, #3b82f6 9%, var(--dx-surface-2));
+    font-size: 13px;
+    color: var(--dx-text);
+}
+
+.qrrs-dashboard-container .delivery-customer-title {
+    display: block;
+    font-weight: 800;
+    margin-bottom: 4px;
+}
+
+.qrrs-dashboard-container .delivery-customer-phone {
+    color: var(--dx-accent);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.qrrs-dashboard-container .delivery-customer-phone:hover {
+    text-decoration: underline;
+}
+
+.qrrs-dashboard-container .delivery-customer-address {
+    display: block;
+    margin-top: 4px;
+    white-space: pre-line;
+}
+
+.qrrs-dashboard-container .delivery-customer-note {
+    display: block;
+    margin-top: 5px;
+    color: var(--dx-muted);
+}
+
+/* ---------- kot utility row ---------- */
+.qrrs-dashboard-container .card-kot-row {
+    padding: 8px 14px 0;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.qrrs-dashboard-container .btn-kot {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--dx-surface-2);
+    border: 1px solid var(--dx-border-strong);
+    color: var(--dx-text);
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color .15s ease, color .15s ease, transform .15s ease;
+}
+
+.qrrs-dashboard-container .btn-kot:hover {
+    border-color: var(--dx-accent);
+    color: var(--dx-accent);
+}
+
+.qrrs-dashboard-container .btn-kot:active {
+    transform: scale(.97);
+}
+
+/* ---------- card footer & action buttons ---------- */
+.qrrs-dashboard-container .card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px 14px;
+    margin-top: 10px;
+    border-top: 1px solid var(--dx-border);
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: .2px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    background: var(--dx-surface-2);
+    color: var(--dx-text);
+    box-shadow: 0 8px 18px -12px rgba(0, 0, 0, .55);
+    transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn.is-full {
+    flex-basis: 100%;
+    width: 100%;
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn .material-icons-outlined {
+    font-size: 18px;
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn:active {
+    transform: scale(.97);
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .35), transparent 60%);
+    opacity: 0;
+    transform: scale(.4);
+    transition: opacity .35s ease, transform .35s ease;
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn:active::after {
+    opacity: 1;
+    transform: scale(1.4);
+    transition: none;
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn.btn-ready {
+    background: linear-gradient(135deg, #fb7185, #e11d48);
+    color: #fff;
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn.btn-process {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #fff;
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn.btn-serve {
+    background: linear-gradient(135deg, #c084fc, #9333ea);
+    color: #fff;
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn.btn-finalize {
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: #fff;
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn.btn-pay {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff;
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn.btn-cancel {
+    background: transparent;
+    color: #ef4444;
+    border: 1.5px solid rgba(239, 68, 68, .55);
+    box-shadow: none;
+}
+
+.qrrs-dashboard-container .card-footer .dash-btn.btn-cancel:hover {
+    background: rgba(239, 68, 68, .1);
+}
+
+.qrrs-dashboard-container .order-dash-wrapper button:focus-visible {
+    outline: 2px solid var(--dx-accent);
+    outline-offset: 2px;
+}
+
 @media (hover: hover) and (pointer: fine) {
     .qrrs-dashboard-container .order-card:hover {
         transform: translateY(-3px);
         box-shadow: 0 18px 32px -16px rgba(0, 0, 0, .45);
-        border-color: color-mix(in srgb, var(--dx-accent) 40%, var(--dx-border));
     }
 }
-/* a touch press gives the same feedback */
-.qrrs-dashboard-container .order-card:active { transform: scale(.985); }
 
-/* the footer buttons respond to the pointer and to the keyboard */
-.qrrs-dashboard-container .card-footer button { position: relative; overflow: hidden; }
-.qrrs-dashboard-container .card-footer button::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .35), transparent 60%);
-    opacity: 0; transform: scale(.4); transition: opacity .35s ease, transform .35s ease;
-}
-.qrrs-dashboard-container .card-footer button:active::after { opacity: 1; transform: scale(1.4); transition: none; }
-.qrrs-dashboard-container .card-footer button:active { transform: scale(.97); }
-.qrrs-dashboard-container .card-footer button:focus-visible {
-    outline: 2px solid var(--dx-accent); outline-offset: 2px;
+.qrrs-dashboard-container .order-card:active {
+    transform: scale(.985);
 }
 
-/* a card that is being updated dims a little */
-.qrrs-dashboard-container .order-card[style*="opacity"] { transition: opacity .2s ease; }
-
-/* reduced motion: no movement */
 @media (prefers-reduced-motion: reduce) {
     .qrrs-dashboard-container .order-card,
     .qrrs-dashboard-container .order-card *,
-    .qrrs-dashboard-container .card-footer button::after { animation: none !important; transition: none !important; }
-    .qrrs-dashboard-container .order-card:hover { transform: none; }
+    .qrrs-dashboard-container .sound-control,
+    .qrrs-dashboard-container .sound-control * {
+        animation: none !important;
+        transition: none !important;
+    }
+    .qrrs-dashboard-container .order-card:hover {
+        transform: none;
+    }
 }
 
 /* ==========================================================================
-   READABLE ORDER CARDS (light and dark):
-   - the status badge is a clear pill with its own dot, readable in both themes
-   - the item list inside a card follows the theme (no white boxes in dark mode)
-   - the small buttons on a card (Print KOT) are visible in both themes
+   SCREEN SIZES (576px, 768px, 992px)
    ========================================================================== */
-
-/* the status badge: a clear pill, with a dot in the status colour */
-.qrrs-dashboard-container .status-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 10px; border-radius: 999px;
-    font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
-    background: var(--dx-surface-2) !important;
-    color: var(--dx-text) !important;
-    border: 1px solid var(--dx-border-strong) !important;
-}
-.qrrs-dashboard-container .status-badge::before {
-    content: ''; width: 7px; height: 7px; border-radius: 50%;
-    background: currentColor; opacity: .9; flex: 0 0 auto;
+@media (min-width: 576px) {
+    .qrrs-dashboard-container .order-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .qrrs-dashboard-container .card-footer .dash-btn:not(.is-full) {
+        flex: 1 1 0;
+    }
 }
 
-/* the item list and the bill boxes inside a card follow the theme */
-.qrrs-dashboard-container .order-card [style*="background:#fff"],
-.qrrs-dashboard-container .order-card [style*="background: #fff"],
-.qrrs-dashboard-container .order-card [style*="background:#f8fafc"],
-.qrrs-dashboard-container .order-card [style*="background: #f8fafc"] {
-    background: var(--dx-surface-2) !important;
-    color: var(--dx-text) !important;
-    border-color: var(--dx-border) !important;
-}
-.qrrs-dashboard-container .order-card [style*="color:#2d3436"],
-.qrrs-dashboard-container .order-card [style*="color: #2d3436"],
-.qrrs-dashboard-container .order-card [style*="color:#334155"],
-.qrrs-dashboard-container .order-card [style*="color: #334155"] {
-    color: var(--dx-text) !important;
-}
-.qrrs-dashboard-container .order-card [style*="color:#888"],
-.qrrs-dashboard-container .order-card [style*="color: #888"] {
-    color: var(--dx-muted) !important;
+@media (min-width: 768px) {
+    .qrrs-dashboard-container .stat-card strong {
+        font-size: 24px;
+    }
+    .qrrs-dashboard-container .orders-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        overflow: visible;
+        padding: 0;
+        scroll-snap-type: none;
+    }
+    .qrrs-dashboard-container .orders-stats-grid .stat-card {
+        flex: none;
+    }
 }
 
-/* small buttons on a card (Print KOT and similar): readable in both themes */
-.qrrs-dashboard-container .order-card button:not(.btn-ready):not(.btn-process):not(.btn-serve):not(.btn-finalize):not(.btn-pay):not(.btn-cancel) {
-    color: var(--dx-text) !important;
-    border: 1px solid var(--dx-border-strong) !important;
-    background: var(--dx-surface-2) !important;
-    opacity: 1 !important;
-}
-.qrrs-dashboard-container .order-card button:not(.btn-ready):not(.btn-process):not(.btn-serve):not(.btn-finalize):not(.btn-pay):not(.btn-cancel):hover {
-    border-color: var(--dx-accent) !important; color: var(--dx-accent) !important;
-}
-
-/* the main action buttons keep their own bright colour, with white text */
-.qrrs-dashboard-container .order-card .btn-ready,
-.qrrs-dashboard-container .order-card .btn-process,
-.qrrs-dashboard-container .order-card .btn-serve,
-.qrrs-dashboard-container .order-card .btn-finalize,
-.qrrs-dashboard-container .order-card .btn-pay {
-    color: #fff !important;
+@media (min-width: 992px) {
+    .qrrs-dashboard-container .orders-stats-grid {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+    .qrrs-dashboard-container .order-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
