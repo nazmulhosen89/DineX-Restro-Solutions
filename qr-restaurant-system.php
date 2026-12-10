@@ -406,6 +406,13 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             ['qrrs-dashboard-pro'],
             (string) @filemtime( QRRS_PATH . 'assets/css/tables-pro.css' ) ?: '1'
         );
+        // Billing & POS: responsive, light and dark (only changes the billing page)
+        wp_enqueue_style(
+            'qrrs-billing-pro',
+            QRRS_URL . 'assets/css/billing-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/billing-pro.css' ) ?: '1'
+        );        
 
         // Reports: light and dark, no nested scroll bars (only changes the dashboard)
         wp_enqueue_style(
