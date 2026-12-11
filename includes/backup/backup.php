@@ -4,7 +4,6 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 /**
  * Backup (administrator only).
  *  - Exports every qrrs_ table and the plugin's settings to one JSON file.
- *  - Restore is a separate step, added after this backup is tested.
  */
 
 function qrrs_backup_tables() {
@@ -15,7 +14,7 @@ function qrrs_backup_tables() {
 
 function qrrs_backup_options() {
     global $wpdb;
-    $out = [];
+    $out  = [];
     $rows = $wpdb->get_results( $wpdb->prepare(
         "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s",
         $wpdb->esc_like( 'qrrs_' ) . '%'
@@ -32,7 +31,9 @@ add_action( 'admin_post_qrrs_backup_export', function () {
     }
     check_admin_referer( 'qrrs_backup_export' );
     global $wpdb;
-    if ( function_exists( 'qrrs_audit' ) ) { qrrs_audit( 'backup_downloaded', 'backup', 0, [], 0 ); }
+    if ( function_exists( 'qrrs_audit' ) ) {
+        qrrs_audit( 'backup_downloaded', 'backup', 0, [], 0 );
+    }
 
     nocache_headers();
     $file = 'dinex-backup-' . current_time( 'Ymd-His' ) . '.json';
@@ -56,7 +57,7 @@ add_action( 'admin_post_qrrs_backup_export', function () {
 
 function qrrs_backup_render() {
     if ( ! current_user_can( 'administrator' ) ) {
-        echo '<div class="qrrs-card" style="padding:20px;">Backup is for the administrator only.</div>';
+        echo '<div class="qrrs-bkp-page"><div class="qrrs-bkp-card">Backup is for the administrator only.</div></div>';
         return;
     }
     $tables = qrrs_backup_tables();
@@ -67,15 +68,36 @@ function qrrs_backup_render() {
     }
     $url = wp_nonce_url( admin_url( 'admin-post.php?action=qrrs_backup_export' ), 'qrrs_backup_export' );
     ?>
-    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:24px; max-width:720px;">
-        <h3 style="margin:0 0 6px; font-size:20px; color:#1e293b;">Backup</h3>
-        <p style="color:#64748b; font-size:14px; margin:0 0 18px;">Download a full copy of your restaurant data and settings. Keep this file in a safe place.</p>
-        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px;">
-            <div style="background:#f8fafc; border-radius:10px; padding:12px 16px;"><small style="color:#64748b;">Tables</small><br><strong><?php echo count( $tables ); ?></strong></div>
-            <div style="background:#f8fafc; border-radius:10px; padding:12px 16px;"><small style="color:#64748b;">Total records</small><br><strong><?php echo number_format( $total ); ?></strong></div>
+    <div class="qrrs-bkp-card">
+        <div class="qrrs-bkp-header">
+            <div class="qrrs-bkp-title-wrap">
+                <span class="qrrs-bkp-icon-badge">
+                    <span class="material-icons-outlined">cloud_download</span>
+                </span>
+                <div>
+                    <h3 class="qrrs-bkp-title">Backup</h3>
+                    <p class="qrrs-bkp-desc">Download a full copy of your restaurant data and settings. Keep this file in a safe place.</p>
+                </div>
+            </div>
         </div>
-        <a href="<?php echo esc_url( $url ); ?>" style="display:inline-flex; align-items:center; gap:8px; background:#2563eb; color:#fff; padding:12px 20px; border-radius:10px; font-weight:600; text-decoration:none;">⬇ Download backup (JSON)</a>
-        <p style="color:#94a3b8; font-size:12px; margin:16px 0 0;">Restore from this file will be added in the next step, after you have checked a backup file.</p>
+
+        <div class="qrrs-bkp-stats">
+            <div class="qrrs-bkp-stat">
+                <small class="qrrs-bkp-stat-label">Tables</small>
+                <strong class="qrrs-bkp-stat-value"><?php echo count( $tables ); ?></strong>
+            </div>
+            <div class="qrrs-bkp-stat">
+                <small class="qrrs-bkp-stat-label">Total records</small>
+                <strong class="qrrs-bkp-stat-value"><?php echo number_format_i18n( $total ); ?></strong>
+            </div>
+        </div>
+
+        <a href="<?php echo esc_url( $url ); ?>" class="qrrs-bkp-btn-primary">
+            <span class="material-icons-outlined">download</span>
+            <span>Download backup (JSON)</span>
+        </a>
+
+        <p class="qrrs-bkp-footnote">Exports all plugin tables and settings into a single JSON snapshot.</p>
     </div>
     <?php
 }
