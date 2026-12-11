@@ -3,6 +3,70 @@
    Light & Dark theme compatible via --dx-* tokens
    ========================================================================== */
 
+:root {
+    --att-backdrop: rgba(15, 23, 42, 0.56);
+    --att-surface: var(--dx-surface, #ffffff);
+    --att-surface-2: var(--dx-surface-2, #f8fafc);
+    --att-text: var(--dx-text, #0f172a);
+    --att-muted: var(--dx-muted, #64748b);
+    --att-border: var(--dx-border, #e2e8f0);
+    --att-border-strong: var(--dx-border-strong, #cbd5e1);
+    --att-row-alt: rgba(15, 23, 42, 0.025);
+    --att-row-hover: rgba(59, 130, 246, 0.08);
+    --att-scroll-track: rgba(15, 23, 42, 0.06);
+    --att-scroll-thumb: rgba(100, 116, 139, 0.35);
+    --att-scroll-thumb-hover: rgba(100, 116, 139, 0.58);
+    --att-modal-shadow: 0 22px 54px rgba(15, 23, 42, 0.2);
+}
+
+.dark,
+.dark-mode,
+.theme-dark,
+[data-theme="dark"],
+[data-mode="dark"],
+.qrrs-dashboard-container.is-dark,
+.qrrs-dashboard-container[data-theme="dark"] {
+    --att-backdrop: rgba(2, 6, 23, 0.78);
+    --att-surface: var(--dx-surface, #141b2d);
+    --att-surface-2: var(--dx-surface-2, #1b243b);
+    --att-text: var(--dx-text, #f8fafc);
+    --att-muted: var(--dx-muted, #94a3b8);
+    --att-border: var(--dx-border, #263149);
+    --att-border-strong: var(--dx-border-strong, #334155);
+    --att-row-alt: rgba(255, 255, 255, 0.02);
+    --att-row-hover: rgba(59, 130, 246, 0.12);
+    --att-scroll-track: rgba(15, 23, 42, 0.35);
+    --att-scroll-thumb: rgba(148, 163, 184, 0.35);
+    --att-scroll-thumb-hover: rgba(148, 163, 184, 0.58);
+    --att-modal-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+}
+
+.light,
+.light-mode,
+.theme-light,
+[data-theme="light"],
+[data-mode="light"],
+.qrrs-dashboard-container.is-light,
+.qrrs-dashboard-container[data-theme="light"] {
+    --att-backdrop: rgba(15, 23, 42, 0.56);
+    --att-surface: var(--dx-surface, #ffffff);
+    --att-surface-2: var(--dx-surface-2, #f8fafc);
+    --att-text: var(--dx-text, #0f172a);
+    --att-muted: var(--dx-muted, #64748b);
+    --att-border: var(--dx-border, #e2e8f0);
+    --att-border-strong: var(--dx-border-strong, #cbd5e1);
+    --att-row-alt: rgba(15, 23, 42, 0.025);
+    --att-row-hover: rgba(59, 130, 246, 0.08);
+    --att-scroll-track: rgba(15, 23, 42, 0.06);
+    --att-scroll-thumb: rgba(100, 116, 139, 0.35);
+    --att-scroll-thumb-hover: rgba(100, 116, 139, 0.58);
+    --att-modal-shadow: 0 22px 54px rgba(15, 23, 42, 0.2);
+}
+
+.qrrs-hide {
+    display: none !important;
+}
+
 .qrrs-dashboard-container .qrrs-hr-wrap {
     color: var(--dx-text);
 }
@@ -40,6 +104,7 @@
         overflow-x: visible;
         padding-bottom: 0;
     }
+
     .qrrs-dashboard-container .qrrs-hr-kpi--wide {
         grid-column: span 2;
     }
@@ -499,9 +564,14 @@
 .qrrs-dashboard-container .qrrs-hr-actions-end {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+}
+
+.qrrs-dashboard-container .qrrs-hr-actions-end > * {
+    margin: 0 !important;
 }
 
 .qrrs-dashboard-container .qrrs-hr-act-group {
@@ -521,7 +591,68 @@
     font-size: 13px;
 }
 
-.qrrs-dashboard-container .qrrs-hr-badge {
+/* ---------- shared HR tables (main & modal) ---------- */
+.qrrs-dashboard-container .qrrs-hr-wrap .qrrs-acc-table-responsive,
+.qrrs-hr-modal-table-wrap {
+    border: 1px solid var(--att-border);
+    border-radius: 12px;
+    overflow-x: auto;
+    background: var(--att-surface);
+}
+
+.qrrs-dashboard-container .qrrs-hr-wrap .qrrs-acc-table,
+.qrrs-hr-modal-body .qrrs-acc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin: 0;
+}
+
+.qrrs-dashboard-container .qrrs-hr-wrap .qrrs-acc-table thead th,
+.qrrs-hr-modal-body .qrrs-acc-table thead th {
+    background: var(--att-surface-2);
+    color: var(--att-muted);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding: 11px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--att-border-strong);
+    white-space: nowrap;
+}
+
+.qrrs-dashboard-container .qrrs-hr-wrap .qrrs-acc-table tbody td,
+.qrrs-hr-modal-body .qrrs-acc-table tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--att-border);
+    color: var(--att-text);
+    vertical-align: middle;
+}
+
+.qrrs-dashboard-container .qrrs-hr-wrap .qrrs-acc-table tbody tr:last-child td,
+.qrrs-hr-modal-body .qrrs-acc-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.qrrs-dashboard-container .qrrs-hr-wrap .qrrs-acc-table tbody tr:hover,
+.qrrs-hr-modal-body .qrrs-acc-table tbody tr:hover {
+    background: var(--att-row-hover);
+}
+
+.qrrs-acc-table .qrrs-hr-row-muted td {
+    color: var(--att-muted);
+    padding: 8px 12px;
+    border: 1px solid var(--att-border);
+}
+
+.qrrs-acc-table .qrrs-hr-row-muted td:first-child {
+    color: var(--att-text);
+    font-weight: 600;
+}
+
+.qrrs-dashboard-container .qrrs-hr-badge,
+.qrrs-hr-modal-body .qrrs-hr-badge {
     display: inline-block;
     padding: 3px 9px;
     border-radius: 7px;
@@ -529,30 +660,35 @@
     font-weight: 800;
 }
 
-.qrrs-dashboard-container .qrrs-hr-badge--ok {
+.qrrs-dashboard-container .qrrs-hr-badge--ok,
+.qrrs-hr-modal-body .qrrs-hr-badge--ok {
     background: rgba(34, 197, 94, .16);
     color: #22c55e;
 }
 
-.qrrs-dashboard-container .qrrs-hr-badge--warn {
+.qrrs-dashboard-container .qrrs-hr-badge--warn,
+.qrrs-hr-modal-body .qrrs-hr-badge--warn {
     background: rgba(245, 158, 11, .16);
     color: #f59e0b;
 }
 
-.qrrs-dashboard-container .qrrs-hr-badge--err {
+.qrrs-dashboard-container .qrrs-hr-badge--err,
+.qrrs-hr-modal-body .qrrs-hr-badge--err {
     background: rgba(239, 68, 68, .16);
     color: #ef4444;
 }
 
-.qrrs-dashboard-container .qrrs-hr-badge--info {
+.qrrs-dashboard-container .qrrs-hr-badge--info,
+.qrrs-hr-modal-body .qrrs-hr-badge--info {
     background: rgba(56, 189, 248, .16);
     color: #38bdf8;
 }
 
-.qrrs-dashboard-container .qrrs-hr-badge--neutral {
-    background: var(--dx-surface-2);
-    color: var(--dx-muted);
-    border: 1px solid var(--dx-border);
+.qrrs-dashboard-container .qrrs-hr-badge--neutral,
+.qrrs-hr-modal-body .qrrs-hr-badge--neutral {
+    background: var(--att-surface-2);
+    color: var(--att-muted);
+    border: 1px solid var(--att-border);
 }
 
 .qrrs-dashboard-container .qrrs-hr-link-remove {
@@ -571,7 +707,7 @@
 }
 
 .qrrs-dashboard-container .qrrs-hr-row-muted {
-    color: var(--dx-muted);
+    color: var(--att-muted);
 }
 
 .qrrs-dashboard-container .qrrs-hr-deduct {
@@ -583,21 +719,36 @@
 
 .qrrs-dashboard-container .qrrs-hr-footnote {
     font-size: 12px;
-    color: var(--dx-muted);
+    color: var(--att-muted);
     margin-top: 12px;
     line-height: 1.5;
 }
 
-.qrrs-dashboard-container .qrrs-hr-totals-row {
+.qrrs-dashboard-container .qrrs-hr-totals-row,
+.qrrs-hr-modal-body .qrrs-hr-totals-row,
+.qrrs-hr-modal-card .qrrs-hr-totals-row {
     display: flex;
-    gap: 18px;
+    gap: 10px;
     flex-wrap: wrap;
     margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid var(--dx-border);
-    font-size: 13.5px;
+    padding-top: 14px;
+    border-top: 1px solid var(--att-border);
+    flex-shrink: 0;
+}
+
+.qrrs-dashboard-container .qrrs-hr-totals-row > span,
+.qrrs-hr-modal-body .qrrs-hr-totals-row > span,
+.qrrs-hr-modal-card .qrrs-hr-totals-row > span {
+    flex: 1 1 130px;
+    background: var(--att-surface-2);
+    border: 1px solid var(--att-border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 12.5px;
     font-weight: 800;
-    color: var(--dx-text);
+    color: var(--att-text);
+    text-align: center;
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease;
 }
 
 /* ---------- staff list items ---------- */
@@ -741,17 +892,19 @@
     color: #ef4444;
 }
 
-/* ---------- attendance detail modal ---------- */
+/* ---------- attendance detail modal & scrollable table ---------- */
 .qrrs-hr-modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, .65);
-    backdrop-filter: blur(4px);
+    background: var(--att-backdrop);
+    backdrop-filter: blur(6px);
     display: none;
     align-items: center;
     justify-content: center;
-    z-index: 99999;
-    padding: 16px;
+    z-index: 999999;
+    padding: 18px;
+    box-sizing: border-box;
+    transition: background-color .2s ease;
 }
 
 .qrrs-hr-modal-overlay.is-open {
@@ -759,34 +912,198 @@
 }
 
 .qrrs-hr-modal-card {
-    background: var(--dx-surface, #1e293b);
-    color: var(--dx-text, #f8fafc);
-    border: 1px solid var(--dx-border-strong, #334155);
-    border-radius: 16px;
-    max-width: 900px;
-    width: 100%;
-    max-height: 90vh;
-    overflow: auto;
-    padding: 20px;
     position: relative;
-    box-shadow: 0 22px 50px rgba(0, 0, 0, .45);
+    background: var(--att-surface);
+    color: var(--att-text);
+    border: 1px solid var(--att-border-strong);
+    border-radius: 16px;
+    max-width: 880px;
+    width: 100%;
+    max-height: 88vh;
+    padding: 18px 20px 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--att-modal-shadow);
+    box-sizing: border-box;
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.qrrs-hr-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--att-surface-2);
+    border-bottom: 1px solid var(--att-border);
+    flex-shrink: 0;
+}
+
+.qrrs-hr-modal-title {
+    font-size: 15.5px;
+    font-weight: 800;
+    line-height: 1.35;
+    margin: 0 0 14px;
+    padding: 2px 42px 12px 0;
+    border-bottom: 1px solid var(--att-border);
+    color: var(--att-text);
+    flex-shrink: 0;
+    transition: color .2s ease, border-color .2s ease;
+}
+
+.qrrs-hr-modal-header .qrrs-hr-modal-title {
+    margin: 0;
+    padding: 0;
+    border-bottom: none;
 }
 
 .qrrs-hr-modal-close {
     position: absolute;
-    right: 14px;
-    top: 10px;
-    border: none;
-    background: none;
-    color: var(--dx-muted, #94a3b8);
-    font-size: 24px;
+    top: 14px;
+    right: 16px;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    padding: 0;
+    margin: 0;
+    border-radius: 8px;
+    border: 1px solid var(--att-border-strong);
+    background: var(--att-surface-2);
+    color: var(--att-muted);
+    font-size: 20px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
 }
 
-.qrrs-hr-modal-title {
-    font-size: 16px;
+.qrrs-hr-modal-header .qrrs-hr-modal-close {
+    position: static;
+}
+
+.qrrs-hr-modal-close:hover {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #ffffff;
+    transform: scale(1.04);
+}
+
+.qrrs-hr-modal-body {
+    padding: 16px 18px 18px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table {
+    display: block;
+    width: 100%;
+    max-height: 56vh;
+    overflow: auto;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--att-border);
+    border-radius: 12px;
+    background: var(--att-surface);
+    font-size: 13px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--att-scroll-thumb) transparent;
+    transition: background-color .2s ease, border-color .2s ease;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table thead,
+.qrrs-hr-modal-card .qrrs-acc-table tbody,
+.qrrs-hr-modal-card .qrrs-acc-table tr {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    min-width: 560px;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table thead,
+.qrrs-hr-modal-body .qrrs-acc-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table thead th {
+    background: var(--att-surface-2);
+    color: var(--att-muted);
+    font-size: 11px;
     font-weight: 800;
-    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--att-border-strong);
+    border-right: 1px solid var(--att-border);
+    white-space: nowrap;
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table thead th:last-child {
+    border-right: none;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table tbody td {
+    padding: 9px 12px;
+    color: var(--att-text);
+    border-bottom: 1px solid var(--att-border);
+    border-right: 1px solid var(--att-border);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color .15s ease, color .15s ease, border-color .2s ease;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table tbody td:last-child {
+    border-right: none;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table tbody tr:nth-child(even) td {
+    background: var(--att-row-alt);
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table tbody tr:hover td {
+    background: var(--att-row-hover);
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table tbody tr.qrrs-hr-row-muted td {
+    color: var(--att-muted);
+    opacity: .88;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table tbody tr.qrrs-hr-row-muted td:first-child {
+    color: var(--att-text);
+    font-weight: 600;
+    opacity: .95;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table::-webkit-scrollbar-track {
+    background: var(--att-scroll-track);
+    border-radius: 999px;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table::-webkit-scrollbar-thumb {
+    background: var(--att-scroll-thumb);
+    border-radius: 999px;
+}
+
+.qrrs-hr-modal-card .qrrs-acc-table::-webkit-scrollbar-thumb:hover {
+    background: var(--att-scroll-thumb-hover);
 }
 
 .qrrs-hr-pdf-holder {
@@ -796,4 +1113,54 @@
     width: 900px;
     background: #ffffff;
     color: #0f172a;
+}
+
+@media (max-width: 640px) {
+    .qrrs-hr-modal-overlay {
+        padding: 10px;
+    }
+
+    .qrrs-hr-modal-card {
+        max-height: 92vh;
+        padding: 14px 14px 16px;
+        border-radius: 14px;
+    }
+
+    .qrrs-hr-modal-title {
+        font-size: 14.5px;
+        padding: 2px 38px 11px 0;
+        margin-bottom: 12px;
+    }
+
+    .qrrs-hr-modal-close {
+        top: 11px;
+        right: 12px;
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+        font-size: 18px;
+    }
+
+    .qrrs-hr-modal-card .qrrs-acc-table {
+        max-height: 52vh;
+        font-size: 12px;
+    }
+
+    .qrrs-hr-modal-card .qrrs-acc-table thead th,
+    .qrrs-hr-modal-card .qrrs-acc-table tbody td {
+        padding: 8px 10px;
+    }
+
+    .qrrs-hr-totals-row {
+        gap: 8px;
+        margin-top: 12px;
+        padding-top: 12px;
+    }
+
+    .qrrs-hr-totals-row > span {
+        flex: 1 1 calc(33.333% - 8px);
+        min-width: 92px;
+        padding: 7px 8px;
+        font-size: 11.5px;
+    }
 }
