@@ -568,6 +568,7 @@
     flex: 1 1 0 !important; min-width: 0 !important; padding: 24px !important; margin: 0 !important;
     background: var(--dx-surface-2) !important; color: var(--dx-text) !important;
     border: 1px solid var(--dx-border) !important; border-radius: 14px !important; box-shadow: var(--dx-shadow) !important;
+    height: calc(100dvh - 274px);
 }
 .qrrs-dashboard-container .rp-filter-form { display: flex; flex-direction: column; gap: 15px; margin-top: 15px; }
 .qrrs-dashboard-container .rp-input-wrap { position: relative; margin-top: 5px; }
