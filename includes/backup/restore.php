@@ -67,7 +67,7 @@ function qrrs_restore_apply( $data ) {
         foreach ( $data['tables'] as $table => $rows ) {
             $cols = $wpdb->get_col( "SHOW COLUMNS FROM `$table`" );
             if ( empty( $cols ) ) {
-                continue; // table not present on this install
+                continue;
             }
             if ( false === $wpdb->query( "DELETE FROM `$table`" ) ) {
                 throw new Exception( 'Could not clear ' . $table . ': ' . $wpdb->last_error );
@@ -85,7 +85,6 @@ function qrrs_restore_apply( $data ) {
         $wpdb->query( 'ROLLBACK' );
         return $e->getMessage();
     }
-    // Settings are written after the data is safely committed
     foreach ( (array) ( $data['options'] ?? [] ) as $name => $value ) {
         if ( strpos( $name, 'qrrs_' ) === 0 ) {
             update_option( $name, $value, false );
@@ -99,55 +98,64 @@ add_action( 'admin_post_qrrs_restore_upload', function () {
     if ( ! is_user_logged_in() || ! current_user_can( 'administrator' ) ) wp_die( 'Only the administrator can restore.' );
     check_admin_referer( 'qrrs_restore_upload' );
     $back = add_query_arg( [ 'tab' => 'backup' ], home_url( '/restaurant-dashboard/' ) );
-    $f = $_FILES['backup_file'] ?? null;
+    $f    = $_FILES['backup_file'] ?? null;
     if ( ! $f || UPLOAD_ERR_OK !== (int) $f['error'] ) {
-        wp_safe_redirect( add_query_arg( 'restore_status', 'upload_failed', $back ) ); exit;
+        wp_safe_redirect( add_query_arg( 'restore_status', 'upload_failed', $back ) );
+        exit;
     }
     if ( 'json' !== strtolower( pathinfo( $f['name'], PATHINFO_EXTENSION ) ) || (int) $f['size'] > 200 * 1024 * 1024 ) {
-        wp_safe_redirect( add_query_arg( 'restore_status', 'bad_file', $back ) ); exit;
+        wp_safe_redirect( add_query_arg( 'restore_status', 'bad_file', $back ) );
+        exit;
     }
     $data = json_decode( (string) file_get_contents( $f['tmp_name'] ), true );
     $err  = qrrs_backup_validate( $data );
     if ( $err ) {
         set_transient( 'qrrs_restore_error_' . get_current_user_id(), $err, 5 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( add_query_arg( 'restore_status', 'invalid', $back ) ); exit;
+        wp_safe_redirect( add_query_arg( 'restore_status', 'invalid', $back ) );
+        exit;
     }
     $name = 'pending-' . get_current_user_id() . '-' . time() . '.json';
     move_uploaded_file( $f['tmp_name'], qrrs_private_dir() . '/' . $name ) || copy( $f['tmp_name'], qrrs_private_dir() . '/' . $name );
     set_transient( 'qrrs_restore_pending_' . get_current_user_id(), $name, 30 * MINUTE_IN_SECONDS );
-    wp_safe_redirect( add_query_arg( 'restore_status', 'preview', $back ) ); exit;
+    wp_safe_redirect( add_query_arg( 'restore_status', 'preview', $back ) );
+    exit;
 } );
 
 /** Step 2: confirm, save current data, apply. */
 add_action( 'admin_post_qrrs_restore_run', function () {
     if ( ! is_user_logged_in() || ! current_user_can( 'administrator' ) ) wp_die( 'Only the administrator can restore.' );
     check_admin_referer( 'qrrs_restore_run' );
-    $uid  = get_current_user_id();
-    $back = add_query_arg( [ 'tab' => 'backup' ], home_url( '/restaurant-dashboard/' ) );
-    $name = get_transient( 'qrrs_restore_pending_' . $uid );
+    $uid     = get_current_user_id();
+    $back    = add_query_arg( [ 'tab' => 'backup' ], home_url( '/restaurant-dashboard/' ) );
+    $name    = get_transient( 'qrrs_restore_pending_' . $uid );
     $confirm = trim( (string) ( $_POST['confirm_text'] ?? '' ) );
     if ( ! $name || 'RESTORE' !== $confirm ) {
-        wp_safe_redirect( add_query_arg( 'restore_status', 'not_confirmed', $back ) ); exit;
+        wp_safe_redirect( add_query_arg( 'restore_status', 'not_confirmed', $back ) );
+        exit;
     }
     $path = qrrs_private_dir() . '/' . basename( $name );
     $data = is_file( $path ) ? json_decode( (string) file_get_contents( $path ), true ) : null;
     if ( qrrs_backup_validate( $data ) ) {
-        wp_safe_redirect( add_query_arg( 'restore_status', 'invalid', $back ) ); exit;
+        wp_safe_redirect( add_query_arg( 'restore_status', 'invalid', $back ) );
+        exit;
     }
-    // Save the current state first, so the restore can be undone
     $pre = 'pre-restore-' . current_time( 'Ymd-His' ) . '.json';
     file_put_contents( qrrs_private_dir() . '/' . $pre, wp_json_encode( qrrs_backup_payload() ) );
     set_transient( 'qrrs_restore_prefile_' . $uid, $pre, 60 * MINUTE_IN_SECONDS );
 
-    if ( function_exists( 'qrrs_audit' ) ) { qrrs_audit( 'restore_run', 'backup', 0, [ 'file' => $name ], 0 ); }
+    if ( function_exists( 'qrrs_audit' ) ) {
+        qrrs_audit( 'restore_run', 'backup', 0, [ 'file' => $name ], 0 );
+    }
     $result = qrrs_restore_apply( $data );
     delete_transient( 'qrrs_restore_pending_' . $uid );
     @unlink( $path );
     if ( true !== $result ) {
         set_transient( 'qrrs_restore_error_' . $uid, $result, 5 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( add_query_arg( 'restore_status', 'failed', $back ) ); exit;
+        wp_safe_redirect( add_query_arg( 'restore_status', 'failed', $back ) );
+        exit;
     }
-    wp_safe_redirect( add_query_arg( 'restore_status', 'done', $back ) ); exit;
+    wp_safe_redirect( add_query_arg( 'restore_status', 'done', $back ) );
+    exit;
 } );
 
 /** Download a pre-restore backup (name checked against the private folder). */
@@ -169,7 +177,7 @@ function qrrs_restore_render() {
     if ( ! current_user_can( 'administrator' ) ) return;
     $uid    = get_current_user_id();
     $status = sanitize_key( $_GET['restore_status'] ?? '' );
-    $msgs = [
+    $msgs   = [
         'upload_failed' => [ 'err', 'Upload failed. Please choose the file again.' ],
         'bad_file'      => [ 'err', 'Please choose a .json backup file.' ],
         'invalid'       => [ 'err', 'This file is not a valid DineX backup.' ],
@@ -177,57 +185,83 @@ function qrrs_restore_render() {
         'failed'        => [ 'err', 'Restore failed. Nothing was changed.' ],
         'done'          => [ 'ok',  'Restore completed. The data is now from the backup.' ],
     ];
-    if ( isset( $msgs[ $status ] ) ) {
-        [ $k, $txt ] = $msgs[ $status ];
-        $err_detail = get_transient( 'qrrs_restore_error_' . $uid );
-        echo '<div style="background:' . ( 'ok' === $k ? '#ecfdf5;color:#166534' : '#fef2f2;color:#991b1b' ) . '; padding:12px 16px; border-radius:8px; margin-bottom:16px;">' . esc_html( $txt );
-        if ( $err_detail && in_array( $status, [ 'failed', 'invalid' ], true ) ) echo '<br><small>' . esc_html( $err_detail ) . '</small>';
-        echo '</div>';
-        delete_transient( 'qrrs_restore_error_' . $uid );
-    }
-    $pre = get_transient( 'qrrs_restore_prefile_' . $uid );
+    $pre     = get_transient( 'qrrs_restore_prefile_' . $uid );
     $pending = get_transient( 'qrrs_restore_pending_' . $uid );
-    $lbl = 'display:block; font-weight:700; font-size:13px; color:#1e293b; margin-bottom:6px;';
     ?>
-    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:24px; max-width:720px; margin-top:24px;">
-        <h3 style="margin:0 0 6px; font-size:20px; color:#1e293b;">Restore</h3>
-        <p style="color:#64748b; font-size:14px; margin:0 0 16px;">Restore replaces the restaurant data with the data in a backup file. Records that are not in the backup stay as they are.</p>
+    <div class="qrrs-bkp-card">
+        <?php if ( isset( $msgs[ $status ] ) ) :
+            [ $k, $txt ] = $msgs[ $status ];
+            $cls        = ( 'ok' === $k ) ? 'qrrs-bkp-notice--ok' : 'qrrs-bkp-notice--err';
+            $err_detail = get_transient( 'qrrs_restore_error_' . $uid );
+            ?>
+            <div class="qrrs-bkp-notice <?php echo esc_attr( $cls ); ?>">
+                <?php echo esc_html( $txt ); ?>
+                <?php if ( $err_detail && in_array( $status, [ 'failed', 'invalid' ], true ) ) : ?>
+                    <span class="qrrs-bkp-notice-detail"><?php echo esc_html( $err_detail ); ?></span>
+                <?php endif; ?>
+            </div>
+            <?php delete_transient( 'qrrs_restore_error_' . $uid ); ?>
+        <?php endif; ?>
+
+        <div class="qrrs-bkp-header">
+            <div class="qrrs-bkp-title-wrap">
+                <span class="qrrs-bkp-icon-badge qrrs-bkp-icon-badge--warn">
+                    <span class="material-icons-outlined">restore</span>
+                </span>
+                <div>
+                    <h3 class="qrrs-bkp-title">Restore</h3>
+                    <p class="qrrs-bkp-desc">Restore replaces the restaurant data with the data in a backup file. Records that are not in the backup stay as they are.</p>
+                </div>
+            </div>
+        </div>
 
         <?php if ( $pending && is_file( qrrs_private_dir() . '/' . basename( $pending ) ) ) :
             $pdata = json_decode( (string) file_get_contents( qrrs_private_dir() . '/' . basename( $pending ) ), true );
-            $rec = 0; foreach ( (array) ( $pdata['tables'] ?? [] ) as $rows ) { $rec += count( (array) $rows ); }
-        ?>
-            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:16px; margin-bottom:16px;">
-                <strong style="color:#92400e;">Check before you restore</strong>
-                <ul style="margin:8px 0 0 18px; font-size:14px; color:#334155;">
+            $rec   = 0;
+            foreach ( (array) ( $pdata['tables'] ?? [] ) as $rows ) {
+                $rec += count( (array) $rows );
+            }
+            ?>
+            <div class="qrrs-bkp-preview-box">
+                <strong class="qrrs-bkp-preview-title">Check before you restore</strong>
+                <ul class="qrrs-bkp-preview-list">
                     <li>Backup from: <?php echo esc_html( $pdata['site'] ?? '' ); ?></li>
                     <li>Created: <?php echo esc_html( $pdata['created_at'] ?? '' ); ?></li>
-                    <li>Tables: <?php echo count( (array) $pdata['tables'] ); ?>, records: <?php echo number_format( $rec ); ?></li>
+                    <li>Tables: <?php echo count( (array) ( $pdata['tables'] ?? [] ) ); ?>, records: <?php echo number_format_i18n( $rec ); ?></li>
                 </ul>
             </div>
+
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <input type="hidden" name="action" value="qrrs_restore_run">
                 <?php wp_nonce_field( 'qrrs_restore_run' ); ?>
-                <label style="<?php echo $lbl; ?>">Type RESTORE to confirm</label>
-                <input type="text" name="confirm_text" autocomplete="off" required style="width:260px; padding:10px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:12px;">
-                <br>
-                <button type="submit" style="background:#dc2626; color:#fff; border:none; padding:12px 20px; border-radius:10px; font-weight:700; cursor:pointer;">Restore now</button>
+                <div class="qrrs-bkp-field">
+                    <label class="qrrs-bkp-label" for="qrrs_restore_confirm">Type RESTORE to confirm</label>
+                    <input id="qrrs_restore_confirm" type="text" name="confirm_text" autocomplete="off" required class="qrrs-bkp-input">
+                </div>
+                <button type="submit" class="qrrs-bkp-btn-danger">
+                    <span class="material-icons-outlined">warning</span>
+                    <span>Restore now</span>
+                </button>
             </form>
         <?php else : ?>
             <form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <input type="hidden" name="action" value="qrrs_restore_upload">
                 <?php wp_nonce_field( 'qrrs_restore_upload' ); ?>
-                <label style="<?php echo $lbl; ?>">Choose a backup file (.json)</label>
-                <input type="file" name="backup_file" accept=".json,application/json" required style="margin-bottom:12px;">
-                <br>
-                <button type="submit" style="background:#2563eb; color:#fff; border:none; padding:12px 20px; border-radius:10px; font-weight:600; cursor:pointer;">Check file</button>
+                <div class="qrrs-bkp-field">
+                    <label class="qrrs-bkp-label" for="qrrs_backup_file">Choose a backup file (.json)</label>
+                    <input id="qrrs_backup_file" type="file" name="backup_file" accept=".json,application/json" required class="qrrs-bkp-file-input">
+                </div>
+                <button type="submit" class="qrrs-bkp-btn-primary">
+                    <span class="material-icons-outlined">fact_check</span>
+                    <span>Check file</span>
+                </button>
             </form>
         <?php endif; ?>
 
         <?php if ( $pre ) : ?>
-            <div style="margin-top:20px; font-size:13px; color:#334155;">
-                Data saved before the last restore:
-                <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=qrrs_backup_file&file=' . rawurlencode( $pre ) ), 'qrrs_backup_file' ) ); ?>">⬇ Download</a>
+            <div class="qrrs-bkp-prefile-bar">
+                <span>Data saved before the last restore:</span>
+                <a class="qrrs-bkp-link" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=qrrs_backup_file&file=' . rawurlencode( $pre ) ), 'qrrs_backup_file' ) ); ?>">Download pre-restore backup</a>
             </div>
         <?php endif; ?>
     </div>
