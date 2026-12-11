@@ -124,6 +124,7 @@ function qrrs_att_report_render( $restaurant_id ) {
     $month = preg_match( '/^\d{4}-\d{2}$/', $_GET['att_month'] ?? '' ) ? $_GET['att_month'] : qrrs_att_month();
     $one   = intval( $_GET['att_staff'] ?? 0 );
     if ( $one > 0 ) { qrrs_att_staff_detail( $rid, $one, $month ); return; }
+
     $from   = $month . '-01';
     $to     = gmdate( 'Y-m-t', strtotime( $from ) );
     $staff  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_staff WHERE restaurant_id = %d AND status = 'active' ORDER BY id", $rid ) );
@@ -131,6 +132,43 @@ function qrrs_att_report_render( $restaurant_id ) {
     $leaves = $wpdb->get_results( $wpdb->prepare( "SELECT staff_id, start_date, end_date FROM {$wpdb->prefix}qrrs_leaves WHERE restaurant_id = %d AND end_date >= %s AND start_date <= %s", $rid, $from, $to ) );
     $by     = [];
     foreach ( $recs as $r ) { $by[ $r->staff_id ][] = $r; }
+
+    // Property / Restaurant name (safe against unknown column names)
+    $prop_name = '';
+    if ( function_exists( 'qrrs_get_restaurant' ) ) {
+        $rest = qrrs_get_restaurant( $rid );
+        if ( is_object( $rest ) ) {
+            foreach ( [ 'name', 'restaurant_name', 'property_name', 'title', 'business_name' ] as $col ) {
+                if ( ! empty( $rest->$col ) ) {
+                    $prop_name = (string) $rest->$col;
+                    break;
+                }
+            }
+        } elseif ( is_array( $rest ) ) {
+            foreach ( [ 'name', 'restaurant_name', 'property_name', 'title', 'business_name' ] as $col ) {
+                if ( ! empty( $rest[ $col ] ) ) {
+                    $prop_name = (string) $rest[ $col ];
+                    break;
+                }
+            }
+        }
+    }
+
+    if ( $prop_name === '' ) {
+        $row_rest = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d LIMIT 1", $rid ), ARRAY_A );
+        if ( is_array( $row_rest ) ) {
+            foreach ( [ 'name', 'restaurant_name', 'property_name', 'title', 'business_name' ] as $col ) {
+                if ( ! empty( $row_rest[ $col ] ) ) {
+                    $prop_name = (string) $row_rest[ $col ];
+                    break;
+                }
+            }
+        }
+    }
+
+    if ( $prop_name === '' ) {
+        $prop_name = (string) get_bloginfo( 'name' );
+    }
     ?>
     <div class="qrrs-hr-panel">
         <div class="qrrs-hr-sec-head">
@@ -145,11 +183,10 @@ function qrrs_att_report_render( $restaurant_id ) {
             </form>
         </div>
 
-        <?php if ( function_exists( 'qrrs_export_buttons' ) ) {
-            qrrs_export_buttons( 'att-report-table', 'Attendance report', 'Month: ' . $month, 'attendance-' . $month );
-        } ?>
-
         <div class="qrrs-hr-actions-end">
+            <?php if ( function_exists( 'qrrs_export_buttons' ) ) {
+                qrrs_export_buttons( 'att-report-table', 'Attendance report', 'Month: ' . $month, 'attendance-' . $month );
+            } ?>
             <button type="button" onclick="window.print()" class="qrrs-hr-btn-outline">Print</button>
         </div>
 
@@ -178,7 +215,10 @@ function qrrs_att_report_render( $restaurant_id ) {
                         $b = min( strtotime( $l->end_date ), strtotime( $to ) );
                         if ( $b >= $a ) $lv += (int) ( ( $b - $a ) / DAY_IN_SECONDS ) + 1;
                     }
-                    $name = function_exists( 'qrrs_staff_display_name' ) ? qrrs_staff_display_name( $s ) : ( 'Staff #' . $s->id ); ?>
+                    $name    = function_exists( 'qrrs_staff_display_name' ) ? qrrs_staff_display_name( $s ) : ( 'Staff #' . $s->id );
+                    $role    = $s->role ?? ( $s->designation ?? ( $s->position ?? ( $s->role_title ?? '—' ) ) );
+                    $contact = $s->phone ?? ( $s->mobile ?? ( $s->contact ?? ( $s->email ?? '—' ) ) );
+                    ?>
                     <tr>
                         <td class="qrrs-sup-name"><?php echo esc_html( $name ); ?></td>
                         <td><?php echo count( $days ); ?></td>
@@ -186,9 +226,32 @@ function qrrs_att_report_render( $restaurant_id ) {
                         <td><?php echo intval( $lv ); ?></td>
                         <td class="text-right">
                             <div class="qrrs-hr-act-group">
-                                <button type="button" class="qrrs-hr-btn-blue att-act" data-act="view" data-id="<?php echo intval( $s->id ); ?>" data-name="<?php echo esc_attr( $name ); ?>" data-month="<?php echo esc_attr( $month ); ?>">👁 View</button>
-                                <button type="button" class="qrrs-hr-btn-green att-act" data-act="print" data-id="<?php echo intval( $s->id ); ?>" data-name="<?php echo esc_attr( $name ); ?>" data-month="<?php echo esc_attr( $month ); ?>">🖨 Print</button>
-                                <button type="button" class="qrrs-hr-btn-orange att-act" data-act="pdf" data-id="<?php echo intval( $s->id ); ?>" data-name="<?php echo esc_attr( $name ); ?>" data-month="<?php echo esc_attr( $month ); ?>">📄 PDF</button>
+                                <button type="button" class="qrrs-hr-btn-blue att-act"
+                                    data-act="view"
+                                    data-id="<?php echo intval( $s->id ); ?>"
+                                    data-name="<?php echo esc_attr( $name ); ?>"
+                                    data-property="<?php echo esc_attr( $prop_name ); ?>"
+                                    data-role="<?php echo esc_attr( $role ); ?>"
+                                    data-contact="<?php echo esc_attr( $contact ); ?>"
+                                    data-month="<?php echo esc_attr( $month ); ?>">👁 View</button>
+
+                                <button type="button" class="qrrs-hr-btn-green att-act"
+                                    data-act="print"
+                                    data-id="<?php echo intval( $s->id ); ?>"
+                                    data-name="<?php echo esc_attr( $name ); ?>"
+                                    data-property="<?php echo esc_attr( $prop_name ); ?>"
+                                    data-role="<?php echo esc_attr( $role ); ?>"
+                                    data-contact="<?php echo esc_attr( $contact ); ?>"
+                                    data-month="<?php echo esc_attr( $month ); ?>">🖨 Print</button>
+
+                                <button type="button" class="qrrs-hr-btn-orange att-act"
+                                    data-act="pdf"
+                                    data-id="<?php echo intval( $s->id ); ?>"
+                                    data-name="<?php echo esc_attr( $name ); ?>"
+                                    data-property="<?php echo esc_attr( $prop_name ); ?>"
+                                    data-role="<?php echo esc_attr( $role ); ?>"
+                                    data-contact="<?php echo esc_attr( $contact ); ?>"
+                                    data-month="<?php echo esc_attr( $month ); ?>">📄 PDF</button>
                             </div>
                         </td>
                     </tr>
@@ -212,40 +275,105 @@ function qrrs_att_report_render( $restaurant_id ) {
         document.addEventListener('click', function (e) {
             var b = e.target.closest('.att-act');
             if (!b) return;
-            var id = b.getAttribute('data-id'), name = b.getAttribute('data-name'), month = b.getAttribute('data-month');
+            var meta = {
+                id: b.getAttribute('data-id'),
+                name: b.getAttribute('data-name') || '',
+                property: b.getAttribute('data-property') || '',
+                role: b.getAttribute('data-role') || '—',
+                contact: b.getAttribute('data-contact') || '—',
+                month: b.getAttribute('data-month') || ''
+            };
             var act = b.getAttribute('data-act');
-            if (act === 'view') attView(id, name);
-            else if (act === 'print') attPrint(id);
-            else if (act === 'pdf') attPdf(id, name, month);
+            if (act === 'view') attView(meta);
+            else if (act === 'print') attPrint(meta);
+            else if (act === 'pdf') attPdf(meta);
         });
-        function attView(id, name) {
-            var src = document.getElementById('att-detail-' + id);
-            if (!src) return;
-            var ov = document.getElementById('att-modal');
-            if (!ov) {
-                ov = document.createElement('div');
-                ov.id = 'att-modal';
-                ov.className = 'qrrs-hr-modal-overlay';
-                document.body.appendChild(ov);
-            }
-            ov.innerHTML = '<div class="qrrs-hr-modal-card">'
-                + '<button type="button" class="qrrs-hr-modal-close" onclick="document.getElementById(\'att-modal\').classList.remove(\'is-open\')">×</button>'
-                + '<div class="qrrs-hr-modal-title">' + String(name).replace(/</g, '&lt;') + ' · Attendance</div>'
-                + src.innerHTML + '</div>';
-            ov.classList.add('is-open');
-            ov.onclick = function (e) { if (e.target === ov) ov.classList.remove('is-open'); };
+
+        function escHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, function (m) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+            });
         }
-        function attPrint(id) {
-            var src = document.getElementById('att-detail-' + id);
+
+        function attMetaCardHtml(meta) {
+            return '<div class="print-meta-box">'
+                + '<div class="print-meta-top">'
+                + '<div><div class="print-doc-title">Staff Attendance Sheet</div><div class="print-sub">Month: ' + escHtml(meta.month) + '</div></div>'
+                + '<div class="print-prop">' + escHtml(meta.property) + '</div>'
+                + '</div>'
+                + '<div class="print-meta-grid">'
+                + '<div><strong>Name:</strong> ' + escHtml(meta.name) + '</div>'
+                + '<div><strong>Property:</strong> ' + escHtml(meta.property) + '</div>'
+                + '<div><strong>Role:</strong> ' + escHtml(meta.role) + '</div>'
+                + '<div><strong>Contact:</strong> ' + escHtml(meta.contact) + '</div>'
+                + '</div>'
+                + '</div>';
+        }
+
+        function attView(meta) {
+            var src = document.getElementById('att-detail-' + meta.id);
+            if (!src) return;
+            var bd = document.getElementById('att-modal');
+            if (!bd) {
+                bd = document.createElement('div');
+                bd.id = 'att-modal';
+                bd.className = 'qrrs-hr-modal-overlay';
+                bd.innerHTML = '<div class="qrrs-hr-modal-card">'
+                    + '<button type="button" class="qrrs-hr-modal-close" aria-label="Close">×</button>'
+                    + '<div class="qrrs-hr-modal-title"></div>'
+                    + '<div class="qrrs-hr-modal-body"></div>'
+                    + '</div>';
+                document.body.appendChild(bd);
+                bd.addEventListener('click', function (e) {
+                    if (e.target === bd) bd.classList.remove('is-open');
+                });
+                bd.querySelector('.qrrs-hr-modal-close').addEventListener('click', function () {
+                    bd.classList.remove('is-open');
+                });
+            }
+            bd.querySelector('.qrrs-hr-modal-title').textContent = meta.name + ' · Attendance' + (meta.month ? ' (' + meta.month + ')' : '');
+            bd.querySelector('.qrrs-hr-modal-body').innerHTML = src.innerHTML;
+            bd.classList.add('is-open');
+        }
+
+        function attPrint(meta) {
+            var src = document.getElementById('att-detail-' + meta.id);
             if (!src) return;
             var w = window.open('', '_blank');
             if (!w) { alert('Allow pop-ups to print.'); return; }
-            w.document.write('<html><head><meta charset="utf-8"><title>Attendance</title><style>body{font-family:sans-serif;padding:16px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #e2e8f0;padding:6px;text-align:left}</style></head><body>' + src.innerHTML + '<script>window.onload=function(){window.print();};<\/script></body></html>');
+            var css = ''
+                + '@page { size: A4 portrait; margin: 7mm 9mm; }'
+                + '* { box-sizing: border-box; page-break-inside: avoid; break-inside: avoid; }'
+                + 'html, body { width: 100%; height: auto; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #0f172a; font-size: 9.5px; line-height: 1.2; background: #fff; }'
+                + '.print-meta-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 10px; margin-bottom: 7px; background: #f8fafc; }'
+                + '.print-meta-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 5px; }'
+                + '.print-doc-title { font-size: 13px; font-weight: 700; color: #0f172a; }'
+                + '.print-sub { font-size: 9.5px; color: #475569; }'
+                + '.print-prop { font-size: 11px; font-weight: 700; color: #1e293b; text-align: right; }'
+                + '.print-meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 12px; font-size: 9.5px; color: #1e293b; }'
+                + 'table { width: 100%; border-collapse: collapse; font-size: 8.8px; line-height: 1.15; }'
+                + 'th, td { border: 1px solid #cbd5e1; padding: 2.2px 6px; text-align: left; }'
+                + 'th { background: #f1f5f9; font-weight: 700; color: #0f172a; }'
+                + 'tr { height: auto; }'
+                + '.qrrs-hr-row-muted td { color: #64748b; }'
+                + '.qrrs-hr-totals-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 7px; padding-top: 6px; border-top: 1px solid #cbd5e1; font-weight: 700; font-size: 9.5px; }'
+                + '.qrrs-hr-totals-row span { background: #f8fafc; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 5px; }';
+
+            w.document.write(
+                '<!DOCTYPE html><html><head><meta charset="utf-8">'
+                + '<title></title>'
+                + '<style>' + css + '</style></head><body>'
+                + attMetaCardHtml(meta)
+                + src.innerHTML
+                + '<script>window.onload=function(){ setTimeout(function(){ window.print(); }, 120); };<\/script>'
+                + '</body></html>'
+            );
             w.document.close();
         }
-        function attPdf(id, name, month) {
+
+        function attPdf(meta) {
             if (typeof qrrsExportPDF !== 'function') { alert('PDF tool is loading. Try again in a moment.'); return; }
-            var src = document.getElementById('att-tbl-' + id);
+            var src = document.getElementById('att-tbl-' + meta.id);
             if (!src) return;
             var holder = document.getElementById('att-pdf-holder');
             if (!holder) {
@@ -254,11 +382,12 @@ function qrrs_att_report_render( $restaurant_id ) {
                 holder.className = 'qrrs-hr-pdf-holder';
                 document.body.appendChild(holder);
             }
-            holder.innerHTML = '';
+            holder.innerHTML = attMetaCardHtml(meta);
             var copy = src.cloneNode(true);
             copy.id = 'att-pdf-tbl';
             holder.appendChild(copy);
-            qrrsExportPDF('att-pdf-tbl', 'Attendance: ' + name, 'Month: ' + month, 'attendance-' + String(name).replace(/\s+/g, '-') + '-' + month);
+            var sub = meta.property + ' | ' + meta.role + ' | ' + meta.contact + ' | Month: ' + meta.month;
+            qrrsExportPDF('att-pdf-tbl', 'Attendance: ' + meta.name, sub, 'attendance-' + String(meta.name).replace(/\s+/g, '-') + '-' + meta.month);
         }
         </script>
     </div>
