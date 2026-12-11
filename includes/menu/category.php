@@ -11,195 +11,400 @@ $can_menu = ! function_exists( 'qrrs_can' ) || qrrs_can( 'menu.edit' );
 /**
  * 1. Restaurant ID Logic
  */
-if ( current_user_can('administrator') ) {
-    if ( ! session_id() ) session_start();
-    $active_res_id = isset($_SESSION['qrrs_active_res_id']) ? intval($_SESSION['qrrs_active_res_id']) : 0;
+if ( current_user_can( 'administrator' ) ) {
+    if ( ! session_id() ) {
+        session_start();
+    }
+    $active_res_id = isset( $_SESSION['qrrs_active_res_id'] ) ? intval( $_SESSION['qrrs_active_res_id'] ) : 0;
 } else {
-    $active_res_id = get_user_meta(get_current_user_id(), 'assigned_restaurant', true);
+    $active_res_id = intval( get_user_meta( get_current_user_id(), 'assigned_restaurant', true ) );
 }
 
-if (!$active_res_id && !isset($_GET['edit_id'])) {
-    echo '<div style="padding:50px; text-align:center;"><h3>❌ Please select a restaurant from the dashboard first.</h3></div>';
+$edit_id   = isset( $_GET['edit_id'] ) ? intval( $_GET['edit_id'] ) : 0;
+$edit_data = null;
+
+if ( $edit_id > 0 ) {
+    $edit_data = $wpdb->get_row(
+        $wpdb->prepare( "SELECT * FROM {$cat_table} WHERE id = %d", $edit_id )
+    );
+    if ( $edit_data && ! $active_res_id ) {
+        $active_res_id = intval( $edit_data->restaurant_id );
+    }
+}
+
+if ( ! $active_res_id ) {
+    echo '<div class="qrrs-cat-empty-state"><h3>Please select a restaurant from the dashboard first.</h3></div>';
     return;
 }
 
-$edit_id = isset($_GET['edit_id']) ? intval($_GET['edit_id']) : 0;
-$edit_data = null;
-
-if ( $edit_id ) {
-    $edit_data = $wpdb->get_row($wpdb->prepare("SELECT * FROM $cat_table WHERE id = %d", $edit_id));
+// Fetch active restaurant display name safely
+$active_res_row  = $wpdb->get_row(
+    $wpdb->prepare( "SELECT * FROM {$res_table} WHERE id = %d LIMIT 1", $active_res_id ),
+    ARRAY_A
+);
+$active_res_name = '';
+if ( is_array( $active_res_row ) ) {
+    foreach ( [ 'restaurant_name', 'name', 'title', 'property_name' ] as $col ) {
+        if ( ! empty( $active_res_row[ $col ] ) ) {
+            $active_res_name = (string) $active_res_row[ $col ];
+            break;
+        }
+    }
 }
+if ( $active_res_name === '' ) {
+    $active_res_name = 'Restaurant #' . $active_res_id;
+}
+
+$redirect_url = add_query_arg( [ 'tab' => 'categories' ], home_url( '/restaurant-dashboard/' ) );
+$notice_html  = '';
 
 /**
- * 2. Handle Actions (Add/Update/Status Toggle)
+ * 2. Handle Actions (Add / Update / Status Toggle)
  */
-if ( isset($_POST['save_category']) && $can_menu ) {
-    $name   = sanitize_text_field($_POST['cat_name']);
-    $res_id  = intval($_POST['restaurant_id']);
-    $image   = esc_url_raw($_POST['cat_image']);
-    $slug    = sanitize_title($name);
-
-    $data_array = [
-        'restaurant_id' => $res_id,
-        'category_name' => $name,
-        'slug'          => $slug,
-        'image'         => $image
-    ];
-
-    $format = ['%d', '%s', '%s', '%s'];
-
-    if ( $edit_id ) {
-        $updated = $wpdb->update($cat_table, $data_array, ['id' => $edit_id], $format, ['%d']);
-        if ($updated !== false) {
-            echo "<div class='qrrs-toast success'>Category updated successfully!</div>";
-            echo "<script>setTimeout(function(){ window.location.href='?tab=categories'; }, 2000);</script>";
-        }
-    } else {
-        $inserted = $wpdb->insert($cat_table, $data_array, $format);
-        if($inserted) {
-            echo "<div class='qrrs-toast success'>Category '$name' created successfully!</div>";
-            echo "<script>setTimeout(function(){ window.location.href='?tab=categories'; }, 2000);</script>";
-        } else {
-            $db_error = $wpdb->last_error;
-            echo "<div class='qrrs-toast error'>DB Error: $db_error</div>";
-        }
-    }
-} elseif ( isset($_POST['save_category']) ) {
-    echo "<div class='qrrs-toast error'>Your role cannot change categories.</div>";
-}
-
-// Active/Inactive toggle (no delete)
-if ( isset($_GET['action']) && $_GET['action'] == 'toggle_status' && isset($_GET['id']) ) {
+if ( isset( $_POST['save_category'] ) ) {
     if ( ! $can_menu ) {
-        echo "<div class='qrrs-toast error'>Your role cannot change categories.</div>";
+        $notice_html = '<div class="qrrs-toast error">Your role cannot change categories.</div>';
+    } elseif ( ! isset( $_POST['qrrs_cat_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['qrrs_cat_nonce'] ) ), 'qrrs_save_category' ) ) {
+        $notice_html = '<div class="qrrs-toast error">Security check failed. Please refresh and try again.</div>';
     } else {
-        $cat_id = intval($_GET['id']);
-        $current_status = $wpdb->get_var($wpdb->prepare("SELECT status FROM $cat_table WHERE id = %d AND restaurant_id = %d", $cat_id, $active_res_id));
-        $new_status = ($current_status == 'inactive') ? 'available' : 'inactive';
+        $post_edit_id = isset( $_POST['edit_category_id'] ) ? intval( $_POST['edit_category_id'] ) : $edit_id;
+        $name         = isset( $_POST['cat_name'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['cat_name'] ) ) ) : '';
+        $res_id       = isset( $_POST['restaurant_id'] ) ? intval( $_POST['restaurant_id'] ) : $active_res_id;
+        $image        = isset( $_POST['cat_image'] ) ? esc_url_raw( wp_unslash( $_POST['cat_image'] ) ) : '';
+        $slug         = sanitize_title( $name );
 
-        $wpdb->update($cat_table, ['status' => $new_status], ['id' => $cat_id, 'restaurant_id' => $active_res_id]);
-        echo "<div class='qrrs-toast success'>Category status updated successfully!</div>";
-        echo "<script>setTimeout(function(){ window.location.href='?tab=categories'; }, 1000);</script>";
+        if ( $name === '' ) {
+            $notice_html = '<div class="qrrs-toast error">Category name is required.</div>';
+        } elseif ( $res_id <= 0 ) {
+            $notice_html = '<div class="qrrs-toast error">Invalid restaurant selected.</div>';
+        } else {
+            $data_array = [
+                'restaurant_id' => $res_id,
+                'category_name' => $name,
+                'slug'          => $slug,
+                'image'         => $image,
+            ];
+            $format = [ '%d', '%s', '%s', '%s' ];
+
+            if ( $post_edit_id > 0 ) {
+                $updated = $wpdb->update(
+                    $cat_table,
+                    $data_array,
+                    [ 'id' => $post_edit_id, 'restaurant_id' => $res_id ],
+                    $format,
+                    [ '%d', '%d' ]
+                );
+                if ( $updated !== false ) {
+                    $notice_html = '<div class="qrrs-toast success">Category updated successfully!</div>';
+                    $notice_html .= '<script>setTimeout(function(){ window.location.href = ' . wp_json_encode( $redirect_url ) . '; }, 1100);</script>';
+                } else {
+                    $notice_html = '<div class="qrrs-toast error">DB Error: ' . esc_html( $wpdb->last_error ) . '</div>';
+                }
+            } else {
+                $data_array['status'] = 'available';
+                $format[]             = '%s';
+                $inserted             = $wpdb->insert( $cat_table, $data_array, $format );
+                if ( $inserted ) {
+                    $notice_html = '<div class="qrrs-toast success">Category "' . esc_html( $name ) . '" created successfully!</div>';
+                    $notice_html .= '<script>setTimeout(function(){ window.location.href = ' . wp_json_encode( $redirect_url ) . '; }, 1100);</script>';
+                } else {
+                    $notice_html = '<div class="qrrs-toast error">DB Error: ' . esc_html( $wpdb->last_error ) . '</div>';
+                }
+            }
+        }
     }
 }
+
+// Active / Inactive toggle (no delete)
+if ( isset( $_GET['action'] ) && $_GET['action'] === 'toggle_status' && isset( $_GET['id'] ) ) {
+    if ( ! $can_menu ) {
+        $notice_html = '<div class="qrrs-toast error">Your role cannot change categories.</div>';
+    } elseif ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'qrrs_toggle_cat_' . intval( $_GET['id'] ) ) ) {
+        $notice_html = '<div class="qrrs-toast error">Invalid or expired action link.</div>';
+    } else {
+        $cat_id         = intval( $_GET['id'] );
+        $current_status = $wpdb->get_var(
+            $wpdb->prepare( "SELECT status FROM {$cat_table} WHERE id = %d AND restaurant_id = %d", $cat_id, $active_res_id )
+        );
+        if ( $current_status !== null ) {
+            $new_status = ( $current_status === 'inactive' ) ? 'available' : 'inactive';
+            $wpdb->update(
+                $cat_table,
+                [ 'status' => $new_status ],
+                [ 'id' => $cat_id, 'restaurant_id' => $active_res_id ],
+                [ '%s' ],
+                [ '%d', '%d' ]
+            );
+            $notice_html = '<div class="qrrs-toast success">Category status updated successfully!</div>';
+            $notice_html .= '<script>setTimeout(function(){ window.location.href = ' . wp_json_encode( $redirect_url ) . '; }, 900);</script>';
+        }
+    }
+}
+
+$placeholder_img = 'data:image/svg+xml;utf8,' . rawurlencode(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="10" fill="#f97316" fill-opacity="0.14"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#ea580c" font-family="Arial,sans-serif" font-size="11" font-weight="700">IMG</text></svg>'
+);
+
+$is_editing      = ( $edit_id > 0 && $edit_data );
+$modal_open_init = ( $can_menu && $is_editing ) ? 'is-open' : '';
+$modal_title_txt = $is_editing ? 'Edit Category' : 'Add New Category';
+$modal_sub_txt   = $is_editing ? 'Update category details for ' . $active_res_name : 'Create a new menu category for ' . $active_res_name;
+$submit_btn_txt  = $is_editing ? 'Update Category' : 'Save Category';
+$form_edit_id    = $is_editing ? intval( $edit_data->id ) : 0;
+$form_cat_name   = $is_editing ? (string) $edit_data->category_name : '';
+$form_cat_image  = ( $is_editing && ! empty( $edit_data->image ) ) ? (string) $edit_data->image : '';
+$preview_img     = $form_cat_image !== '' ? $form_cat_image : $placeholder_img;
+$preview_label   = $form_cat_name !== '' ? $form_cat_name : 'New Category Preview';
+
+$categories = $wpdb->get_results(
+    $wpdb->prepare(
+        "SELECT * FROM {$cat_table} WHERE restaurant_id = %d ORDER BY id DESC",
+        $active_res_id
+    )
+);
 ?>
 
-<?php if ( $can_menu ) : ?>
-<div class="qrrs-card" style="background: #fff; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
-    <div class="card-header" style="margin-bottom: 15px;">
-        <h3 style="margin:0; font-size: 18px; color: #1e293b; display: flex; align-items: center; gap: 8px;">
-            <span class="material-icons-outlined" style="font-size: 20px; color: #2563eb;">
-                <?php echo ($edit_id && $edit_data) ? 'edit_note' : 'create_new_folder'; ?>
-            </span>
-            <?php echo ($edit_id && $edit_data) ? 'Edit Category' : 'Add Menu Category'; ?>
-        </h3>
-    </div>
+<div class="qrrs-cat-page">
+    <?php echo $notice_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
-    <form method="POST" class="qrrs-form" style="margin:0;">
-        <div style="display: grid; grid-template-columns: 1fr 1fr 140px auto; gap: 15px; align-items: flex-end;">
-
-            <div class="form-col">
-                <label style="display:block; font-weight:600; font-size: 13px; margin-bottom: 6px; color: #475569;">Target Restaurant</label>
-                <?php $active_res_name = $wpdb->get_var($wpdb->prepare("SELECT restaurant_name FROM $res_table WHERE id = %d", $active_res_id)); ?>
-                <input type="text" value="<?php echo esc_html($active_res_name); ?>" disabled style="width:100%; height: 42px; padding: 0 12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; color: #64748b; font-weight: 500;">
-                <input type="hidden" name="restaurant_id" value="<?php echo $active_res_id; ?>">
+    <div class="qrrs-cat-card">
+        <div class="qrrs-cat-header">
+            <div class="qrrs-cat-title-group">
+                <h3 class="qrrs-cat-title">
+                    <span class="qrrs-cat-title-badge">
+                        <span class="material-icons-outlined qrrs-cat-title-icon">folder</span>
+                    </span>
+                    <span>Categories for <?php echo esc_html( $active_res_name ); ?></span>
+                </h3>
+                <p class="qrrs-cat-subtitle">Organize menu categories, thumbnails, and active status.</p>
             </div>
 
-            <div class="form-col">
-                <label style="display:block; font-weight:600; font-size: 13px; margin-bottom: 6px; color: #475569;">Category Name</label>
-                <input type="text" name="cat_name" required value="<?php echo $edit_data ? esc_attr($edit_data->category_name) : ''; ?>" placeholder="e.g. Pizza" style="width:100%; height: 42px; padding: 0 12px; border:1px solid #cbd5e1; border-radius:6px; font-size: 14px;">
-            </div>
-
-            <div class="form-col">
-                <label style="display:block; font-weight:600; font-size: 13px; margin-bottom: 6px; color: #475569;">Category Image</label>
-                <div style="display:flex; align-items:center;">
-                    <?php $preview = ($edit_data && $edit_data->image) ? $edit_data->image : 'https://via.placeholder.com/80?text=Upload'; ?>
-                    <div class="upload-cat-img-btn" title="Click to upload image" style="width: 42px; height: 42px; border-radius: 6px; overflow: hidden; border: 2px dashed #cbd5e1; cursor: pointer; display: flex; align-items: center; justify-content: center; background: #f8fafc; transition: border-color 0.2s;">
-                        <img src="<?php echo esc_url($preview); ?>" id="cat-img-preview" style="width: 100%; height: 100%; object-fit: cover;">
-                    </div>
-                    <input type="hidden" name="cat_image" id="cat_image_url" value="<?php echo $edit_data ? esc_attr($edit_data->image) : ''; ?>">
-                    <span style="font-size: 11px; color: #64748b; margin-left: 8px; line-height: 1.2;">Click box to change</span>
-                </div>
-            </div>
-
-            <div class="form-col">
-                <button type="submit" name="save_category" style="height: 42px; padding: 0 24px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: background 0.2s; white-space: nowrap;">
-                    <?php echo $edit_id ? 'Update Category' : 'Save Category'; ?>
+            <?php if ( $can_menu ) : ?>
+                <button type="button" class="qrrs-cat-btn-add" id="qrrsOpenAddCategoryModal">
+                    <span class="qrrs-cat-btn-icon">+</span>
+                    <span>Add New Category</span>
                 </button>
-            </div>
+            <?php endif; ?>
         </div>
-    </form>
-</div>
-<?php endif; ?>
 
-<div class="qrrs-cat-card" style="background: #fff; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0;">
-    <div class="card-header" style="margin-bottom: 15px;">
-        <h3 style="margin:0; font-size: 18px; color: #1e293b; display: flex; align-items: center; gap: 8px;">
-            <span class="material-icons-outlined" style="font-size: 20px; color: #059669;">folder</span>
-            Categories for <?php echo esc_html( $wpdb->get_var( $wpdb->prepare( "SELECT restaurant_name FROM $res_table WHERE id = %d", $active_res_id ) ) ); ?>
-        </h3>
+        <div class="qrrs-cat-table-scroll">
+            <table class="qrrs-cat-table">
+                <thead>
+                    <tr>
+                        <th class="qrrs-cat-thumb-col">Image</th>
+                        <th>Category Name</th>
+                        <th>Status</th>
+                        <th class="is-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php if ( $categories ) :
+                    foreach ( $categories as $row ) :
+                        $img_url     = ! empty( $row->image ) ? $row->image : $placeholder_img;
+                        $is_inactive = ( isset( $row->status ) && $row->status === 'inactive' );
+                        $raw_toggle  = add_query_arg(
+                            [
+                                'tab'    => 'categories',
+                                'action' => 'toggle_status',
+                                'id'     => intval( $row->id ),
+                            ],
+                            home_url( '/restaurant-dashboard/' )
+                        );
+                        $toggle_link = wp_nonce_url( $raw_toggle, 'qrrs_toggle_cat_' . intval( $row->id ) );
+                        ?>
+                        <tr>
+                            <td class="qrrs-cat-thumb-col">
+                                <img src="<?php echo esc_url( $img_url ); ?>" alt="<?php echo esc_attr( $row->category_name ); ?>" class="qrrs-cat-thumb">
+                            </td>
+                            <td>
+                                <span class="qrrs-cat-name"><?php echo esc_html( $row->category_name ); ?></span>
+                            </td>
+                            <td>
+                                <?php if ( $is_inactive ) : ?>
+                                    <span class="qrrs-cat-badge qrrs-cat-badge--inactive">Inactive</span>
+                                <?php else : ?>
+                                    <span class="qrrs-cat-badge qrrs-cat-badge--active">Active</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="is-right">
+                                <?php if ( $can_menu ) : ?>
+                                    <div class="qrrs-cat-actions">
+                                        <button type="button"
+                                            class="qrrs-cat-btn-edit qrrs-edit-cat-trigger"
+                                            data-id="<?php echo intval( $row->id ); ?>"
+                                            data-name="<?php echo esc_attr( $row->category_name ); ?>"
+                                            data-image="<?php echo esc_attr( $row->image ?? '' ); ?>">
+                                            Edit
+                                        </button>
+                                        <a href="<?php echo esc_url( $toggle_link ); ?>"
+                                           class="<?php echo $is_inactive ? 'qrrs-cat-btn-toggle--on' : 'qrrs-cat-btn-toggle--off'; ?>">
+                                            <?php echo $is_inactive ? 'Set Active' : 'Set Inactive'; ?>
+                                        </a>
+                                    </div>
+                                <?php else : ?>
+                                    <span class="qrrs-cat-view-only">View only</span>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach;
+                else : ?>
+                    <tr>
+                        <td colspan="4" class="qrrs-cat-empty-cell">No categories found for this restaurant.</td>
+                    </tr>
+                <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
     </div>
 
-    <table class="qrrs-table" style="width:100%; border-collapse: collapse;">
-        <thead>
-            <tr style="background:#f8fafc; border-bottom:2px solid #e2e8f0; text-align: left;">
-                <th style="padding:12px; color: #475569; font-size: 13px; width: 70px;">Image</th>
-                <th style="padding:12px; color: #475569; font-size: 13px;">Category Name</th>
-                <th style="padding:12px; color: #475569; font-size: 13px;">Status</th>
-                <th style="padding:12px; color: #475569; font-size: 13px; text-align: right;">Action</th>
-            </tr>
-        </thead>
+    <?php if ( $can_menu ) : ?>
+    <div class="qrrs-cat-modal <?php echo esc_attr( $modal_open_init ); ?>" id="qrrsCategoryModal" role="dialog" aria-modal="true" aria-labelledby="qrrsCategoryModalTitle">
+        <div class="qrrs-cat-modal-dialog">
+            <div class="qrrs-cat-modal-header">
+                <div class="qrrs-cat-modal-heading">
+                    <span class="qrrs-cat-modal-icon-wrap">
+                        <span class="material-icons-outlined qrrs-cat-modal-title-icon" id="qrrsCategoryModalIcon"><?php echo $is_editing ? 'edit_note' : 'create_new_folder'; ?></span>
+                    </span>
+                    <div class="qrrs-cat-modal-titles">
+                        <h3 class="qrrs-cat-modal-title" id="qrrsCategoryModalTitle"><?php echo esc_html( $modal_title_txt ); ?></h3>
+                        <p class="qrrs-cat-modal-sub" id="qrrsCategoryModalSub"><?php echo esc_html( $modal_sub_txt ); ?></p>
+                    </div>
+                </div>
+                <button type="button" class="qrrs-cat-modal-close" id="qrrsCloseCategoryModal" aria-label="Close modal">×</button>
+            </div>
 
-        <tbody>
-            <?php
-            $categories = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM $cat_table WHERE restaurant_id = %d ORDER BY id DESC",
-                $active_res_id
-            ));
+            <form method="POST" class="qrrs-form" id="qrrsCategoryForm">
+                <?php wp_nonce_field( 'qrrs_save_category', 'qrrs_cat_nonce' ); ?>
+                <input type="hidden" name="edit_category_id" id="qrrs_edit_category_id" value="<?php echo intval( $form_edit_id ); ?>">
+                <input type="hidden" name="restaurant_id" value="<?php echo intval( $active_res_id ); ?>">
 
-            if($categories):
-                foreach($categories as $row):
-                    $img_url = $row->image ? $row->image : 'https://via.placeholder.com/50';
-                    $is_inactive = (isset($row->status) && $row->status === 'inactive');
-            ?>
-            <tr style="border-bottom:1px solid #f1f5f9;">
-                <td style="padding:12px;">
-                    <img src="<?php echo esc_url($img_url); ?>" style="width:40px; height:40px; border-radius:6px; object-fit:cover; border: 1px solid #e2e8f0;">
-                </td>
-                <td style="padding:12px;"><strong style="color: #1e293b; font-size: 14px;"><?php echo esc_html($row->category_name); ?></strong></td>
+                <div class="qrrs-cat-modal-body">
+                    <div class="qrrs-cat-form-stack">
+                        <div class="qrrs-cat-field">
+                            <label class="qrrs-cat-label">Target Restaurant</label>
+                            <input type="text" value="<?php echo esc_attr( $active_res_name ); ?>" disabled class="qrrs-cat-input">
+                        </div>
 
-                <td style="padding:12px;">
-                    <?php if($is_inactive): ?>
-                        <span style="background: #fee2e2; color: #dc2626; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase;">Inactive</span>
-                    <?php else: ?>
-                        <span style="background: #dcfce7; color: #16a34a; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase;">Active</span>
-                    <?php endif; ?>
-                </td>
+                        <div class="qrrs-cat-field">
+                            <label class="qrrs-cat-label" for="qrrs_cat_name">Category Name</label>
+                            <input id="qrrs_cat_name" type="text" name="cat_name" required
+                                value="<?php echo esc_attr( $form_cat_name ); ?>"
+                                placeholder="e.g. Woodfired Pizza, Burgers, Drinks" class="qrrs-cat-input">
+                        </div>
 
-                <td style="padding:12px; text-align: right;">
-                    <?php if ( $can_menu ) : ?>
-                    <a href="?tab=categories&edit_id=<?php echo $row->id; ?>" style="display: inline-block; padding: 6px 14px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none; margin-right: 6px;">Edit</a>
+                        <div class="qrrs-cat-field">
+                            <label class="qrrs-cat-label">Category Image</label>
+                            <div class="qrrs-cat-drop-card">
+                                <button type="button" class="qrrs-cat-img-upload-btn" id="qrrsUploadCatImgBtn" title="Click to choose image">
+                                    <img src="<?php echo esc_url( $preview_img ); ?>" id="cat-img-preview" alt="Category preview">
+                                </button>
+                                <input type="hidden" name="cat_image" id="cat_image_url" value="<?php echo esc_attr( $form_cat_image ); ?>">
+                                <div class="qrrs-cat-upload-meta">
+                                    <span class="qrrs-cat-upload-title">Upload or pick from Media Library</span>
+                                    <span class="qrrs-cat-upload-hint">Square images look best on menu grids.</span>
+                                    <div class="qrrs-cat-upload-btns">
+                                        <button type="button" class="qrrs-cat-btn-pick" id="qrrsPickCatImgAction">Choose Image</button>
+                                        <button type="button" class="qrrs-cat-btn-clear" id="qrrsClearCatImgBtn">Remove</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
-                    <a href="?tab=categories&action=toggle_status&id=<?php echo $row->id; ?>"
-                       style="display: inline-block; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none;
-                       <?php echo $is_inactive ? 'background: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0;' : 'background: #fee2e2; color: #dc2626; border: 1px solid #fecaca;'; ?>">
-                        <?php echo $is_inactive ? 'Set Active' : 'Set Inactive'; ?>
-                    </a>
-                    <?php else : ?>
-                    <span style="font-size:12px; color:#94a3b8;">View only</span>
-                    <?php endif; ?>
-                </td>
-            </tr>
-            <?php endforeach; else: ?>
-                <tr><td colspan="4" style="text-align:center; padding:30px; color: #64748b;">No categories found for this restaurant.</td></tr>
-            <?php endif; ?>
-        </tbody>
-    </table>
+                        <div class="qrrs-cat-live-preview">
+                            <div class="qrrs-cat-live-left">
+                                <img src="<?php echo esc_url( $preview_img ); ?>" id="qrrsLivePreviewImg" alt="" class="qrrs-cat-live-avatar">
+                                <span class="qrrs-cat-live-name" id="qrrsLivePreviewName"><?php echo esc_html( $preview_label ); ?></span>
+                            </div>
+                            <span class="qrrs-cat-live-tag">Live Preview</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="qrrs-cat-modal-footer">
+                    <button type="button" class="qrrs-cat-btn-cancel" id="qrrsCancelCategoryModal">Cancel</button>
+                    <button type="submit" name="save_category" class="qrrs-cat-btn-submit" id="qrrsSubmitCategoryBtn"><?php echo esc_html( $submit_btn_txt ); ?></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <?php endif; ?>
 </div>
 
 <script>
-jQuery(document).ready(function($){
-    // --- Toast Hide Logic ---
+jQuery(document).ready(function($) {
+    var placeholderImg = <?php echo wp_json_encode( $placeholder_img ); ?>;
+    var resName = <?php echo wp_json_encode( $active_res_name ); ?>;
+    var $modal = $('#qrrsCategoryModal');
+
+    function syncLivePreview() {
+        var val = $.trim($('#qrrs_cat_name').val());
+        var imgSrc = $('#cat-img-preview').attr('src') || placeholderImg;
+        $('#qrrsLivePreviewName').text(val !== '' ? val : 'New Category Preview');
+        $('#qrrsLivePreviewImg').attr('src', imgSrc);
+    }
+
+    function openAddModal() {
+        $('#qrrs_edit_category_id').val('0');
+        $('#qrrs_cat_name').val('');
+        $('#cat_image_url').val('');
+        $('#cat-img-preview').attr('src', placeholderImg);
+        $('#qrrsCategoryModalIcon').text('create_new_folder');
+        $('#qrrsCategoryModalTitle').text('Add New Category');
+        $('#qrrsCategoryModalSub').text('Create a new menu category for ' + resName);
+        $('#qrrsSubmitCategoryBtn').text('Save Category');
+        syncLivePreview();
+        $modal.addClass('is-open');
+        setTimeout(function() { $('#qrrs_cat_name').trigger('focus'); }, 60);
+    }
+
+    function openEditModal(id, name, image) {
+        $('#qrrs_edit_category_id').val(id || '0');
+        $('#qrrs_cat_name').val(name || '');
+        $('#cat_image_url').val(image || '');
+        $('#cat-img-preview').attr('src', image ? image : placeholderImg);
+        $('#qrrsCategoryModalIcon').text('edit_note');
+        $('#qrrsCategoryModalTitle').text('Edit Category');
+        $('#qrrsCategoryModalSub').text('Update category details for ' + resName);
+        $('#qrrsSubmitCategoryBtn').text('Update Category');
+        syncLivePreview();
+        $modal.addClass('is-open');
+        setTimeout(function() { $('#qrrs_cat_name').trigger('focus'); }, 60);
+    }
+
+    function closeModal() {
+        $modal.removeClass('is-open');
+    }
+
+    $('#qrrs_cat_name').on('input', syncLivePreview);
+
+    $('#qrrsOpenAddCategoryModal').on('click', function(e) {
+        e.preventDefault();
+        openAddModal();
+    });
+
+    $(document).on('click', '.qrrs-edit-cat-trigger', function(e) {
+        e.preventDefault();
+        var $btn = $(this);
+        openEditModal($btn.data('id'), $btn.data('name'), $btn.data('image'));
+    });
+
+    $('#qrrsCloseCategoryModal, #qrrsCancelCategoryModal').on('click', function(e) {
+        e.preventDefault();
+        closeModal();
+    });
+
+    $modal.on('click', function(e) {
+        if ($(e.target).is($modal)) {
+            closeModal();
+        }
+    });
+
+    $(document).on('keydown', function(e) {
+        if (e.key === 'Escape' && $modal.hasClass('is-open')) {
+            closeModal();
+        }
+    });
+
     if ($('.qrrs-toast').length > 0) {
         setTimeout(function() {
             $('.qrrs-toast').addClass('toast-fade-out');
@@ -207,9 +412,11 @@ jQuery(document).ready(function($){
         }, 3000);
     }
 
-    // --- Direct Media Uploader on Image Box Click ---
-    $('.upload-cat-img-btn').on('click', function(e) {
+    $('#qrrsUploadCatImgBtn, #qrrsPickCatImgAction').on('click', function(e) {
         e.preventDefault();
+        if (typeof wp === 'undefined' || !wp.media) {
+            return;
+        }
         var uploader = wp.media({
             title: 'Select Category Image',
             multiple: false
@@ -217,7 +424,15 @@ jQuery(document).ready(function($){
             var attachment = uploader.state().get('selection').first().toJSON();
             $('#cat_image_url').val(attachment.url);
             $('#cat-img-preview').attr('src', attachment.url);
+            syncLivePreview();
         }).open();
+    });
+
+    $('#qrrsClearCatImgBtn').on('click', function(e) {
+        e.preventDefault();
+        $('#cat_image_url').val('');
+        $('#cat-img-preview').attr('src', placeholderImg);
+        syncLivePreview();
     });
 });
 </script>
