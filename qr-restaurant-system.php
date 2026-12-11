@@ -442,6 +442,13 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             ['qrrs-dashboard-pro'],
             (string) @filemtime( QRRS_PATH . 'assets/css/category-pro.css' ) ?: '1'
         );
+        // Audit: responsive, light and dark (only changes the accounts page)
+        wp_enqueue_style(
+            'qrrs-audit-pro',
+            QRRS_URL . 'assets/css/audit-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/audit-pro.css' ) ?: '1'
+        );
         
         // Item: responsive, light and dark (only changes the accounts page)
         wp_enqueue_style(
@@ -449,6 +456,20 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             QRRS_URL . 'assets/css/items-pro.css',
             ['qrrs-dashboard-pro'],
             (string) @filemtime( QRRS_PATH . 'assets/css/items-pro.css' ) ?: '1'
+        );
+         // Backup: responsive, light and dark (only changes the accounts page)
+        wp_enqueue_style(
+            'qrrs-backup-pro',
+            QRRS_URL . 'assets/css/backup-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/backup-pro.css' ) ?: '1'
+        );
+         // Inventory: responsive, light and dark (only changes the accounts page)
+        wp_enqueue_style(
+            'qrrs-inventory-pro',
+            QRRS_URL . 'assets/css/inventory-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/inventory-pro.css' ) ?: '1'
         );
 
         // Reports: light and dark, no nested scroll bars (only changes the dashboard)
