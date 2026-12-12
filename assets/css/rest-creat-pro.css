@@ -378,3 +378,19 @@
     background: transparent; color: #dc2626; border: 1.5px solid #dc2626;
 }
 .qrrs-rcp-status-btn--inactive:hover { background: rgba(220, 38, 38, .12); color: #dc2626; }
+
+/* ==========================================================================
+   RESTAURANT LOGO: bigger on every size. The card logo and the popup preview
+   grow with the screen; the picture is still cropped neatly.
+   ========================================================================== */
+.qrrs-rcp-avatar {
+    width: 60px; height: 60px; flex: 0 0 60px; border-radius: 14px;
+    font-size: 18px;
+}
+.qrrs-rcp-logo-preview img {
+    width: 72px; height: 72px; border-radius: 14px;
+}
+@media (min-width: 768px) {
+    .qrrs-rcp-avatar { width: 68px; height: 68px; flex: 0 0 68px; border-radius: 16px; }
+    .qrrs-rcp-logo-preview img { width: 84px; height: 84px; border-radius: 16px; }
+}
