@@ -291,6 +291,19 @@ $units        = qrrs_inventory_get_units();
 $categories   = qrrs_inventory_get_categories( $restaurant_id );
 $active_items = qrrs_inventory_get_items( $restaurant_id, true );
 
+$unique_categories = [];
+if ( ! empty( $categories ) ) {
+    foreach ( $categories as $cat ) {
+        $norm_key = strtolower( trim( (string) ( $cat->category_name ?? '' ) ) );
+        if ( '' === $norm_key ) {
+            continue;
+        }
+        if ( ! isset( $unique_categories[ $norm_key ] ) ) {
+            $unique_categories[ $norm_key ] = $cat;
+        }
+    }
+}
+
 $edit_item_id = isset( $_GET['edit_inventory_item'] ) ? intval( $_GET['edit_inventory_item'] ) : 0;
 $edit_item    = $edit_item_id ? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $item_table WHERE id = %d AND restaurant_id = %d", $edit_item_id, $restaurant_id ) ) : null;
 
@@ -334,8 +347,70 @@ $tabs = [
         </div>
     </div>
 
-    <?php if ( isset( $_GET['status'] ) ) : ?>
-        <div class="qrrs-inv-notice"><?php echo esc_html( ucwords( str_replace( '_', ' ', sanitize_text_field( wp_unslash( $_GET['status'] ) ) ) ) ); ?></div>
+    <?php if ( isset( $_GET['status'] ) && '' !== $_GET['status'] ) :
+        $raw_status = sanitize_key( wp_unslash( $_GET['status'] ) );
+
+        $status_map = [
+            // Stocktake
+            'stocktake_started'       => [ 'ok',  'Stocktake started. Enter the counted quantities below.' ],
+            'stocktake_saved'         => [ 'ok',  'Progress saved.' ],
+            'stocktake_cancelled'     => [ 'ok',  'Stocktake cancelled. No stock was changed.' ],
+            'stocktake_type_required' => [ 'err', 'Please choose the count type.' ],
+            'stocktake_already_open'  => [ 'err', 'A stocktake is already open. Finish or cancel it first.' ],
+            'stocktake_value_invalid' => [ 'err', 'Counted quantity must be a number, 0 or more. Nothing was saved.' ],
+            'stocktake_not_open'      => [ 'err', 'This stocktake is no longer open.' ],
+            'stocktake_adjust_failed' => [ 'err', 'Could not adjust stock. Nothing was finalized.' ],
+
+            // Suppliers
+            'supplier_saved'          => [ 'ok',  'Supplier added.' ],
+            'supplier_updated'        => [ 'ok',  'Supplier updated.' ],
+            'supplier_name_required'  => [ 'err', 'Supplier name is required.' ],
+
+            // Items, Categories, Stock & Requisitions
+            'category_saved'          => [ 'ok',  'Category saved.' ],
+            'item_saved'              => [ 'ok',  'Inventory item saved.' ],
+            'item_updated'            => [ 'ok',  'Inventory item updated.' ],
+            'stock_saved'             => [ 'ok',  'Stock movement saved.' ],
+            'requisition_saved'       => [ 'ok',  'Requisition submitted.' ],
+            'requisition_approved'    => [ 'ok',  'Requisition approved.' ],
+            'requisition_rejected'    => [ 'ok',  'Requisition rejected.' ],
+            'requisition_issued'      => [ 'ok',  'Requisition issued.' ],
+            'approve_before_issue'    => [ 'err', 'Approve the requisition before issuing stock.' ],
+            'insufficient_stock'      => [ 'err', 'Insufficient stock to issue this requisition.' ],
+            'error'                   => [ 'err', 'Something went wrong. Please try again.' ],
+
+            'variant_saved'        => [ 'ok',  'Variant ingredient added.' ],
+            'variant_deleted'      => [ 'ok',  'Ingredient removed.' ],
+            'variant_invalid'      => [ 'err', 'Choose a menu item and one of its variants.' ],
+            'variant_item_invalid' => [ 'err', 'Choose an active raw material.' ],
+            'variant_qty_invalid'  => [ 'err', 'Quantity must be above 0 and wastage between 0 and 100.' ],
+
+
+            'option_group_saved'    => [ 'ok',  'Option group added.' ],
+            'option_value_saved'    => [ 'ok',  'Option value added.' ],
+            'option_value_deleted'  => [ 'ok',  'Option value deleted.' ],
+            'option_value_hidden'   => [ 'ok',  'Option value is used in past orders, so it was hidden instead of deleted.' ],
+            'option_group_hidden'   => [ 'ok',  'Option group hidden.' ],
+            'option_menu_invalid'   => [ 'err', 'Please choose a menu item.' ],
+            'option_name_required'  => [ 'err', 'Name is required.' ],
+            'option_group_invalid'  => [ 'err', 'That group does not belong to this menu item.' ],
+            'option_price_invalid'  => [ 'err', 'Price must be 0 or more.' ],
+            'option_factor_invalid' => [ 'err', 'Recipe factor must be above 0 (Half = 0.5, Full = 1).' ],
+        ];
+
+        if ( preg_match( '/^stocktake_finalized_(\d+)$/', $raw_status, $m ) ) {
+            $notice_kind = 'ok';
+            $notice_text = 'Stocktake finalized. ' . intval( $m[1] ) . ' item(s) adjusted.';
+        } elseif ( isset( $status_map[ $raw_status ] ) ) {
+            [ $notice_kind, $notice_text ] = $status_map[ $raw_status ];
+        } else {
+            $notice_kind = 'ok';
+            $notice_text = ucwords( str_replace( '_', ' ', $raw_status ) );
+        }
+
+        $notice_cls = 'qrrs-inv-notice ' . ( 'err' === $notice_kind ? 'qrrs-sup-alert--err' : 'qrrs-sup-alert--ok' );
+        ?>
+        <div class="<?php echo esc_attr( $notice_cls ); ?>"><?php echo esc_html( $notice_text ); ?></div>
     <?php endif; ?>
 
     <div class="qrrs-inv-tabs" role="tablist" aria-label="Inventory sections">
@@ -356,619 +431,704 @@ $tabs = [
         <?php endforeach; ?>
     </div>
 
-
-<div class="qrrs-inv-cont">
-    <div class="qrrs-inv-stats">
-        <div class="qrrs-inv-stat">
-            <strong class="qrrs-inv-stat-val"><?php echo esc_html( $stats['items'] ); ?></strong>
-            <span class="qrrs-inv-stat-lbl">Total Items</span>
-        </div>
-        <div class="qrrs-inv-stat">
-            <strong class="qrrs-inv-stat-val"><?php echo esc_html( $stats['low'] ); ?></strong>
-            <span class="qrrs-inv-stat-lbl">Low Stock</span>
-        </div>
-        <div class="qrrs-inv-stat">
-            <strong class="qrrs-inv-stat-val"><?php echo esc_html( $stats['req'] ); ?></strong>
-            <span class="qrrs-inv-stat-lbl">Pending Requisitions</span>
-        </div>
-        <div class="qrrs-inv-stat">
-            <strong class="qrrs-inv-stat-val"><?php echo esc_html( $stats['waste'] ); ?></strong>
-            <span class="qrrs-inv-stat-lbl">Pending Wastage</span>
-        </div>
-    </div>
-
-    <?php qrrs_stock_alert_banner( $restaurant_id, $section ); ?>
-
-    <?php if ( 'overview' === $section ) :
-        $pset = qrrs_purchase_get_settings( $restaurant_id );
-        if ( $can_manage ) : ?>
-            <div class="qrrs-inv-card">
-                <h3 class="qrrs-inv-section-title">Purchase Settings</h3>
-                <form method="post">
-                    <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
-                    <input type="hidden" name="qrrs_inventory_action" value="save_purchase_settings">
-                    <div class="qrrs-inv-field">
-                        <label class="qrrs-inv-label" for="qrrs_att_threshold">Bill attachment required above (৳)</label>
-                        <input id="qrrs_att_threshold" type="number" step="0.01" min="0" name="attachment_threshold" value="<?php echo esc_attr( $pset['attachment_threshold'] ); ?>" class="qrrs-inv-input qrrs-inv-input--narrow">
-                        <p class="qrrs-inv-muted">Purchases above this total must have a bill (JPG, PNG or PDF, max 5 MB). Below it, the bill is optional.</p>
-                    </div>
-                    <div class="qrrs-inv-actions">
-                        <button type="submit" class="qrrs-inv-btn">Save Settings</button>
-                    </div>
-                </form>
+    <div class="qrrs-inv-cont">
+        <div class="qrrs-inv-stats">
+            <div class="qrrs-inv-stat">
+                <strong class="qrrs-inv-stat-val"><?php echo esc_html( $stats['items'] ); ?></strong>
+                <span class="qrrs-inv-stat-lbl">Total Items</span>
             </div>
-        <?php endif; ?>
-
-        <div class="qrrs-inv-card">
-            <h3 class="qrrs-inv-section-title">Inventory Overview</h3>
-            <p class="qrrs-inv-muted">Start with categories and raw materials, then record stock in/out. Kitchen and waiter staff can submit requisitions from this module.</p>
-            <div class="qrrs-inv-actions">
-                <a class="qrrs-inv-btn" href="<?php echo esc_url( add_query_arg( [ 'tab' => 'inventory', 'inv_section' => 'items' ], home_url( '/restaurant-dashboard/' ) ) ); ?>">Manage Items</a>
-                <a class="qrrs-inv-btn qrrs-inv-btn--secondary" href="<?php echo esc_url( add_query_arg( [ 'tab' => 'inventory', 'inv_section' => 'requisitions' ], home_url( '/restaurant-dashboard/' ) ) ); ?>">Requisitions</a>
+            <div class="qrrs-inv-stat">
+                <strong class="qrrs-inv-stat-val"><?php echo esc_html( $stats['low'] ); ?></strong>
+                <span class="qrrs-inv-stat-lbl">Low Stock</span>
+            </div>
+            <div class="qrrs-inv-stat">
+                <strong class="qrrs-inv-stat-val"><?php echo esc_html( $stats['req'] ); ?></strong>
+                <span class="qrrs-inv-stat-lbl">Pending Requisitions</span>
+            </div>
+            <div class="qrrs-inv-stat">
+                <strong class="qrrs-inv-stat-val"><?php echo esc_html( $stats['waste'] ); ?></strong>
+                <span class="qrrs-inv-stat-lbl">Pending Wastage</span>
             </div>
         </div>
-    <?php endif; ?>
 
-    <?php if ( 'suppliers' === $section ) { qrrs_supplier_render( $restaurant_id, $can_manage ); } ?>
+        <?php qrrs_stock_alert_banner( $restaurant_id, $section ); ?>
 
-    <?php if ( 'items' === $section ) :
-        $modal_open_default = $edit_item ? 'item' : '';
-        ?>
-        <?php if ( $is_admin ) : ?>
-            <div class="qrrs-inv-toolbar">
-                <div class="qrrs-inv-toolbar-actions">
-                    <button type="button" class="qrrs-inv-btn" data-qrrs-open-modal="qrrs-modal-item">
-                        <span class="material-icons-outlined">add_box</span>
-                        <span><?php echo $edit_item ? 'Edit Item' : 'Add Item'; ?></span>
-                    </button>
-                    <button type="button" class="qrrs-inv-btn qrrs-inv-btn--accent" data-qrrs-open-modal="qrrs-modal-import">
-                        <span class="material-icons-outlined">upload_file</span>
-                        <span>Bulk Import</span>
-                    </button>
-                    <button type="button" class="qrrs-inv-btn qrrs-inv-btn--secondary" data-qrrs-open-modal="qrrs-modal-category">
-                        <span class="material-icons-outlined">create_new_folder</span>
-                        <span>Add Category</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Modal 1: Add / Edit Inventory Item -->
-            <div id="qrrs-modal-item" class="qrrs-inv-modal-backdrop <?php echo 'item' === $modal_open_default ? 'is-open' : ''; ?>" role="dialog" aria-modal="true" aria-hidden="<?php echo 'item' === $modal_open_default ? 'false' : 'true'; ?>">
-                <div class="qrrs-inv-modal">
-                    <div class="qrrs-inv-modal-head">
-                        <h3 class="qrrs-inv-modal-title"><?php echo $edit_item ? 'Edit Inventory Item' : 'Add Inventory Item'; ?></h3>
-                        <button type="button" class="qrrs-inv-modal-close" data-qrrs-close-modal aria-label="Close modal">
-                            <span class="material-icons-outlined">close</span>
-                        </button>
-                    </div>
-                    <form method="post" id="qrrs-item-form">
+        <?php if ( 'overview' === $section ) :
+            $pset = qrrs_purchase_get_settings( $restaurant_id );
+            if ( $can_manage ) : ?>
+                <div class="qrrs-inv-card">
+                    <h3 class="qrrs-inv-section-title">Purchase Settings</h3>
+                    <form method="post">
                         <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
-                        <input type="hidden" name="qrrs_inventory_action" value="save_item">
-                        <input type="hidden" name="edit_id" value="<?php echo esc_attr( $edit_item->id ?? 0 ); ?>">
-                        <div class="qrrs-inv-form-grid">
-                            <div class="qrrs-inv-field">
-                                <label class="qrrs-inv-label" for="qrrs_item_name">Item Name</label>
-                                <input id="qrrs_item_name" type="text" name="item_name" value="<?php echo esc_attr( $edit_item->item_name ?? '' ); ?>" placeholder="e.g. Basmati Rice, Olive Oil" required class="qrrs-inv-input">
-                            </div>
-                            <div class="qrrs-inv-field">
-                                <label class="qrrs-inv-label" for="qrrs_category_id">Category</label>
-                                <select id="qrrs_category_id" name="category_id" class="qrrs-inv-select">
-                                    <option value="0">Uncategorized</option>
-                                    <?php foreach ( $categories as $cat ) : ?>
-                                        <option value="<?php echo esc_attr( $cat->id ); ?>" <?php selected( $edit_item->category_id ?? 0, $cat->id ); ?>><?php echo esc_html( $cat->category_name ); ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div class="qrrs-inv-field">
-                                <label class="qrrs-inv-label" for="qrrs_unit_id">Unit</label>
-                                <select id="qrrs_unit_id" name="unit_id" required class="qrrs-inv-select">
-                                    <?php foreach ( $units as $unit ) : ?>
-                                        <option value="<?php echo esc_attr( $unit->id ); ?>" <?php selected( $edit_item->unit_id ?? 0, $unit->id ); ?>><?php echo esc_html( $unit->unit_name . ' (' . $unit->unit_code . ')' ); ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div class="qrrs-inv-field">
-                                <label class="qrrs-inv-label" for="qrrs_item_type">Type</label>
-                                <select id="qrrs_item_type" name="item_type" class="qrrs-inv-select">
-                                    <?php foreach ( [ 'raw_material', 'consumable', 'cutlery', 'packaging', 'asset_supply', 'other' ] as $type ) : ?>
-                                        <option value="<?php echo esc_attr( $type ); ?>" <?php selected( $edit_item->item_type ?? 'raw_material', $type ); ?>><?php echo esc_html( ucwords( str_replace( '_', ' ', $type ) ) ); ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div class="qrrs-inv-field">
-                                <div class="qrrs-inv-field-head">
-                                    <label class="qrrs-inv-label" for="qrrs_sku">SKU</label>
-                                    <button type="button" class="qrrs-inv-mini-btn" id="qrrs-gen-sku-btn" title="Generate SKU from item name">
-                                        <span class="material-icons-outlined">auto_fix_high</span>
-                                        <span>Auto SKU</span>
-                                    </button>
-                                </div>
-                                <input id="qrrs_sku" type="text" name="sku" value="<?php echo esc_attr( $edit_item->sku ?? '' ); ?>" placeholder="e.g. RAW-RICE-01" class="qrrs-inv-input">
-                            </div>
-                            <div class="qrrs-inv-field">
-                                <label class="qrrs-inv-label" for="qrrs_cost_per_unit">Cost Per Unit</label>
-                                <div class="qrrs-inv-input-wrap">
-                                    <span class="qrrs-inv-prefix">৳</span>
-                                    <input id="qrrs_cost_per_unit" type="number" step="0.0001" min="0" name="cost_per_unit" value="<?php echo esc_attr( $edit_item->cost_per_unit ?? 0 ); ?>" class="qrrs-inv-input qrrs-inv-input--has-prefix">
-                                </div>
-                            </div>
-                            <?php if ( ! $edit_item ) : ?>
-                                <div class="qrrs-inv-field">
-                                    <label class="qrrs-inv-label" for="qrrs_opening_stock">Opening Stock</label>
-                                    <input id="qrrs_opening_stock" type="number" step="0.0001" min="0" name="opening_stock" value="0" class="qrrs-inv-input">
-                                </div>
-                            <?php endif; ?>
-                            <div class="qrrs-inv-field">
-                                <label class="qrrs-inv-label" for="qrrs_min_stock_level">Low Stock Level</label>
-                                <input id="qrrs_min_stock_level" type="number" step="0.0001" min="0" name="min_stock_level" value="<?php echo esc_attr( $edit_item->min_stock_level ?? 0 ); ?>" class="qrrs-inv-input">
-                            </div>
-                            <div class="qrrs-inv-field">
-                                <label class="qrrs-inv-label" for="qrrs_storage_location">Storage Location</label>
-                                <input id="qrrs_storage_location" type="text" name="storage_location" value="<?php echo esc_attr( $edit_item->storage_location ?? '' ); ?>" placeholder="e.g. Dry Rack A2, Cold Room" class="qrrs-inv-input">
-                            </div>
-                            <div class="qrrs-inv-field">
-                                <label class="qrrs-inv-label" for="qrrs_item_status">Status</label>
-                                <select id="qrrs_item_status" name="status" class="qrrs-inv-select">
-                                    <option value="active" <?php selected( $edit_item->status ?? 'active', 'active' ); ?>>Active</option>
-                                    <option value="inactive" <?php selected( $edit_item->status ?? 'active', 'inactive' ); ?>>Inactive</option>
-                                </select>
-                            </div>
+                        <input type="hidden" name="qrrs_inventory_action" value="save_purchase_settings">
+                        <div class="qrrs-inv-field">
+                            <label class="qrrs-inv-label" for="qrrs_att_threshold">Bill attachment required above (৳)</label>
+                            <input id="qrrs_att_threshold" type="number" step="0.01" min="0" name="attachment_threshold" value="<?php echo esc_attr( $pset['attachment_threshold'] ); ?>" class="qrrs-inv-input qrrs-inv-input--narrow">
+                            <p class="qrrs-inv-muted">Purchases above this total must have a bill (JPG, PNG or PDF, max 5 MB). Below it, the bill is optional.</p>
                         </div>
-
-                        <div class="qrrs-inv-live-preview" aria-live="polite">
-                            <div class="qrrs-inv-preview-box">
-                                <span class="qrrs-inv-preview-lbl"><?php echo $edit_item ? 'Current Stock × Cost' : 'Estimated Opening Value'; ?></span>
-                                <strong class="qrrs-inv-preview-val qrrs-inv-preview-val--accent" id="qrrs-est-value">৳0.00</strong>
-                            </div>
-                            <div class="qrrs-inv-preview-box">
-                                <span class="qrrs-inv-preview-lbl">Low Stock Alert Trigger</span>
-                                <strong class="qrrs-inv-preview-val" id="qrrs-alert-trigger">At or below 0</strong>
-                            </div>
-                        </div>
-
                         <div class="qrrs-inv-actions">
-                            <button class="qrrs-inv-btn" type="submit">
-                                <span class="material-icons-outlined">check_circle</span>
-                                <span>Save Item</span>
-                            </button>
-                            <button type="button" class="qrrs-inv-btn qrrs-inv-btn--secondary" data-qrrs-close-modal>Cancel</button>
+                            <button type="submit" class="qrrs-inv-btn">Save Settings</button>
                         </div>
                     </form>
                 </div>
-            </div>
-
-            <!-- Modal 2: CSV Bulk Import -->
-            <div id="qrrs-modal-import" class="qrrs-inv-modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
-                <div class="qrrs-inv-modal">
-                    <div class="qrrs-inv-modal-head">
-                        <h3 class="qrrs-inv-modal-title">Bulk Import Items (CSV)</h3>
-                        <button type="button" class="qrrs-inv-modal-close" data-qrrs-close-modal aria-label="Close modal">
-                            <span class="material-icons-outlined">close</span>
-                        </button>
-                    </div>
-                    <?php qrrs_csv_render_panel(); ?>
-                </div>
-            </div>
-
-            <!-- Modal 3: Add Category -->
-            <div id="qrrs-modal-category" class="qrrs-inv-modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
-                <div class="qrrs-inv-modal qrrs-inv-modal--sm">
-                    <div class="qrrs-inv-modal-head">
-                        <h3 class="qrrs-inv-modal-title">Add Category</h3>
-                        <button type="button" class="qrrs-inv-modal-close" data-qrrs-close-modal aria-label="Close modal">
-                            <span class="material-icons-outlined">close</span>
-                        </button>
-                    </div>
-                    <form method="post" id="qrrs-category-form">
-                        <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
-                        <input type="hidden" name="qrrs_inventory_action" value="save_category">
-                        <input type="hidden" name="category_type" id="qrrs_category_type_input" value="raw_material">
-                        <div class="qrrs-inv-form-grid">
-                            <div class="qrrs-inv-field is-full">
-                                <label class="qrrs-inv-label" for="qrrs_category_name">Category Name</label>
-                                <input id="qrrs_category_name" type="text" name="category_name" placeholder="e.g. Spices, Dairy, Takeaway Boxes" required class="qrrs-inv-input">
-                            </div>
-                            <div class="qrrs-inv-field is-full">
-                                <span class="qrrs-inv-label">Category Type</span>
-                                <div class="qrrs-inv-type-grid" role="group" aria-label="Category Type">
-                                    <button type="button" class="qrrs-inv-type-card is-selected" data-cat-type="raw_material">
-                                        <span class="material-icons-outlined">kitchen</span>
-                                        <span>Raw Material</span>
-                                    </button>
-                                    <button type="button" class="qrrs-inv-type-card" data-cat-type="consumable">
-                                        <span class="material-icons-outlined">cleaning_services</span>
-                                        <span>Consumable</span>
-                                    </button>
-                                    <button type="button" class="qrrs-inv-type-card" data-cat-type="cutlery">
-                                        <span class="material-icons-outlined">restaurant</span>
-                                        <span>Cutlery</span>
-                                    </button>
-                                    <button type="button" class="qrrs-inv-type-card" data-cat-type="packaging">
-                                        <span class="material-icons-outlined">inventory_2</span>
-                                        <span>Packaging</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="qrrs-inv-actions">
-                            <button class="qrrs-inv-btn" type="submit">
-                                <span class="material-icons-outlined">folder_open</span>
-                                <span>Add Category</span>
-                            </button>
-                            <button type="button" class="qrrs-inv-btn qrrs-inv-btn--secondary" data-qrrs-close-modal>Cancel</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        <?php endif; ?>
-
-        <div class="qrrs-inv-card">
-            <h3 class="qrrs-inv-section-title">Inventory Items</h3>
-            <?php
-            $items = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT i.*, c.category_name, u.unit_code
-                     FROM $item_table i
-                     LEFT JOIN $cat_table c ON i.category_id = c.id
-                     LEFT JOIN $unit_table u ON i.unit_id = u.id
-                     WHERE i.restaurant_id = %d
-                     ORDER BY i.id DESC",
-                    $restaurant_id
-                )
-            );
-            ?>
-            <div class="qrrs-inv-table-scroll">
-                <table class="qrrs-inv-table">
-                    <thead>
-                        <tr>
-                            <th>Item Name</th>
-                            <th>Category</th>
-                            <th>Type</th>
-                            <th>SKU</th>
-                            <th>Current Stock</th>
-                            <th>Cost/Unit</th>
-                            <th>Status</th>
-                            <?php if ( $is_admin ) : ?><th>Actions</th><?php endif; ?>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    <?php foreach ( $items as $item ) :
-                        $current_stock = floatval( $item->current_stock );
-                        $cost_per_unit = floatval( $item->cost_per_unit );
-                        $is_active     = ( 'active' === ( $item->status ?? 'active' ) );
-                        ?>
-                        <tr>
-                            <td><span class="qrrs-inv-item-name"><?php echo esc_html( $item->item_name ); ?></span></td>
-                            <td>
-                                <?php if ( ! empty( $item->category_name ) ) : ?>
-                                    <?php echo esc_html( $item->category_name ); ?>
-                                <?php else : ?>
-                                    <span class="qrrs-inv-muted">Uncategorized</span>
-                                <?php endif; ?>
-                            </td>
-                            <td><?php echo esc_html( ucwords( str_replace( '_', ' ', $item->item_type ) ) ); ?></td>
-                            <td><span class="qrrs-inv-sku"><?php echo esc_html( $item->sku ?: '-' ); ?></span></td>
-                            <td><strong><?php echo esc_html( $current_stock . ' ' . ( $item->unit_code ?: '' ) ); ?></strong></td>
-                            <td><?php echo esc_html( number_format( $cost_per_unit, 2 ) ); ?></td>
-                            <td>
-                                <span class="qrrs-inv-pill <?php echo $is_active ? 'qrrs-inv-pill--ok' : 'qrrs-inv-pill--err'; ?>">
-                                    <?php echo $is_active ? 'Active' : 'Inactive'; ?>
-                                </span>
-                            </td>
-                            <?php if ( $is_admin ) : ?>
-                                <td>
-                                    <a href="<?php echo esc_url( add_query_arg( [ 'tab' => 'inventory', 'inv_section' => 'items', 'edit_inventory_item' => $item->id ], home_url( '/restaurant-dashboard/' ) ) ); ?>" class="qrrs-inv-btn qrrs-inv-btn--secondary qrrs-inv-btn--sm">Edit</a>
-                                </td>
-                            <?php endif; ?>
-                        </tr>
-                    <?php endforeach; ?>
-                    <?php if ( empty( $items ) ) : ?>
-                        <tr><td colspan="<?php echo $is_admin ? 8 : 7; ?>" class="qrrs-inv-empty-cell">No inventory items found.</td></tr>
-                    <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    <?php endif; ?>
-
-    <?php if ( 'stock-in' === $section ) { qrrs_purchase_render_form( $restaurant_id, $can_manage ); } ?>
-
-    <?php if ( 'stock-out' === $section ) : ?>
-        <div class="qrrs-inv-card">
-            <h3 class="qrrs-inv-section-title">Stock Out / Manual Issue</h3>
-            <?php if ( $can_manage ) : ?>
-                <form method="post">
-                    <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
-                    <input type="hidden" name="qrrs_inventory_action" value="stock_movement">
-                    <input type="hidden" name="movement_type" value="manual_out">
-                    <div class="qrrs-inv-form-grid">
-                        <div class="qrrs-inv-field">
-                            <label class="qrrs-inv-label">Item</label>
-                            <select name="inventory_item_id" required class="qrrs-inv-select">
-                                <?php foreach ( $active_items as $item ) : ?>
-                                    <option value="<?php echo esc_attr( $item->id ); ?>"><?php echo esc_html( $item->item_name . ' - Stock: ' . $item->current_stock . ' ' . $item->unit_code ); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="qrrs-inv-field">
-                            <label class="qrrs-inv-label">Quantity</label>
-                            <input type="number" step="0.0001" name="quantity" required class="qrrs-inv-input">
-                        </div>
-                        <div class="qrrs-inv-field">
-                            <label class="qrrs-inv-label">Unit Cost</label>
-                            <input type="number" step="0.0001" name="unit_cost" value="0" class="qrrs-inv-input">
-                        </div>
-                        <div class="qrrs-inv-field is-full">
-                            <label class="qrrs-inv-label">Note</label>
-                            <textarea name="note" rows="2" class="qrrs-inv-textarea"></textarea>
-                        </div>
-                    </div>
-                    <div class="qrrs-inv-actions">
-                        <button class="qrrs-inv-btn" type="submit">Save Movement</button>
-                    </div>
-                </form>
-            <?php else : ?>
-                <p class="qrrs-inv-muted">You can submit a requisition instead of direct stock changes.</p>
             <?php endif; ?>
-        </div>
-    <?php endif; ?>
 
-    <?php if ( 'requisitions' === $section ) : ?>
-        <div class="qrrs-inv-card">
-            <h3 class="qrrs-inv-section-title">Create Requisition</h3>
-            <form method="post">
-                <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
-                <input type="hidden" name="qrrs_inventory_action" value="create_requisition">
-                <div class="qrrs-inv-form-grid">
-                    <div class="qrrs-inv-field">
-                        <label class="qrrs-inv-label">Department</label>
-                        <select name="department" class="qrrs-inv-select">
-                            <?php foreach ( [ 'kitchen', 'waiter', 'manager', 'admin' ] as $dept ) : ?>
-                                <option value="<?php echo esc_attr( $dept ); ?>" <?php selected( qrrs_inventory_user_department(), $dept ); ?>><?php echo esc_html( ucfirst( $dept ) ); ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="qrrs-inv-field">
-                        <label class="qrrs-inv-label">Request Type</label>
-                        <select name="request_type" class="qrrs-inv-select">
-                            <option value="raw_material">Raw Material</option>
-                            <option value="cutlery">Cutlery</option>
-                            <option value="consumable">Consumable</option>
-                            <option value="asset_supply">Asset Supply</option>
-                            <option value="other">Other</option>
-                        </select>
-                    </div>
-                    <div class="qrrs-inv-field">
-                        <label class="qrrs-inv-label">Priority</label>
-                        <select name="priority" class="qrrs-inv-select">
-                            <option value="normal">Normal</option>
-                            <option value="urgent">Urgent</option>
-                            <option value="low">Low</option>
-                        </select>
-                    </div>
-                    <div class="qrrs-inv-field">
-                        <label class="qrrs-inv-label">Item</label>
-                        <select name="req_item_id[]" required class="qrrs-inv-select">
-                            <?php foreach ( $active_items as $item ) : ?>
-                                <option value="<?php echo esc_attr( $item->id ); ?>"><?php echo esc_html( $item->item_name . ' (' . $item->unit_code . ')' ); ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="qrrs-inv-field">
-                        <label class="qrrs-inv-label">Quantity</label>
-                        <input type="number" step="0.0001" name="req_qty[]" required class="qrrs-inv-input">
-                    </div>
-                    <div class="qrrs-inv-field">
-                        <label class="qrrs-inv-label">Item Note</label>
-                        <input type="text" name="req_note[]" class="qrrs-inv-input">
-                    </div>
-                    <div class="qrrs-inv-field is-full">
-                        <label class="qrrs-inv-label">Request Note</label>
-                        <textarea name="note" rows="2" class="qrrs-inv-textarea"></textarea>
-                    </div>
-                </div>
+            <div class="qrrs-inv-card">
+                <h3 class="qrrs-inv-section-title">Inventory Overview</h3>
+                <p class="qrrs-inv-muted">Start with categories and raw materials, then record stock in/out. Kitchen and waiter staff can submit requisitions from this module.</p>
                 <div class="qrrs-inv-actions">
-                    <button class="qrrs-inv-btn" type="submit">Submit Requisition</button>
+                    <a class="qrrs-inv-btn" href="<?php echo esc_url( add_query_arg( [ 'tab' => 'inventory', 'inv_section' => 'items' ], home_url( '/restaurant-dashboard/' ) ) ); ?>">Manage Items</a>
+                    <a class="qrrs-inv-btn qrrs-inv-btn--secondary" href="<?php echo esc_url( add_query_arg( [ 'tab' => 'inventory', 'inv_section' => 'requisitions' ], home_url( '/restaurant-dashboard/' ) ) ); ?>">Requisitions</a>
                 </div>
-            </form>
-        </div>
+            </div>
+        <?php endif; ?>
 
-        <div class="qrrs-inv-card">
-            <h3 class="qrrs-inv-section-title">Requisition List</h3>
-            <?php
-            $requisitions = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT r.*, u.display_name
-                     FROM $req_table r
-                     LEFT JOIN {$wpdb->users} u ON r.requested_by = u.ID
-                     WHERE r.restaurant_id = %d
-                     ORDER BY r.id DESC LIMIT 50",
-                    $restaurant_id
-                )
-            );
+        <?php if ( 'suppliers' === $section ) { qrrs_supplier_render( $restaurant_id, $can_manage ); } ?>
+
+        <?php if ( 'items' === $section ) :
+            $modal_open_default = $edit_item ? 'item' : '';
             ?>
-            <div class="qrrs-inv-table-scroll">
-                <table class="qrrs-inv-table">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>By</th>
-                            <th>Dept</th>
-                            <th>Priority</th>
-                            <th>Status</th>
-                            <th>Items</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    <?php foreach ( $requisitions as $req ) :
-                        $req_items = $wpdb->get_results(
-                            $wpdb->prepare(
-                                "SELECT ri.*, i.item_name, u.unit_code
-                                 FROM $req_item_table ri
-                                 LEFT JOIN $item_table i ON ri.inventory_item_id = i.id
-                                 LEFT JOIN $unit_table u ON ri.unit_id = u.id
-                                 WHERE ri.requisition_id = %d",
-                                $req->id
-                            )
-                        );
-                        ?>
-                        <tr>
-                            <td>#<?php echo esc_html( $req->id ); ?></td>
-                            <td><?php echo esc_html( $req->display_name ?: $req->requested_by ); ?></td>
-                            <td><?php echo esc_html( $req->department ); ?></td>
-                            <td><?php echo esc_html( $req->priority ); ?></td>
-                            <td><strong><?php echo esc_html( $req->status ); ?></strong></td>
-                            <td>
-                                <?php foreach ( $req_items as $ri ) : ?>
-                                    <div><?php echo esc_html( $ri->item_name . ' - ' . $ri->requested_qty . ' ' . $ri->unit_code ); ?></div>
-                                <?php endforeach; ?>
-                            </td>
-                            <td>
-                                <?php if ( $can_manage && in_array( $req->status, [ 'pending', 'approved' ], true ) ) : ?>
-                                    <form method="post" class="qrrs-inv-actions qrrs-inv-actions--compact">
-                                        <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
-                                        <input type="hidden" name="qrrs_inventory_action" value="requisition_action">
-                                        <input type="hidden" name="requisition_id" value="<?php echo esc_attr( $req->id ); ?>">
-                                        <?php if ( 'pending' === $req->status ) : ?>
-                                            <button class="qrrs-inv-btn qrrs-inv-btn--secondary qrrs-inv-btn--sm" name="req_action" value="approve">Approve</button>
-                                            <button class="qrrs-inv-btn qrrs-inv-btn--danger qrrs-inv-btn--sm" name="req_action" value="reject">Reject</button>
-                                        <?php endif; ?>
-                                        <?php if ( 'approved' === $req->status ) : ?>
-                                            <button class="qrrs-inv-btn qrrs-inv-btn--sm" name="req_action" value="issue">Issue</button>
-                                        <?php endif; ?>
-                                    </form>
+            <?php if ( $is_admin ) : ?>
+                <div class="qrrs-inv-toolbar">
+                    <div class="qrrs-inv-toolbar-actions">
+                        <button type="button" class="qrrs-inv-btn" data-qrrs-open-modal="qrrs-modal-item">
+                            <span class="material-icons-outlined">add_box</span>
+                            <span><?php echo $edit_item ? 'Edit Item' : 'Add Item'; ?></span>
+                        </button>
+                        <button type="button" class="qrrs-inv-btn qrrs-inv-btn--accent" data-qrrs-open-modal="qrrs-modal-import">
+                            <span class="material-icons-outlined">upload_file</span>
+                            <span>Bulk Import</span>
+                        </button>
+                        <button type="button" class="qrrs-inv-btn qrrs-inv-btn--secondary" data-qrrs-open-modal="qrrs-modal-category">
+                            <span class="material-icons-outlined">create_new_folder</span>
+                            <span>Add Category</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal 1: Add / Edit Inventory Item -->
+                <div id="qrrs-modal-item" class="qrrs-inv-modal-backdrop <?php echo 'item' === $modal_open_default ? 'is-open' : ''; ?>" role="dialog" aria-modal="true" aria-hidden="<?php echo 'item' === $modal_open_default ? 'false' : 'true'; ?>">
+                    <div class="qrrs-inv-modal">
+                        <div class="qrrs-inv-modal-head">
+                            <h3 class="qrrs-inv-modal-title"><?php echo $edit_item ? 'Edit Inventory Item' : 'Add Inventory Item'; ?></h3>
+                            <button type="button" class="qrrs-inv-modal-close" data-qrrs-close-modal aria-label="Close modal">
+                                <span class="material-icons-outlined">close</span>
+                            </button>
+                        </div>
+                        <form method="post" id="qrrs-item-form">
+                            <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
+                            <input type="hidden" name="qrrs_inventory_action" value="save_item">
+                            <input type="hidden" name="edit_id" value="<?php echo esc_attr( $edit_item->id ?? 0 ); ?>">
+                            <div class="qrrs-inv-form-grid">
+                                <div class="qrrs-inv-field">
+                                    <label class="qrrs-inv-label" for="qrrs_item_name">Item Name</label>
+                                    <input id="qrrs_item_name" type="text" name="item_name" value="<?php echo esc_attr( $edit_item->item_name ?? '' ); ?>" placeholder="e.g. Basmati Rice, Olive Oil" required class="qrrs-inv-input">
+                                </div>
+                                <div class="qrrs-inv-field">
+                                    <label class="qrrs-inv-label" for="qrrs_category_id">Category</label>
+                                    <select id="qrrs_category_id" name="category_id" class="qrrs-inv-select">
+                                        <option value="0">Uncategorized</option>
+                                        <?php foreach ( $unique_categories as $cat ) : ?>
+                                            <option value="<?php echo esc_attr( $cat->id ); ?>" <?php selected( $edit_item->category_id ?? 0, $cat->id ); ?>><?php echo esc_html( $cat->category_name ); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="qrrs-inv-field">
+                                    <label class="qrrs-inv-label" for="qrrs_unit_id">Unit</label>
+                                    <select id="qrrs_unit_id" name="unit_id" required class="qrrs-inv-select">
+                                        <?php foreach ( $units as $unit ) : ?>
+                                            <option value="<?php echo esc_attr( $unit->id ); ?>" <?php selected( $edit_item->unit_id ?? 0, $unit->id ); ?>><?php echo esc_html( $unit->unit_name . ' (' . $unit->unit_code . ')' ); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="qrrs-inv-field">
+                                    <label class="qrrs-inv-label" for="qrrs_item_type">Type</label>
+                                    <select id="qrrs_item_type" name="item_type" class="qrrs-inv-select">
+                                        <?php foreach ( [ 'raw_material', 'consumable', 'cutlery', 'packaging', 'asset_supply', 'other' ] as $type ) : ?>
+                                            <option value="<?php echo esc_attr( $type ); ?>" <?php selected( $edit_item->item_type ?? 'raw_material', $type ); ?>><?php echo esc_html( ucwords( str_replace( '_', ' ', $type ) ) ); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="qrrs-inv-field">
+                                    <div class="qrrs-inv-field-head">
+                                        <label class="qrrs-inv-label" for="qrrs_sku">SKU</label>
+                                        <button type="button" class="qrrs-inv-mini-btn" id="qrrs-gen-sku-btn" title="Generate SKU from item name">
+                                            <span class="material-icons-outlined">auto_fix_high</span>
+                                            <span>Auto SKU</span>
+                                        </button>
+                                    </div>
+                                    <input id="qrrs_sku" type="text" name="sku" value="<?php echo esc_attr( $edit_item->sku ?? '' ); ?>" placeholder="e.g. RAW-RICE-01" class="qrrs-inv-input">
+                                </div>
+                                <div class="qrrs-inv-field">
+                                    <label class="qrrs-inv-label" for="qrrs_cost_per_unit">Cost Per Unit</label>
+                                    <div class="qrrs-inv-input-wrap">
+                                        <span class="qrrs-inv-prefix">৳</span>
+                                        <input id="qrrs_cost_per_unit" type="number" step="0.0001" min="0" name="cost_per_unit" value="<?php echo esc_attr( $edit_item->cost_per_unit ?? 0 ); ?>" class="qrrs-inv-input qrrs-inv-input--has-prefix">
+                                    </div>
+                                </div>
+                                <?php if ( ! $edit_item ) : ?>
+                                    <div class="qrrs-inv-field">
+                                        <label class="qrrs-inv-label" for="qrrs_opening_stock">Opening Stock</label>
+                                        <input id="qrrs_opening_stock" type="number" step="0.0001" min="0" name="opening_stock" value="0" class="qrrs-inv-input">
+                                    </div>
                                 <?php endif; ?>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    <?php if ( empty( $requisitions ) ) : ?>
-                        <tr><td colspan="7" class="qrrs-inv-empty-cell">No requisitions found.</td></tr>
-                    <?php endif; ?>
-                    </tbody>
-                </table>
+                                <div class="qrrs-inv-field">
+                                    <label class="qrrs-inv-label" for="qrrs_min_stock_level">Low Stock Level</label>
+                                    <input id="qrrs_min_stock_level" type="number" step="0.0001" min="0" name="min_stock_level" value="<?php echo esc_attr( $edit_item->min_stock_level ?? 0 ); ?>" class="qrrs-inv-input">
+                                </div>
+                                <div class="qrrs-inv-field">
+                                    <label class="qrrs-inv-label" for="qrrs_storage_location">Storage Location</label>
+                                    <input id="qrrs_storage_location" type="text" name="storage_location" value="<?php echo esc_attr( $edit_item->storage_location ?? '' ); ?>" placeholder="e.g. Dry Rack A2, Cold Room" class="qrrs-inv-input">
+                                </div>
+                                <div class="qrrs-inv-field">
+                                    <label class="qrrs-inv-label" for="qrrs_item_status">Status</label>
+                                    <select id="qrrs_item_status" name="status" class="qrrs-inv-select">
+                                        <option value="active" <?php selected( $edit_item->status ?? 'active', 'active' ); ?>>Active</option>
+                                        <option value="inactive" <?php selected( $edit_item->status ?? 'active', 'inactive' ); ?>>Inactive</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="qrrs-inv-live-preview" aria-live="polite">
+                                <div class="qrrs-inv-preview-box">
+                                    <span class="qrrs-inv-preview-lbl"><?php echo $edit_item ? 'Current Stock × Cost' : 'Estimated Opening Value'; ?></span>
+                                    <strong class="qrrs-inv-preview-val qrrs-inv-preview-val--accent" id="qrrs-est-value">৳0.00</strong>
+                                </div>
+                                <div class="qrrs-inv-preview-box">
+                                    <span class="qrrs-inv-preview-lbl">Low Stock Alert Trigger</span>
+                                    <strong class="qrrs-inv-preview-val" id="qrrs-alert-trigger">At or below 0</strong>
+                                </div>
+                            </div>
+
+                            <div class="qrrs-inv-actions">
+                                <button class="qrrs-inv-btn" type="submit">
+                                    <span class="material-icons-outlined">check_circle</span>
+                                    <span>Save Item</span>
+                                </button>
+                                <button type="button" class="qrrs-inv-btn qrrs-inv-btn--secondary" data-qrrs-close-modal>Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Modal 2: CSV Bulk Import -->
+                <div id="qrrs-modal-import" class="qrrs-inv-modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+                    <div class="qrrs-inv-modal">
+                        <div class="qrrs-inv-modal-head">
+                            <h3 class="qrrs-inv-modal-title">Bulk Import Items (CSV)</h3>
+                            <button type="button" class="qrrs-inv-modal-close" data-qrrs-close-modal aria-label="Close modal">
+                                <span class="material-icons-outlined">close</span>
+                            </button>
+                        </div>
+                        <?php qrrs_csv_render_panel(); ?>
+                    </div>
+                </div>
+
+                <!-- Modal 3: Add Category -->
+                <div id="qrrs-modal-category" class="qrrs-inv-modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+                    <div class="qrrs-inv-modal qrrs-inv-modal--sm">
+                        <div class="qrrs-inv-modal-head">
+                            <h3 class="qrrs-inv-modal-title">Add Category</h3>
+                            <button type="button" class="qrrs-inv-modal-close" data-qrrs-close-modal aria-label="Close modal">
+                                <span class="material-icons-outlined">close</span>
+                            </button>
+                        </div>
+                        <form method="post" id="qrrs-category-form">
+                            <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
+                            <input type="hidden" name="qrrs_inventory_action" value="save_category">
+                            <input type="hidden" name="category_type" id="qrrs_category_type_input" value="raw_material">
+                            <div class="qrrs-inv-form-grid">
+                                <div class="qrrs-inv-field is-full">
+                                    <label class="qrrs-inv-label" for="qrrs_category_name">Category Name</label>
+                                    <input id="qrrs_category_name" type="text" name="category_name" placeholder="e.g. Spices, Dairy, Takeaway Boxes" required class="qrrs-inv-input">
+                                </div>
+                                <div class="qrrs-inv-field is-full">
+                                    <span class="qrrs-inv-label">Category Type</span>
+                                    <div class="qrrs-inv-type-grid" role="group" aria-label="Category Type">
+                                        <button type="button" class="qrrs-inv-type-card is-selected" data-cat-type="raw_material">
+                                            <span class="material-icons-outlined">kitchen</span>
+                                            <span>Raw Material</span>
+                                        </button>
+                                        <button type="button" class="qrrs-inv-type-card" data-cat-type="consumable">
+                                            <span class="material-icons-outlined">cleaning_services</span>
+                                            <span>Consumable</span>
+                                        </button>
+                                        <button type="button" class="qrrs-inv-type-card" data-cat-type="cutlery">
+                                            <span class="material-icons-outlined">restaurant</span>
+                                            <span>Cutlery</span>
+                                        </button>
+                                        <button type="button" class="qrrs-inv-type-card" data-cat-type="packaging">
+                                            <span class="material-icons-outlined">inventory_2</span>
+                                            <span>Packaging</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="qrrs-inv-actions">
+                                <button class="qrrs-inv-btn" type="submit">
+                                    <span class="material-icons-outlined">folder_open</span>
+                                    <span>Add Category</span>
+                                </button>
+                                <button type="button" class="qrrs-inv-btn qrrs-inv-btn--secondary" data-qrrs-close-modal>Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <div class="qrrs-inv-card">
+                <h3 class="qrrs-inv-section-title">Inventory Items</h3>
+                <?php
+                $items = $wpdb->get_results(
+                    $wpdb->prepare(
+                        "SELECT i.*, c.category_name, u.unit_code
+                         FROM $item_table i
+                         LEFT JOIN $cat_table c ON i.category_id = c.id
+                         LEFT JOIN $unit_table u ON i.unit_id = u.id
+                         WHERE i.restaurant_id = %d
+                         ORDER BY i.id DESC",
+                        $restaurant_id
+                    )
+                );
+                ?>
+                <div class="qrrs-inv-table-scroll">
+                    <table class="qrrs-inv-table">
+                        <thead>
+                            <tr>
+                                <th>Item Name</th>
+                                <th>Category</th>
+                                <th>Type</th>
+                                <th>SKU</th>
+                                <th>Current Stock</th>
+                                <th>Cost/Unit</th>
+                                <th>Status</th>
+                                <?php if ( $is_admin ) : ?><th>Actions</th><?php endif; ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ( $items as $item ) :
+                            $current_stock = floatval( $item->current_stock );
+                            $cost_per_unit = floatval( $item->cost_per_unit );
+                            $is_active     = ( 'active' === ( $item->status ?? 'active' ) );
+                            ?>
+                            <tr>
+                                <td><span class="qrrs-inv-item-name"><?php echo esc_html( $item->item_name ); ?></span></td>
+                                <td>
+                                    <?php if ( ! empty( $item->category_name ) ) : ?>
+                                        <?php echo esc_html( $item->category_name ); ?>
+                                    <?php else : ?>
+                                        <span class="qrrs-inv-muted">Uncategorized</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td><?php echo esc_html( ucwords( str_replace( '_', ' ', $item->item_type ) ) ); ?></td>
+                                <td><span class="qrrs-inv-sku"><?php echo esc_html( $item->sku ?: '-' ); ?></span></td>
+                                <td><strong><?php echo esc_html( $current_stock . ' ' . ( $item->unit_code ?: '' ) ); ?></strong></td>
+                                <td><?php echo esc_html( number_format( $cost_per_unit, 2 ) ); ?></td>
+                                <td>
+                                    <span class="qrrs-inv-pill <?php echo $is_active ? 'qrrs-inv-pill--ok' : 'qrrs-inv-pill--err'; ?>">
+                                        <?php echo $is_active ? 'Active' : 'Inactive'; ?>
+                                    </span>
+                                </td>
+                                <?php if ( $is_admin ) : ?>
+                                    <td>
+                                        <a href="<?php echo esc_url( add_query_arg( [ 'tab' => 'inventory', 'inv_section' => 'items', 'edit_inventory_item' => $item->id ], home_url( '/restaurant-dashboard/' ) ) ); ?>" class="qrrs-inv-btn qrrs-inv-btn--secondary qrrs-inv-btn--sm">Edit</a>
+                                    </td>
+                                <?php endif; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                        <?php if ( empty( $items ) ) : ?>
+                            <tr><td colspan="<?php echo $is_admin ? 8 : 7; ?>" class="qrrs-inv-empty-cell">No inventory items found.</td></tr>
+                        <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <?php if ( 'wastage' === $section ) { qrrs_wastage_render( $restaurant_id, $can_request, $can_manage ); } ?>
+        <?php if ( 'stock-in' === $section ) { qrrs_purchase_render_form( $restaurant_id, $can_manage ); } ?>
 
-    <?php if ( 'reports' === $section ) { qrrs_reports_render( $restaurant_id, $can_manage ); } ?>
-
-    <?php if ( 'stocktake' === $section ) { qrrs_stocktake_render( $restaurant_id, $can_manage ); } ?>
-
-    <?php if ( 'variant-recipes' === $section ) { qrrs_variant_render( $restaurant_id, $can_manage ); } ?>
-
-    <?php if ( 'menu-options' === $section ) { qrrs_option_render( $restaurant_id, $is_admin ); } ?>
-
-    <?php if ( 'low-stock' === $section ) { qrrs_low_stock_render( $restaurant_id ); } ?>
-
-    <?php if ( 'ledger' === $section ) : ?>
-        <div class="qrrs-inv-card">
-            <h3 class="qrrs-inv-section-title">Stock Ledger</h3>
-            <?php
-            $ledger_rows = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT m.*, i.item_name, u.unit_code, usr.display_name
-                     FROM $movement_table m
-                     LEFT JOIN $item_table i ON m.inventory_item_id = i.id
-                     LEFT JOIN $unit_table u ON i.unit_id = u.id
-                     LEFT JOIN {$wpdb->users} usr ON m.created_by = usr.ID
-                     WHERE m.restaurant_id = %d
-                     ORDER BY m.id DESC LIMIT 100",
-                    $restaurant_id
-                )
-            );
-            ?>
-            <div class="qrrs-inv-table-scroll">
-                <table class="qrrs-inv-table">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Item</th>
-                            <th>Type</th>
-                            <th>In</th>
-                            <th>Out</th>
-                            <th>Cost</th>
-                            <th>Reference</th>
-                            <th>By</th>
-                            <th>Note</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    <?php foreach ( $ledger_rows as $row ) : ?>
-                        <tr>
-                            <td><?php echo esc_html( $row->created_at ); ?></td>
-                            <td><span class="qrrs-inv-item-name"><?php echo esc_html( $row->item_name ); ?></span></td>
-                            <td><?php echo esc_html( $row->movement_type ); ?></td>
-                            <td><span class="<?php echo $row->quantity_in > 0 ? 'qrrs-inv-qty-in' : ''; ?>"><?php echo esc_html( $row->quantity_in > 0 ? $row->quantity_in . ' ' . $row->unit_code : '-' ); ?></span></td>
-                            <td><span class="<?php echo $row->quantity_out > 0 ? 'qrrs-inv-qty-out' : ''; ?>"><?php echo esc_html( $row->quantity_out > 0 ? $row->quantity_out . ' ' . $row->unit_code : '-' ); ?></span></td>
-                            <td><?php echo esc_html( number_format( (float) $row->total_cost, 4 ) ); ?></td>
-                            <td><?php echo esc_html( trim( $row->reference_type . ' #' . $row->reference_id ) ); ?></td>
-                            <td><?php echo esc_html( $row->display_name ?: $row->created_by ); ?></td>
-                            <td><?php echo esc_html( $row->note ); ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                    <?php if ( empty( $ledger_rows ) ) : ?>
-                        <tr><td colspan="9" class="qrrs-inv-empty-cell">No stock movements yet.</td></tr>
-                    <?php endif; ?>
-                    </tbody>
-                </table>
+        <?php if ( 'stock-out' === $section ) : ?>
+            <div class="qrrs-inv-card">
+                <h3 class="qrrs-inv-section-title">Stock Out / Manual Issue</h3>
+                <?php if ( $can_manage ) : ?>
+                    <form method="post">
+                        <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
+                        <input type="hidden" name="qrrs_inventory_action" value="stock_movement">
+                        <input type="hidden" name="movement_type" value="manual_out">
+                        <div class="qrrs-inv-form-grid">
+                            <div class="qrrs-inv-field">
+                                <label class="qrrs-inv-label">Item</label>
+                                <select name="inventory_item_id" required class="qrrs-inv-select">
+                                    <?php foreach ( $active_items as $item ) : ?>
+                                        <option value="<?php echo esc_attr( $item->id ); ?>"><?php echo esc_html( $item->item_name . ' - Stock: ' . $item->current_stock . ' ' . $item->unit_code ); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="qrrs-inv-field">
+                                <label class="qrrs-inv-label">Quantity</label>
+                                <input type="number" step="0.0001" name="quantity" required class="qrrs-inv-input">
+                            </div>
+                            <div class="qrrs-inv-field">
+                                <label class="qrrs-inv-label">Unit Cost</label>
+                                <input type="number" step="0.0001" name="unit_cost" value="0" class="qrrs-inv-input">
+                            </div>
+                            <div class="qrrs-inv-field is-full">
+                                <label class="qrrs-inv-label">Note</label>
+                                <textarea name="note" rows="2" class="qrrs-inv-textarea"></textarea>
+                            </div>
+                        </div>
+                        <div class="qrrs-inv-actions">
+                            <button class="qrrs-inv-btn" type="submit">Save Movement</button>
+                        </div>
+                    </form>
+                <?php else : ?>
+                    <p class="qrrs-inv-muted">You can submit a requisition instead of direct stock changes.</p>
+                <?php endif; ?>
             </div>
-        </div>
-    <?php endif; ?>
+        <?php endif; ?>
+
+        <?php if ( 'requisitions' === $section ) : ?>
+            <div class="qrrs-inv-card">
+                <div class="qrrs-inv-top-bar">
+                    <div>
+                        <h3 class="qrrs-inv-section-title" style="margin-bottom:2px;">Requisition List</h3>
+                        <p class="qrrs-inv-muted" style="margin:0;">Department requisitions, approval status, and stock issue tracking.</p>
+                    </div>
+                    <?php if ( $can_request ) : ?>
+                        <button type="button" class="qrrs-inv-btn" data-qrrs-open-modal="qrrs-modal-requisition">
+                            <span class="material-icons-outlined">add_circle</span>
+                            <span>Create Requisition</span>
+                        </button>
+                    <?php endif; ?>
+                </div>
+
+                <?php
+                $requisitions = $wpdb->get_results(
+                    $wpdb->prepare(
+                        "SELECT r.*, u.display_name
+                         FROM $req_table r
+                         LEFT JOIN {$wpdb->users} u ON r.requested_by = u.ID
+                         WHERE r.restaurant_id = %d
+                         ORDER BY r.id DESC LIMIT 50",
+                        $restaurant_id
+                    )
+                );
+                ?>
+                <div class="qrrs-inv-table-scroll" style="margin-top:16px;">
+                    <table class="qrrs-inv-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>By</th>
+                                <th>Dept</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Items</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ( $requisitions as $req ) :
+                            $req_items = $wpdb->get_results(
+                                $wpdb->prepare(
+                                    "SELECT ri.*, i.item_name, u.unit_code
+                                     FROM $req_item_table ri
+                                     LEFT JOIN $item_table i ON ri.inventory_item_id = i.id
+                                     LEFT JOIN $unit_table u ON ri.unit_id = u.id
+                                     WHERE ri.requisition_id = %d",
+                                    $req->id
+                                )
+                            );
+                            ?>
+                            <tr>
+                                <td>#<?php echo esc_html( $req->id ); ?></td>
+                                <td><?php echo esc_html( $req->display_name ?: $req->requested_by ); ?></td>
+                                <td><?php echo esc_html( $req->department ); ?></td>
+                                <td><?php echo esc_html( $req->priority ); ?></td>
+                                <td><strong><?php echo esc_html( $req->status ); ?></strong></td>
+                                <td>
+                                    <?php foreach ( $req_items as $ri ) : ?>
+                                        <div><?php echo esc_html( $ri->item_name . ' - ' . $ri->requested_qty . ' ' . $ri->unit_code ); ?></div>
+                                    <?php endforeach; ?>
+                                </td>
+                                <td>
+                                    <?php if ( $can_manage && in_array( $req->status, [ 'pending', 'approved' ], true ) ) : ?>
+                                        <form method="post" class="qrrs-inv-actions qrrs-inv-actions--compact">
+                                            <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
+                                            <input type="hidden" name="qrrs_inventory_action" value="requisition_action">
+                                            <input type="hidden" name="requisition_id" value="<?php echo esc_attr( $req->id ); ?>">
+                                            <?php if ( 'pending' === $req->status ) : ?>
+                                                <button class="qrrs-inv-btn qrrs-inv-btn--secondary qrrs-inv-btn--sm" name="req_action" value="approve">Approve</button>
+                                                <button class="qrrs-inv-btn qrrs-inv-btn--danger qrrs-inv-btn--sm" name="req_action" value="reject">Reject</button>
+                                            <?php endif; ?>
+                                            <?php if ( 'approved' === $req->status ) : ?>
+                                                <button class="qrrs-inv-btn qrrs-inv-btn--sm" name="req_action" value="issue">Issue</button>
+                                            <?php endif; ?>
+                                        </form>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        <?php if ( empty( $requisitions ) ) : ?>
+                            <tr><td colspan="7" class="qrrs-inv-empty-cell">No requisitions found.</td></tr>
+                        <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <?php if ( $can_request ) :
+                $req_item_options = '<option value="">Select item</option>';
+                foreach ( $active_items as $item ) {
+                    $stock_val = floatval( $item->current_stock ?? 0 );
+                    $unit_code = (string) ( $item->unit_code ?? '' );
+                    $req_item_options .= '<option value="' . esc_attr( $item->id ) . '" data-stock="' . esc_attr( $stock_val ) . '" data-unit="' . esc_attr( $unit_code ) . '">' . esc_html( $item->item_name . ( $unit_code ? ' (' . $unit_code . ')' : '' ) ) . '</option>';
+                }
+                ?>
+                <!-- Modal: Create Requisition -->
+                <div id="qrrs-modal-requisition" class="qrrs-inv-modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+                    <div class="qrrs-inv-modal">
+                        <div class="qrrs-inv-modal-head">
+                            <div>
+                                <h3 class="qrrs-inv-modal-title">Create Requisition</h3>
+                                <p class="qrrs-inv-muted" style="margin:2px 0 0; font-size:12px;">Select items, check live stock availability, and submit your request.</p>
+                            </div>
+                            <button type="button" class="qrrs-inv-modal-close" data-qrrs-close-modal aria-label="Close modal">
+                                <span class="material-icons-outlined">close</span>
+                            </button>
+                        </div>
+
+                        <form method="post" id="qrrs-requisition-form">
+                            <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
+                            <input type="hidden" name="qrrs_inventory_action" value="create_requisition">
+
+                            <div class="qrrs-inv-live-preview" style="margin-bottom:14px;">
+                                <div class="qrrs-inv-preview-box">
+                                    <span class="qrrs-inv-preview-lbl">Selected Items</span>
+                                    <strong class="qrrs-inv-preview-val qrrs-inv-preview-val--accent" id="qrrs-req-item-count">0</strong>
+                                </div>
+                                <div class="qrrs-inv-preview-box">
+                                    <span class="qrrs-inv-preview-lbl">Total Requested Qty</span>
+                                    <strong class="qrrs-inv-preview-val" id="qrrs-req-total-qty">0</strong>
+                                </div>
+                                <div class="qrrs-inv-preview-box">
+                                    <span class="qrrs-inv-preview-lbl">Urgency</span>
+                                    <strong class="qrrs-inv-preview-val" id="qrrs-req-priority-badge">Normal</strong>
+                                </div>
+                            </div>
+
+                            <div class="qrrs-inv-form-grid">
+                                <div class="qrrs-inv-field">
+                                    <label class="qrrs-inv-label" for="qrrs_req_dept">Department</label>
+                                    <select id="qrrs_req_dept" name="department" class="qrrs-inv-select">
+                                        <?php foreach ( [ 'kitchen', 'waiter', 'manager', 'admin' ] as $dept ) : ?>
+                                            <option value="<?php echo esc_attr( $dept ); ?>" <?php selected( qrrs_inventory_user_department(), $dept ); ?>><?php echo esc_html( ucfirst( $dept ) ); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="qrrs-inv-field">
+                                    <label class="qrrs-inv-label" for="qrrs_req_type">Request Type</label>
+                                    <select id="qrrs_req_type" name="request_type" class="qrrs-inv-select">
+                                        <option value="raw_material">Raw Material</option>
+                                        <option value="cutlery">Cutlery</option>
+                                        <option value="consumable">Consumable</option>
+                                        <option value="asset_supply">Asset Supply</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="qrrs-inv-field">
+                                    <label class="qrrs-inv-label" for="qrrs_req_priority">Priority</label>
+                                    <select id="qrrs_req_priority" name="priority" class="qrrs-inv-select">
+                                        <option value="normal">Normal</option>
+                                        <option value="urgent">Urgent</option>
+                                        <option value="low">Low</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div style="margin-top:16px;">
+                                <div class="qrrs-inv-top-bar" style="margin-bottom:8px;">
+                                    <label class="qrrs-inv-label" style="margin:0;">Requested Items</label>
+                                    <span class="qrrs-inv-muted" id="qrrs-req-stock-warning" style="font-size:12px;"></span>
+                                </div>
+                                <div class="qrrs-inv-table-scroll">
+                                    <table class="qrrs-inv-table" id="qrrs-req-lines">
+                                        <thead>
+                                            <tr>
+                                                <th>Item &amp; Available Stock</th>
+                                                <th style="width:140px;">Quantity</th>
+                                                <th>Item Note</th>
+                                                <th style="width:60px;"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                                <div class="qrrs-inv-actions" style="margin-top:10px;">
+                                    <button type="button" class="qrrs-inv-btn qrrs-inv-btn--secondary qrrs-inv-btn--sm" id="qrrs-req-add-line">
+                                        <span class="material-icons-outlined">add</span>
+                                        <span>Add Item</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="qrrs-inv-field is-full" style="margin-top:16px;">
+                                <label class="qrrs-inv-label" for="qrrs_req_note">Request Note</label>
+                                <textarea id="qrrs_req_note" name="note" rows="2" placeholder="Add context or delivery instructions..." class="qrrs-inv-textarea"></textarea>
+                            </div>
+
+                            <div class="qrrs-inv-actions">
+                                <button class="qrrs-inv-btn" type="submit" id="qrrs-req-submit-btn">
+                                    <span class="material-icons-outlined">check_circle</span>
+                                    <span>Submit Requisition</span>
+                                </button>
+                                <button type="button" class="qrrs-inv-btn qrrs-inv-btn--secondary" data-qrrs-close-modal>Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <template id="qrrs-req-line-template">
+                    <tr>
+                        <td>
+                            <select name="req_item_id[]" required class="qrrs-inv-select qrrs-req-item-select"><?php echo $req_item_options; ?></select>
+                            <div class="qrrs-inv-muted qrrs-req-stock-info" style="font-size:11px; margin-top:4px;">Select an item to view stock</div>
+                        </td>
+                        <td>
+                            <input type="number" step="0.0001" min="0.0001" name="req_qty[]" placeholder="0.00" required class="qrrs-inv-input qrrs-req-qty-input">
+                        </td>
+                        <td>
+                            <input type="text" name="req_note[]" placeholder="Optional" class="qrrs-inv-input">
+                        </td>
+                        <td>
+                            <button type="button" class="qrrs-inv-btn qrrs-inv-btn--danger qrrs-inv-btn--sm qrrs-req-remove" title="Remove row">&times;</button>
+                        </td>
+                    </tr>
+                </template>
+            <?php endif; ?>
+        <?php endif; ?>
+
+        <?php if ( 'wastage' === $section ) { qrrs_wastage_render( $restaurant_id, $can_request, $can_manage ); } ?>
+
+        <?php if ( 'reports' === $section ) { qrrs_reports_render( $restaurant_id, $can_manage ); } ?>
+
+        <?php if ( 'stocktake' === $section ) { qrrs_stocktake_render( $restaurant_id, $can_manage ); } ?>
+
+        <?php if ( 'variant-recipes' === $section ) { qrrs_variant_render( $restaurant_id, $can_manage ); } ?>
+
+        <?php if ( 'menu-options' === $section ) { qrrs_option_render( $restaurant_id, $is_admin ); } ?>
+
+        <?php if ( 'low-stock' === $section ) { qrrs_low_stock_render( $restaurant_id ); } ?>
+
+        <?php if ( 'ledger' === $section ) : ?>
+            <div class="qrrs-inv-card">
+                <h3 class="qrrs-inv-section-title">Stock Ledger</h3>
+                <?php
+                $ledger_rows = $wpdb->get_results(
+                    $wpdb->prepare(
+                        "SELECT m.*, i.item_name, u.unit_code, usr.display_name
+                         FROM $movement_table m
+                         LEFT JOIN $item_table i ON m.inventory_item_id = i.id
+                         LEFT JOIN $unit_table u ON i.unit_id = u.id
+                         LEFT JOIN {$wpdb->users} usr ON m.created_by = usr.ID
+                         WHERE m.restaurant_id = %d
+                         ORDER BY m.id DESC LIMIT 100",
+                        $restaurant_id
+                    )
+                );
+                ?>
+                <div class="qrrs-inv-table-scroll">
+                    <table class="qrrs-inv-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Item</th>
+                                <th>Type</th>
+                                <th>In</th>
+                                <th>Out</th>
+                                <th>Cost</th>
+                                <th>Reference</th>
+                                <th>By</th>
+                                <th>Note</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ( $ledger_rows as $row ) : ?>
+                            <tr>
+                                <td><?php echo esc_html( $row->created_at ); ?></td>
+                                <td><span class="qrrs-inv-item-name"><?php echo esc_html( $row->item_name ); ?></span></td>
+                                <td><?php echo esc_html( $row->movement_type ); ?></td>
+                                <td><span class="<?php echo $row->quantity_in > 0 ? 'qrrs-inv-qty-in' : ''; ?>"><?php echo esc_html( $row->quantity_in > 0 ? $row->quantity_in . ' ' . $row->unit_code : '-' ); ?></span></td>
+                                <td><span class="<?php echo $row->quantity_out > 0 ? 'qrrs-inv-qty-out' : ''; ?>"><?php echo esc_html( $row->quantity_out > 0 ? $row->quantity_out . ' ' . $row->unit_code : '-' ); ?></span></td>
+                                <td><?php echo esc_html( number_format( (float) $row->total_cost, 4 ) ); ?></td>
+                                <td><?php echo esc_html( trim( $row->reference_type . ' #' . $row->reference_id ) ); ?></td>
+                                <td><?php echo esc_html( $row->display_name ?: $row->created_by ); ?></td>
+                                <td><?php echo esc_html( $row->note ); ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        <?php if ( empty( $ledger_rows ) ) : ?>
+                            <tr><td colspan="9" class="qrrs-inv-empty-cell">No stock movements yet.</td></tr>
+                        <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
 </div>
-
-
 
 <script>
 (function () {
-    document.addEventListener('click', function (e) {
-        var openBtn = e.target.closest('[data-qrrs-open-modal]');
-        if (openBtn) {
-            var targetId = openBtn.getAttribute('data-qrrs-open-modal');
-            var modal = document.getElementById(targetId);
-            if (modal) {
-                modal.classList.add('is-open');
-                modal.setAttribute('aria-hidden', 'false');
-                var firstInput = modal.querySelector('input:not([type="hidden"]), select, textarea');
-                if (firstInput) {
-                    setTimeout(function () { firstInput.focus(); }, 60);
+    if (!window.__qrrsModalBound) {
+        window.__qrrsModalBound = true;
+
+        document.addEventListener('click', function (e) {
+            var openBtn = e.target.closest('[data-qrrs-open-modal]');
+            if (openBtn) {
+                var targetId = openBtn.getAttribute('data-qrrs-open-modal');
+                var modal = document.getElementById(targetId);
+                if (modal) {
+                    modal.classList.add('is-open');
+                    modal.setAttribute('aria-hidden', 'false');
+                    var firstInput = modal.querySelector('input:not([type="hidden"]), select, textarea');
+                    if (firstInput) {
+                        setTimeout(function () { firstInput.focus(); }, 60);
+                    }
+                }
+                return;
+            }
+
+            if (e.target.closest('[data-qrrs-close-modal]') || (e.target.classList && e.target.classList.contains('qrrs-inv-modal-backdrop'))) {
+                var backdrop = e.target.closest('.qrrs-inv-modal-backdrop') || e.target;
+                if (backdrop && backdrop.classList) {
+                    backdrop.classList.remove('is-open');
+                    backdrop.setAttribute('aria-hidden', 'true');
                 }
             }
-            return;
-        }
+        });
 
-        if (e.target.closest('[data-qrrs-close-modal]') || (e.target.classList && e.target.classList.contains('qrrs-inv-modal-backdrop'))) {
-            var backdrop = e.target.closest('.qrrs-inv-modal-backdrop') || e.target;
-            if (backdrop && backdrop.classList) {
-                backdrop.classList.remove('is-open');
-                backdrop.setAttribute('aria-hidden', 'true');
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.qrrs-inv-modal-backdrop.is-open').forEach(function (modal) {
+                    modal.classList.remove('is-open');
+                    modal.setAttribute('aria-hidden', 'true');
+                });
             }
-        }
-    });
+        });
+    }
 
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-            document.querySelectorAll('.qrrs-inv-modal-backdrop.is-open').forEach(function (modal) {
-                modal.classList.remove('is-open');
-                modal.setAttribute('aria-hidden', 'true');
-            });
-        }
-    });
-
-    var costInput = document.getElementById('qrrs_cost_per_unit');
-    var stockInput = document.getElementById('qrrs_opening_stock');
+    var costInput     = document.getElementById('qrrs_cost_per_unit');
+    var stockInput    = document.getElementById('qrrs_opening_stock');
     var minStockInput = document.getElementById('qrrs_min_stock_level');
-    var unitSelect = document.getElementById('qrrs_unit_id');
-    var valPreview = document.getElementById('qrrs-est-value');
-    var alertPreview = document.getElementById('qrrs-alert-trigger');
-    var fallbackStock = <?php echo json_encode( $edit_item ? floatval( $edit_item->current_stock ) : 0 ); ?>;
+    var unitSelect    = document.getElementById('qrrs_unit_id');
+    var valPreview    = document.getElementById('qrrs-est-value');
+    var alertPreview  = document.getElementById('qrrs-alert-trigger');
+    var fallbackStock = <?php echo wp_json_encode( $edit_item ? floatval( $edit_item->current_stock ) : 0 ); ?>;
 
     function updateItemPreview() {
-        var cost = parseFloat(costInput ? costInput.value : 0) || 0;
-        var qty = stockInput ? (parseFloat(stockInput.value) || 0) : (parseFloat(fallbackStock) || 0);
-        var minQty = parseFloat(minStockInput ? minStockInput.value : 0) || 0;
+        var cost    = parseFloat(costInput ? costInput.value : 0) || 0;
+        var qty     = stockInput ? (parseFloat(stockInput.value) || 0) : (parseFloat(fallbackStock) || 0);
+        var minQty  = parseFloat(minStockInput ? minStockInput.value : 0) || 0;
         var unitCode = '';
 
         if (unitSelect && unitSelect.selectedOptions.length) {
@@ -992,17 +1152,17 @@ $tabs = [
     });
     updateItemPreview();
 
-    var genSkuBtn = document.getElementById('qrrs-gen-sku-btn');
-    var nameInput = document.getElementById('qrrs_item_name');
+    var genSkuBtn  = document.getElementById('qrrs-gen-sku-btn');
+    var nameInput  = document.getElementById('qrrs_item_name');
     var typeSelect = document.getElementById('qrrs_item_type');
-    var skuInput = document.getElementById('qrrs_sku');
+    var skuInput   = document.getElementById('qrrs_sku');
 
     if (genSkuBtn && skuInput) {
         genSkuBtn.addEventListener('click', function () {
             var rawName = (nameInput ? nameInput.value : '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase();
-            var prefix = (typeSelect ? typeSelect.value : 'ITEM').slice(0, 3).toUpperCase();
-            var part = rawName ? rawName.slice(0, 8) : 'GEN';
-            var rand = Math.floor(100 + Math.random() * 900);
+            var prefix  = (typeSelect ? typeSelect.value : 'ITEM').slice(0, 3).toUpperCase();
+            var part    = rawName ? rawName.slice(0, 8) : 'GEN';
+            var rand    = Math.floor(100 + Math.random() * 900);
             skuInput.value = prefix + '-' + part + '-' + rand;
             skuInput.focus();
         });
@@ -1020,5 +1180,196 @@ $tabs = [
             });
         });
     });
+
+    // ---------- Floating Flash Toast ----------
+    if (!window.__qrrsToastBound) {
+        window.__qrrsToastBound = true;
+
+        function getToastWrap() {
+            var wrap = document.querySelector('.qrrs-inv-toast-wrap');
+            if (!wrap) {
+                wrap = document.createElement('div');
+                wrap.className = 'qrrs-inv-toast-wrap';
+                wrap.setAttribute('aria-live', 'polite');
+                document.body.appendChild(wrap);
+            }
+            return wrap;
+        }
+
+        function dismissToast(el) {
+            if (!el || el.dataset.dismissed === '1') return;
+            el.dataset.dismissed = '1';
+            el.classList.add('is-hiding');
+            setTimeout(function () {
+                if (el && el.parentNode) el.parentNode.removeChild(el);
+            }, 300);
+        }
+
+        function initToasts() {
+            var wrap = getToastWrap();
+            var seenTexts = {};
+
+            document.querySelectorAll('.qrrs-inv-notice, .qrrs-sup-alert').forEach(function (el) {
+                if (el.dataset.toastReady === '1') return;
+
+                var cleanText = (el.textContent || '').replace(/\s+/g, ' ').trim();
+                if (!cleanText || seenTexts[cleanText]) {
+                    if (el.parentNode) el.parentNode.removeChild(el);
+                    return;
+                }
+                seenTexts[cleanText] = true;
+
+                el.dataset.toastReady = '1';
+                el.classList.add('qrrs-inv-toast');
+
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'qrrs-inv-toast-close';
+                btn.setAttribute('aria-label', 'Dismiss');
+                btn.innerHTML = '&times;';
+                btn.addEventListener('click', function () { dismissToast(el); });
+                el.appendChild(btn);
+
+                wrap.appendChild(el);
+
+                var timer = setTimeout(function () { dismissToast(el); }, 3500);
+                el.addEventListener('mouseenter', function () { clearTimeout(timer); });
+                el.addEventListener('mouseleave', function () {
+                    if (el.dataset.dismissed !== '1') {
+                        timer = setTimeout(function () { dismissToast(el); }, 1800);
+                    }
+                });
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initToasts);
+        } else {
+            initToasts();
+        }
+    }
+
+    var reqForm         = document.getElementById('qrrs-requisition-form');
+    var reqTbody        = document.querySelector('#qrrs-req-lines tbody');
+    var reqTpl          = document.getElementById('qrrs-req-line-template');
+    var reqAddBtn       = document.getElementById('qrrs-req-add-line');
+    var reqCountEl      = document.getElementById('qrrs-req-item-count');
+    var reqTotalQtyEl   = document.getElementById('qrrs-req-total-qty');
+    var reqPrioritySel  = document.getElementById('qrrs_req_priority');
+    var reqPriorityEl   = document.getElementById('qrrs-req-priority-badge');
+    var reqWarnEl       = document.getElementById('qrrs-req-stock-warning');
+
+    function updateRequisitionSummary() {
+        if (!reqTbody) return;
+
+        var selectedCount = 0;
+        var totalQty      = 0;
+        var seenItems     = {};
+        var warnings      = [];
+
+        reqTbody.querySelectorAll('tr').forEach(function (tr) {
+            var sel        = tr.querySelector('.qrrs-req-item-select');
+            var qtyInput   = tr.querySelector('.qrrs-req-qty-input');
+            var infoEl     = tr.querySelector('.qrrs-req-stock-info');
+            var itemId     = sel ? sel.value : '';
+            var qty        = qtyInput ? (parseFloat(qtyInput.value) || 0) : 0;
+            var opt        = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+            var availStock = opt ? (parseFloat(opt.getAttribute('data-stock')) || 0) : 0;
+            var unitCode   = opt ? (opt.getAttribute('data-unit') || '') : '';
+
+            if (itemId) {
+                selectedCount++;
+                if (infoEl) {
+                    infoEl.textContent = 'Available stock: ' + availStock + (unitCode ? ' ' + unitCode : '');
+                    infoEl.style.color = (qty > availStock) ? '#dc2626' : '';
+                }
+
+                if (seenItems[itemId]) {
+                    warnings.push('Duplicate item "' + (opt ? opt.textContent.trim() : itemId) + '" in list.');
+                }
+                seenItems[itemId] = true;
+
+                if (qty > availStock) {
+                    warnings.push('Requested qty (' + qty + ') exceeds available stock (' + availStock + ') for ' + (opt ? opt.textContent.trim() : 'item') + '.');
+                }
+            } else if (infoEl) {
+                infoEl.textContent = 'Select an item to view stock';
+                infoEl.style.color = '';
+            }
+
+            if (qty > 0) {
+                totalQty += qty;
+            }
+        });
+
+        if (reqCountEl) {
+            reqCountEl.textContent = String(selectedCount);
+        }
+        if (reqTotalQtyEl) {
+            reqTotalQtyEl.textContent = String(Math.round(totalQty * 10000) / 10000);
+        }
+        if (reqPrioritySel && reqPriorityEl) {
+            var pVal = reqPrioritySel.value || 'normal';
+            reqPriorityEl.textContent = pVal.charAt(0).toUpperCase() + pVal.slice(1);
+            reqPriorityEl.style.color = ('urgent' === pVal) ? '#dc2626' : '';
+        }
+        if (reqWarnEl) {
+            if (warnings.length) {
+                reqWarnEl.textContent = warnings[0];
+                reqWarnEl.style.color = '#dc2626';
+            } else {
+                reqWarnEl.textContent = '';
+                reqWarnEl.style.color = '';
+            }
+        }
+    }
+
+    function bindReqRow(tr) {
+        var sel      = tr.querySelector('.qrrs-req-item-select');
+        var qtyInput = tr.querySelector('.qrrs-req-qty-input');
+        var rmBtn    = tr.querySelector('.qrrs-req-remove');
+
+        if (sel) {
+            sel.addEventListener('change', updateRequisitionSummary);
+        }
+        if (qtyInput) {
+            qtyInput.addEventListener('input', updateRequisitionSummary);
+        }
+        if (rmBtn) {
+            rmBtn.addEventListener('click', function () {
+                if (reqTbody.rows.length > 1) {
+                    tr.remove();
+                } else {
+                    tr.querySelectorAll('input, select').forEach(function (inp) { inp.value = ''; });
+                }
+                updateRequisitionSummary();
+            });
+        }
+    }
+
+    function addReqLine() {
+        if (!reqTbody || !reqTpl) return;
+        reqTbody.appendChild(reqTpl.content.cloneNode(true));
+        var tr = reqTbody.lastElementChild;
+        bindReqRow(tr);
+        updateRequisitionSummary();
+    }
+
+    if (reqPrioritySel) {
+        reqPrioritySel.addEventListener('change', updateRequisitionSummary);
+    }
+
+    if (reqAddBtn && reqTbody && reqTpl) {
+        reqAddBtn.addEventListener('click', addReqLine);
+        if (!reqTbody.rows.length) {
+            addReqLine();
+        }
+    }
+
+    if (reqForm) {
+        reqForm.addEventListener('reset', function () {
+            setTimeout(updateRequisitionSummary, 20);
+        });
+    }
 })();
 </script>
