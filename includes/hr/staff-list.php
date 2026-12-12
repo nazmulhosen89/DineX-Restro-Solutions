@@ -2,12 +2,16 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
- * Staff list (all staff, with or without login), with pay details and edit / remove.
- * Staff with login are edited on the Settings → Staff form. Staff without login are edited here.
+ * Staff List View (uses shared assets/css/staff-manager-pro.css)
  */
 
 function qrrs_staff_pay_label( $type ) {
-    return [ 'daily' => 'Daily', 'weekly' => 'Weekly', 'half_month' => 'Half month', 'monthly' => 'Monthly' ][ $type ] ?? 'Monthly';
+    return [
+        'daily'      => 'Daily',
+        'weekly'     => 'Weekly',
+        'half_month' => 'Half month',
+        'monthly'    => 'Monthly',
+    ][ $type ] ?? 'Monthly';
 }
 
 function qrrs_staff_per_day( $type, $amount ) {
@@ -20,56 +24,56 @@ function qrrs_staff_per_day( $type, $amount ) {
     }
 }
 
+function qrrs_staff_monthly_est( $type, $amount ) {
+    $a = (float) $amount;
+    switch ( $type ) {
+        case 'daily':      return $a * 30;
+        case 'weekly':     return $a * 4;
+        case 'half_month': return $a * 2;
+        default:           return $a;
+    }
+}
+
 function qrrs_staff_display_name( $row ) {
     if ( intval( $row->user_id ) > 0 ) {
         $u = get_userdata( intval( $row->user_id ) );
-        if ( $u ) return $u->display_name;
-    }
-    return $row->full_name !== '' ? $row->full_name : 'Staff #' . intval( $row->id );
-}
-
-add_action( 'admin_post_qrrs_staff_pay_save', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'hr.staff' ) ) ) wp_die( 'Not allowed.' );
-    global $wpdb;
-    $id  = intval( $_POST['row_id'] ?? 0 );
-    check_admin_referer( 'qrrs_staff_pay_save_' . $id );
-    $rid      = intval( $_POST['restaurant_id'] ?? 0 );
-    $type     = in_array( $_POST['salary_type'] ?? '', [ 'daily', 'weekly', 'half_month', 'monthly' ], true ) ? $_POST['salary_type'] : 'monthly';
-    $role_key = sanitize_key( $_POST['role_key'] ?? '' );
-    $row_now  = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_staff WHERE id = %d AND restaurant_id = %d", $id, $rid ) );
-    if ( $row_now && $role_key !== '' && function_exists( 'qrrs_role_base' ) && qrrs_role_find( $rid, $role_key ) ) {
-        $base = qrrs_role_base( $rid, $role_key );
-        $wpdb->update( $wpdb->prefix . 'qrrs_staff', [ 'staff_role' => $base ], [ 'id' => $id ], [ '%s' ], [ '%d' ] );
-        if ( intval( $row_now->user_id ) > 0 ) {
-            $u = get_userdata( intval( $row_now->user_id ) );
-            if ( $u && ! in_array( 'administrator', (array) $u->roles, true ) ) {
-                $u->set_role( $base );
-                update_user_meta( $u->ID, 'qrrs_role_key', $role_key );
-            }
-        } else {
-            $wpdb->update( $wpdb->prefix . 'qrrs_staff', [ 'staff_role' => $role_key ], [ 'id' => $id ], [ '%s' ], [ '%d' ] );
+        if ( $u && ! empty( $u->display_name ) ) {
+            return wp_unslash( $u->display_name );
         }
     }
-    $wpdb->update( $wpdb->prefix . 'qrrs_staff', [
-        'full_name'     => sanitize_text_field( wp_unslash( $_POST['full_name'] ?? '' ) ),
-        'phone'         => sanitize_text_field( $_POST['phone'] ?? '' ),
-        'salary_type'   => $type,
-        'salary_amount' => max( 0, (float) ( $_POST['salary_amount'] ?? 0 ) ),
-        'status'        => ( ( $_POST['status'] ?? '' ) === 'inactive' ) ? 'inactive' : 'active',
-    ], [ 'id' => $id, 'restaurant_id' => $rid ], [ '%s', '%s', '%s', '%f', '%s' ], [ '%d', '%d' ] );
-    if ( function_exists( 'qrrs_audit' ) ) qrrs_audit( 'staff_pay_updated', 'staff', $id, [ 'type' => $type ], $rid );
-    wp_safe_redirect( add_query_arg( [ 'tab' => 'accounts', 'acc' => 'hr' ], home_url( '/restaurant-dashboard/' ) ) ); exit;
-} );
+    $clean = trim( (string) wp_unslash( $row->full_name ?? '' ) );
+    return '' !== $clean ? $clean : 'Staff #' . intval( $row->id );
+}
+
+function qrrs_sm_initials( $name ) {
+    $clean = trim( (string) $name );
+    $words = preg_split( '/\s+/', $clean );
+    $init  = '';
+    foreach ( $words as $w ) {
+        if ( '' !== $w ) {
+            $init .= mb_strtoupper( mb_substr( $w, 0, 1 ) );
+        }
+        if ( mb_strlen( $init ) >= 2 ) {
+            break;
+        }
+    }
+    return $init ?: 'ST';
+}
 
 add_action( 'admin_post_qrrs_staff_row_remove', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'hr.staff' ) ) ) wp_die( 'Not allowed.' );
+    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'hr.staff' ) ) ) {
+        wp_die( 'Not allowed.' );
+    }
     global $wpdb;
     $id  = intval( $_POST['row_id'] ?? 0 );
     check_admin_referer( 'qrrs_staff_row_remove_' . $id );
     $rid = intval( $_POST['restaurant_id'] ?? 0 );
     $wpdb->delete( $wpdb->prefix . 'qrrs_staff', [ 'id' => $id, 'restaurant_id' => $rid, 'user_id' => 0 ], [ '%d', '%d', '%d' ] );
-    if ( function_exists( 'qrrs_audit' ) ) qrrs_audit( 'staff_removed', 'staff', $id, [], $rid );
-    wp_safe_redirect( add_query_arg( [ 'tab' => 'accounts', 'acc' => 'hr' ], home_url( '/restaurant-dashboard/' ) ) ); exit;
+    if ( function_exists( 'qrrs_audit' ) ) {
+        qrrs_audit( 'staff_removed', 'staff', $id, [], $rid );
+    }
+    wp_safe_redirect( add_query_arg( [ 'tab' => 'settings', 'set' => 'staff' ], home_url( '/restaurant-dashboard/' ) ) );
+    exit;
 } );
 
 function qrrs_staff_list_html( $restaurant_id, $context = 'page' ) {
@@ -77,82 +81,226 @@ function qrrs_staff_list_html( $restaurant_id, $context = 'page' ) {
     $rid  = intval( $restaurant_id );
     $can  = function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
     $rows = $wpdb->get_results( $wpdb->prepare(
-        "SELECT * FROM {$wpdb->prefix}qrrs_staff WHERE restaurant_id = %d ORDER BY status = 'active' DESC, id ASC", $rid ) );
-    $role_names = [ 'qr_manager' => 'Manager', 'qr_waiter' => 'Waiter', 'qr_kitchen' => 'Kitchen', 'qr_cashier' => 'Cashier' ];
-    foreach ( qrrs_roles_get( $rid ) as $__rn ) { $role_names[ $__rn['key'] ] = $__rn['name']; }
+        "SELECT * FROM {$wpdb->prefix}qrrs_staff WHERE restaurant_id = %d ORDER BY status = 'active' DESC, id ASC",
+        $rid
+    ) );
+    $rows = is_array( $rows ) ? $rows : [];
+
+    $res_name = $wpdb->get_var( $wpdb->prepare(
+        "SELECT restaurant_name FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d",
+        $rid
+    ) );
+    $res_name = $res_name ? wp_unslash( $res_name ) : 'Current Outlet';
+
+    $role_names = [
+        'qr_manager' => 'Manager',
+        'qr_waiter'  => 'Waiter',
+        'qr_kitchen' => 'Kitchen',
+        'qr_cashier' => 'Cashier',
+    ];
+    if ( function_exists( 'qrrs_roles_get' ) ) {
+        foreach ( qrrs_roles_get( $rid ) as $__rn ) {
+            $role_names[ $__rn['key'] ] = $__rn['name'];
+        }
+    }
+
+    $total_staff  = count( $rows );
+    $active_staff = 0;
+    $with_login   = 0;
+    $est_payroll  = 0;
+
+    foreach ( $rows as $r ) {
+        $is_act = ( 'active' === ( $r->status ?? 'active' ) );
+        $has_lg = intval( $r->user_id ) > 0;
+        if ( $is_act ) $active_staff++;
+        if ( $has_lg ) $with_login++;
+        if ( $is_act ) {
+            $est_payroll += qrrs_staff_monthly_est( $r->salary_type ?? 'monthly', $r->salary_amount ?? 0 );
+        }
+    }
     ?>
-    <div class="qrrs-hr-panel">
-        <div class="qrrs-hr-sec-title">All staff (<?php echo count( $rows ); ?>)</div>
-        <?php if ( empty( $rows ) ) : ?>
-            <div class="qrrs-hr-empty-box">No staff yet. Add staff below.</div>
-        <?php else : ?>
-        <div class="qrrs-hr-staff-list">
-        <?php foreach ( $rows as $r ) :
-            $name  = qrrs_staff_display_name( $r );
-            $login = intval( $r->user_id ) > 0;
-            $per   = qrrs_staff_per_day( $r->salary_type, $r->salary_amount ); ?>
-            <details class="qrrs-hr-staff-item <?php echo $r->status === 'active' ? '' : 'is-inactive'; ?>">
-                <summary class="qrrs-hr-staff-summary">
-                    <span class="qrrs-hr-staff-name"><?php echo esc_html( $name ); ?></span>
-                    <span class="qrrs-hr-badge qrrs-hr-badge--info"><?php echo esc_html( $role_names[ $r->staff_role ] ?? $r->staff_role ); ?></span>
-                    <span class="qrrs-hr-badge <?php echo $login ? 'qrrs-hr-badge--ok' : 'qrrs-hr-badge--neutral'; ?>"><?php echo $login ? 'Has login' : 'No login'; ?></span>
-                    <span class="qrrs-hr-badge <?php echo $r->status === 'active' ? 'qrrs-hr-badge--ok' : 'qrrs-hr-badge--err'; ?>"><?php echo $r->status === 'active' ? 'Active' : 'Inactive'; ?></span>
-                    <span class="qrrs-hr-staff-pay">৳<?php echo esc_html( number_format( (float) $r->salary_amount, 2 ) ); ?> · <?php echo esc_html( qrrs_staff_pay_label( $r->salary_type ) ); ?> <span class="qrrs-hr-staff-perday">(≈ ৳<?php echo esc_html( number_format( $per, 2 ) ); ?>/day)</span></span>
-                </summary>
+    <div class="qrrs-sm-wrap is-light-theme" id="qrrs-staff-list-app">
+        <div class="qrrs-sm-top">
+            <div>
+                <h2 class="qrrs-sm-heading">Staff</h2>
+                <p class="qrrs-sm-subtitle">Team members for <strong><?php echo esc_html( $res_name ); ?></strong>, with their role, pay and login access.</p>
+            </div>
 
-                <div class="qrrs-hr-staff-phone">Phone: <?php echo esc_html( $r->phone ?: '—' ); ?></div>
-
-                <?php if ( $can ) : ?>
-                <div class="qrrs-hr-staff-edit-wrap">
-                <?php if ( $login ) : ?>
-                    <a href="<?php echo esc_url( add_query_arg( [ 'tab' => 'add-staff', 'action' => 'edit', 'id' => intval( $r->user_id ) ], home_url( '/restaurant-dashboard/' ) ) ); ?>" class="qrrs-hr-btn-blue">Edit login &amp; role</a>
-                <?php endif; ?>
-                    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="qrrs-hr-staff-form">
-                        <input type="hidden" name="action" value="qrrs_staff_pay_save">
-                        <input type="hidden" name="row_id" value="<?php echo intval( $r->id ); ?>">
-                        <input type="hidden" name="restaurant_id" value="<?php echo $rid; ?>">
-                        <?php wp_nonce_field( 'qrrs_staff_pay_save_' . intval( $r->id ) ); ?>
-                        <label class="qrrs-hr-label">Name<input type="text" name="full_name" value="<?php echo esc_attr( $r->full_name ); ?>" class="qrrs-hr-input"></label>
-                        <label class="qrrs-hr-label">Phone<input type="text" name="phone" value="<?php echo esc_attr( $r->phone ); ?>" class="qrrs-hr-input"></label>
-                        <label class="qrrs-hr-label">Pay type
-                            <select name="salary_type" class="qrrs-hr-input">
-                                <?php foreach ( [ 'daily' => 'Daily', 'weekly' => 'Weekly', 'half_month' => 'Half month', 'monthly' => 'Monthly' ] as $k => $lbl ) : ?>
-                                    <option value="<?php echo $k; ?>" <?php selected( $r->salary_type, $k ); ?>><?php echo $lbl; ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </label>
-                        <label class="qrrs-hr-label">Amount (৳)<input type="number" step="0.01" min="0" name="salary_amount" value="<?php echo esc_attr( $r->salary_amount ); ?>" class="qrrs-hr-input"></label>
-                        <label class="qrrs-hr-label">Role
-                            <select name="role_key" class="qrrs-hr-input">
-                                <?php $cur_key = $login ? ( get_user_meta( intval( $r->user_id ), 'qrrs_role_key', true ) ?: $r->staff_role ) : $r->staff_role; ?>
-                                <?php foreach ( qrrs_roles_get( $rid ) as $__rr ) : if ( empty( $__rr['active'] ) && $__rr['key'] !== $cur_key ) continue; ?>
-                                    <option value="<?php echo esc_attr( $__rr['key'] ); ?>" <?php selected( $cur_key, $__rr['key'] ); ?>><?php echo esc_html( $__rr['name'] ); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </label>
-                        <label class="qrrs-hr-label">Status
-                            <select name="status" class="qrrs-hr-input">
-                                <option value="active" <?php selected( $r->status, 'active' ); ?>>Active</option>
-                                <option value="inactive" <?php selected( $r->status, 'inactive' ); ?>>Inactive</option>
-                            </select>
-                        </label>
-                        <button type="submit" class="qrrs-hr-btn-green">Save</button>
-                    </form>
-                <?php if ( ! $login ) : ?>
-                    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Remove this staff member?');" class="inline-form">
-                        <input type="hidden" name="action" value="qrrs_staff_row_remove">
-                        <input type="hidden" name="row_id" value="<?php echo intval( $r->id ); ?>">
-                        <input type="hidden" name="restaurant_id" value="<?php echo $rid; ?>">
-                        <?php wp_nonce_field( 'qrrs_staff_row_remove_' . intval( $r->id ) ); ?>
-                        <button type="submit" class="qrrs-hr-btn-red">Remove</button>
-                    </form>
-                <?php endif; ?>
-                </div>
-                <?php endif; ?>
-            </details>
-        <?php endforeach; ?>
+            <?php if ( $can ) : ?>
+            <button type="button" class="qrrs-sm-btn qrrs-sm-btn--primary" id="qrrs-open-staff-drawer">
+                <span class="material-icons-outlined">add</span>
+                <span>Add staff</span>
+            </button>
+            <?php endif; ?>
         </div>
-        <?php endif; ?>
+
+        <div class="qrrs-sm-stats">
+            <div class="qrrs-sm-stat-card">
+                <div class="qrrs-sm-stat-num"><?php echo intval( $total_staff ); ?></div>
+                <div class="qrrs-sm-stat-label">Total staff</div>
+            </div>
+            <div class="qrrs-sm-stat-card">
+                <div class="qrrs-sm-stat-num"><?php echo intval( $active_staff ); ?></div>
+                <div class="qrrs-sm-stat-label">Active</div>
+            </div>
+            <div class="qrrs-sm-stat-card">
+                <div class="qrrs-sm-stat-num"><?php echo intval( $with_login ); ?></div>
+                <div class="qrrs-sm-stat-label">With login</div>
+            </div>
+            <div class="qrrs-sm-stat-card">
+                <div class="qrrs-sm-stat-num">৳<?php echo esc_html( number_format( (float) $est_payroll, 0 ) ); ?></div>
+                <div class="qrrs-sm-stat-label">Monthly payroll (est.)</div>
+            </div>
+        </div>
+
+        <div class="qrrs-sm-toolbar">
+            <div class="qrrs-sm-search-box">
+                <span class="material-icons-outlined qrrs-sm-search-icon">search</span>
+                <input
+                    type="search"
+                    id="qrrs-sm-search"
+                    class="qrrs-sm-search-input"
+                    placeholder="Search name, phone or role"
+                >
+            </div>
+
+            <div class="qrrs-sm-filters" role="tablist" aria-label="Filter staff">
+                <button type="button" class="qrrs-sm-pill is-active" data-sm-filter="all">All</button>
+                <button type="button" class="qrrs-sm-pill" data-sm-filter="active">Active</button>
+                <button type="button" class="qrrs-sm-pill" data-sm-filter="inactive">Inactive</button>
+                <button type="button" class="qrrs-sm-pill" data-sm-filter="no_login">No login</button>
+            </div>
+        </div>
+
+        <div class="qrrs-sm-grid" id="qrrs-sm-cards">
+            <?php if ( empty( $rows ) ) : ?>
+                <div class="qrrs-sm-empty">No staff yet. Click "+ Add staff" to add a team member.</div>
+            <?php else : ?>
+                <?php foreach ( $rows as $r ) :
+                    $name       = qrrs_staff_display_name( $r );
+                    $uid        = intval( $r->user_id );
+                    $has_login  = $uid > 0;
+                    $user_obj   = $has_login ? get_userdata( $uid ) : null;
+                    $role_key   = $has_login ? ( get_user_meta( $uid, 'qrrs_role_key', true ) ?: ( $r->staff_role ?? '' ) ) : ( $r->staff_role ?? '' );
+                    $role_label = $role_names[ $role_key ] ?? ( $role_names[ $r->staff_role ] ?? ucfirst( str_replace( 'qr_', '', (string) $r->staff_role ) ) );
+                    $is_active  = ( 'active' === ( $r->status ?? 'active' ) );
+                    $photo_url  = $has_login ? get_user_meta( $uid, 'staff_photo', true ) : '';
+                    $pay_amt    = (float) ( $r->salary_amount ?? 0 );
+                    $pay_lbl    = qrrs_staff_pay_label( $r->salary_type ?? 'monthly' );
+                    $phone_val  = trim( (string) wp_unslash( $r->phone ?? '' ) );
+                    $addr_val   = trim( (string) wp_unslash( $r->address ?? '' ) );
+                    $login_tag  = $has_login ? ( $user_obj ? '@' . strtoupper( $user_obj->user_login ) : 'HAS LOGIN' ) : 'NO LOGIN';
+                    $blob       = strtolower( implode( ' ', [ $name, $role_label, $phone_val, $addr_val, $login_tag ] ) );
+                    ?>
+                    <article
+                        class="qrrs-sm-card"
+                        data-status="<?php echo esc_attr( $is_active ? 'active' : 'inactive' ); ?>"
+                        data-login="<?php echo esc_attr( $has_login ? 'has_login' : 'no_login' ); ?>"
+                        data-search="<?php echo esc_attr( $blob ); ?>"
+                    >
+                        <div class="qrrs-sm-card-head">
+                            <div class="qrrs-sm-user">
+                                <div class="qrrs-sm-avatar">
+                                    <?php if ( ! empty( $photo_url ) ) : ?>
+                                        <img src="<?php echo esc_url( $photo_url ); ?>" alt="<?php echo esc_attr( $name ); ?>">
+                                    <?php else : ?>
+                                        <span><?php echo esc_html( qrrs_sm_initials( $name ) ); ?></span>
+                                    <?php endif; ?>
+                                </div>
+                                <div>
+                                    <h3 class="qrrs-sm-name"><?php echo esc_html( $name ); ?></h3>
+                                    <div class="qrrs-sm-role"><?php echo esc_html( $role_label ); ?></div>
+                                </div>
+                            </div>
+
+                            <span class="qrrs-sm-status-badge <?php echo $is_active ? 'qrrs-sm-status-badge--active' : 'qrrs-sm-status-badge--inactive'; ?>">
+                                <?php echo esc_html( $is_active ? 'Active' : 'Inactive' ); ?>
+                            </span>
+                        </div>
+
+                        <div class="qrrs-sm-details">
+                            <div>
+                                <div class="qrrs-sm-meta-label">Pay</div>
+                                <div class="qrrs-sm-meta-val">৳<?php echo esc_html( number_format( $pay_amt, 0 ) ); ?> · <?php echo esc_html( $pay_lbl ); ?></div>
+                            </div>
+                            <div>
+                                <div class="qrrs-sm-meta-label">Phone</div>
+                                <div class="qrrs-sm-meta-val"><?php echo esc_html( '' !== $phone_val ? $phone_val : '—' ); ?></div>
+                            </div>
+                            <div>
+                                <div class="qrrs-sm-meta-label">Login</div>
+                                <div class="qrrs-sm-meta-val">
+                                    <span class="qrrs-sm-login-chip <?php echo $has_login ? '' : 'qrrs-sm-login-chip--none'; ?>">
+                                        <?php echo esc_html( $login_tag ); ?>
+                                    </span>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="qrrs-sm-meta-label">Address</div>
+                                <div class="qrrs-sm-meta-val"><?php echo esc_html( '' !== $addr_val ? $addr_val : '—' ); ?></div>
+                            </div>
+                        </div>
+
+                        <?php if ( $can ) : ?>
+                        <div class="qrrs-sm-card-actions">
+                            <?php if ( $has_login ) : ?>
+                                <a href="<?php echo esc_url( add_query_arg( [ 'tab' => 'settings', 'set' => 'staff', 'action' => 'edit', 'id' => $uid ], home_url( '/restaurant-dashboard/' ) ) ); ?>" class="qrrs-sm-btn qrrs-sm-btn--edit">
+                                    <span class="material-icons-outlined">edit</span> Edit
+                                </a>
+                                <a href="<?php echo esc_url( add_query_arg( [ 'tab' => 'settings', 'set' => 'staff', 'action' => 'delete', 'id' => $uid ], home_url( '/restaurant-dashboard/' ) ) ); ?>" class="qrrs-sm-btn qrrs-sm-btn--danger" onclick="return confirm('Delete this staff member?');">
+                                    Remove
+                                </a>
+                            <?php else : ?>
+                                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Remove this staff member?');" class="qrrs-sm-inline-form">
+                                    <input type="hidden" name="action" value="qrrs_staff_row_remove">
+                                    <input type="hidden" name="row_id" value="<?php echo intval( $r->id ); ?>">
+                                    <input type="hidden" name="restaurant_id" value="<?php echo esc_attr( $rid ); ?>">
+                                    <?php wp_nonce_field( 'qrrs_staff_row_remove_' . intval( $r->id ) ); ?>
+                                    <button type="submit" class="qrrs-sm-btn qrrs-sm-btn--danger"><span class="material-icons-outlined">delete_outline</span> Remove</button>
+                                </form>
+                                <span class="qrrs-sm-btn qrrs-sm-btn--muted">No login</span>
+                            <?php endif; ?>
+                        </div>
+                        <?php endif; ?>
+                    </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
     </div>
+
+    <script>
+    jQuery(function($){
+        var activeFilter = 'all';
+        function filterStaffCards() {
+            var q = ($('#qrrs-sm-search').val() || '').trim().toLowerCase();
+            var shown = 0;
+            $('#qrrs-sm-cards .qrrs-sm-card').each(function(){
+                var $c = $(this);
+                var st = $c.attr('data-status') || '';
+                var lg = $c.attr('data-login') || '';
+                var bl = $c.attr('data-search') || '';
+                var okFilter = (activeFilter === 'all')
+                    || (activeFilter === 'active' && st === 'active')
+                    || (activeFilter === 'inactive' && st === 'inactive')
+                    || (activeFilter === 'no_login' && lg === 'no_login');
+                var okSearch = !q || bl.indexOf(q) !== -1;
+                var visible = okFilter && okSearch;
+                $c.toggle(visible);
+                if (visible) shown++;
+            });
+            $('#qrrs-sm-no-match').toggle(shown === 0);
+        }
+        if ($('#qrrs-sm-cards .qrrs-sm-card').length > 0) {
+            $('#qrrs-sm-cards').append('<div class="qrrs-sm-empty" id="qrrs-sm-no-match" style="display:none;">No matching staff found.</div>');
+        }
+        $(document).on('click', '.qrrs-sm-pill', function(){
+            activeFilter = $(this).attr('data-sm-filter') || 'all';
+            $('.qrrs-sm-pill').removeClass('is-active');
+            $(this).addClass('is-active');
+            filterStaffCards();
+        });
+        $(document).on('input', '#qrrs-sm-search', filterStaffCards);
+    });
+    </script>
     <?php
 }
