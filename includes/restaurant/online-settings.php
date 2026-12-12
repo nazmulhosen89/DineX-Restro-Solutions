@@ -3,12 +3,21 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
  * Online & Delivery settings (admin only).
- *  - Services: dine-in, take-away, delivery, room service (on/off)
- *  - Online ordering on/off and a private order token (used by the public order page)
- *  - Business hours per weekday (online orders only open inside these hours)
- *  - Delivery areas with charge and minimum order (admin adds / edits / disables them)
- * Delivery charge is never taxed; VAT applies to food only.
+ *  - Services: dine-in, take-away, delivery, room service, self-service
+ *  - Online ordering on/off, OTP mode and private order token
+ *  - Business hours per weekday (Asia/Dhaka)
+ *  - Delivery areas with charge and minimum order (inline edit matching prototype)
  */
+
+$od_css_rel = 'assets/css/online-delivery-pro.css';
+if ( defined( 'QRRS_PLUGIN_DIR' ) && defined( 'QRRS_PLUGIN_URL' ) && file_exists( QRRS_PLUGIN_DIR . $od_css_rel ) ) {
+    wp_enqueue_style(
+        'qrrs-online-delivery-pro',
+        QRRS_PLUGIN_URL . $od_css_rel,
+        [],
+        filemtime( QRRS_PLUGIN_DIR . $od_css_rel )
+    );
+}
 
 function qrrs_online_services() {
     return [
@@ -20,16 +29,34 @@ function qrrs_online_services() {
     ];
 }
 
+function qrrs_online_service_meta() {
+    return [
+        'dine_in'      => [ 'desc' => 'Waiter or QR at the table', 'icon' => 'restaurant' ],
+        'take_out'     => [ 'desc' => 'Customer collects the order', 'icon' => 'takeout_dining' ],
+        'delivery'     => [ 'desc' => 'Delivered to a listed area', 'icon' => 'delivery_dining' ],
+        'room_service' => [ 'desc' => 'Guests order to their room', 'icon' => 'room_service' ],
+        'self_service' => [ 'desc' => 'Order by QR, pay at counter', 'icon' => 'qr_code_2' ],
+    ];
+}
+
 function qrrs_online_day_names() {
-    return [ 0 => 'Sunday', 1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday' ];
+    return [
+        0 => 'Sunday',
+        1 => 'Monday',
+        2 => 'Tuesday',
+        3 => 'Wednesday',
+        4 => 'Thursday',
+        5 => 'Friday',
+        6 => 'Saturday',
+    ];
 }
 
 /** Active services of a restaurant, e.g. [ 'dine_in' => true, ... ]. Defaults: dine-in and take-away on. */
 function qrrs_online_services_for( $restaurant_id ) {
     global $wpdb;
-    $json = $wpdb->get_var( $wpdb->prepare( "SELECT services_json FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", intval( $restaurant_id ) ) );
+    $json  = $wpdb->get_var( $wpdb->prepare( "SELECT services_json FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", intval( $restaurant_id ) ) );
     $saved = $json ? (array) json_decode( $json, true ) : [];
-    $out = [];
+    $out   = [];
     foreach ( qrrs_online_services() as $key => $label ) {
         $out[ $key ] = array_key_exists( $key, $saved ) ? (bool) $saved[ $key ] : in_array( $key, [ 'dine_in', 'take_out' ], true );
     }
@@ -39,11 +66,13 @@ function qrrs_online_services_for( $restaurant_id ) {
 /** Saves the form. Returns a message key. */
 function qrrs_online_save( $restaurant_id ) {
     global $wpdb;
-    if ( function_exists( 'qrrs_audit' ) && ! empty( $_POST['online_action'] ) === false ) { qrrs_audit( 'online_settings_saved', 'restaurant', intval( $restaurant_id ), [], intval( $restaurant_id ) ); }
-    $r_t = $wpdb->prefix . 'qrrs_restaurants';
-    $h_t = $wpdb->prefix . 'qrrs_business_hours';
-    $a_t = $wpdb->prefix . 'qrrs_delivery_areas';
-    $rid = intval( $restaurant_id );
+    if ( function_exists( 'qrrs_audit' ) && empty( $_POST['online_action'] ) ) {
+        qrrs_audit( 'online_settings_saved', 'restaurant', intval( $restaurant_id ), [], intval( $restaurant_id ) );
+    }
+    $r_t    = $wpdb->prefix . 'qrrs_restaurants';
+    $h_t    = $wpdb->prefix . 'qrrs_business_hours';
+    $a_t    = $wpdb->prefix . 'qrrs_delivery_areas';
+    $rid    = intval( $restaurant_id );
     $action = sanitize_key( $_POST['online_action'] ?? '' );
 
     if ( ! isset( $_POST['online_nonce'] ) || ! wp_verify_nonce( $_POST['online_nonce'], 'qrrs_online_save' ) ) {
@@ -56,19 +85,24 @@ function qrrs_online_save( $restaurant_id ) {
             $services[ $key ] = ! empty( $_POST['service'][ $key ] ) ? 1 : 0;
         }
         $online = ! empty( $_POST['online_enabled'] ) ? 1 : 0;
-        qrrs_otp_save_mode( $rid, sanitize_key( $_POST['otp_mode'] ?? 'off' ) );
-        $row    = $wpdb->get_row( $wpdb->prepare( "SELECT online_token FROM $r_t WHERE id = %d", $rid ) );
-        $token  = $row ? $row->online_token : '';
+        if ( function_exists( 'qrrs_otp_save_mode' ) ) {
+            qrrs_otp_save_mode( $rid, sanitize_key( $_POST['otp_mode'] ?? 'off' ) );
+        }
+        $row   = $wpdb->get_row( $wpdb->prepare( "SELECT online_token FROM $r_t WHERE id = %d", $rid ) );
+        $token = $row ? $row->online_token : '';
         if ( $online && '' === $token ) {
             $token = wp_generate_password( 32, false, false );
         }
-        $wpdb->update( $r_t, [
-            'services_json'  => wp_json_encode( $services ),
-            'online_enabled' => $online,
-            'online_token'   => $token,
-        ], [ 'id' => $rid ] );
+        $wpdb->update(
+            $r_t,
+            [
+                'services_json'  => wp_json_encode( $services ),
+                'online_enabled' => $online,
+                'online_token'   => $token,
+            ],
+            [ 'id' => $rid ]
+        );
 
-        // Business hours (7 rows)
         foreach ( qrrs_online_day_names() as $dow => $name ) {
             $closed = ! empty( $_POST['closed'][ $dow ] ) ? 1 : 0;
             $open   = preg_match( '/^\d{2}:\d{2}$/', $_POST['open'][ $dow ] ?? '' ) ? $_POST['open'][ $dow ] . ':00' : null;
@@ -79,19 +113,32 @@ function qrrs_online_save( $restaurant_id ) {
             $wpdb->query( $wpdb->prepare(
                 "INSERT INTO $h_t (restaurant_id, day_of_week, open_time, close_time, is_closed) VALUES (%d, %d, %s, %s, %d)
                  ON DUPLICATE KEY UPDATE open_time = VALUES(open_time), close_time = VALUES(close_time), is_closed = VALUES(is_closed)",
-                $rid, $dow, $open, $close, $closed
+                $rid,
+                $dow,
+                $open,
+                $close,
+                $closed
             ) );
         }
         return 'settings_saved';
     }
 
     if ( 'add_area' === $action ) {
-        $name = sanitize_text_field( wp_unslash( $_POST['area_name'] ?? '' ) );
+        $name   = sanitize_text_field( wp_unslash( $_POST['area_name'] ?? '' ) );
         $charge = floatval( $_POST['charge'] ?? -1 );
         $min    = floatval( $_POST['min_order'] ?? 0 );
         if ( '' === trim( $name ) ) return 'area_name_required';
         if ( $charge < 0 || $min < 0 ) return 'area_value_invalid';
-        $wpdb->insert( $a_t, [ 'restaurant_id' => $rid, 'area_name' => $name, 'charge' => round( $charge, 2 ), 'min_order' => round( $min, 2 ), 'status' => 'active' ] );
+        $wpdb->insert(
+            $a_t,
+            [
+                'restaurant_id' => $rid,
+                'area_name'     => $name,
+                'charge'        => round( $charge, 2 ),
+                'min_order'     => round( $min, 2 ),
+                'status'        => 'active',
+            ]
+        );
         return 'area_saved';
     }
 
@@ -101,13 +148,24 @@ function qrrs_online_save( $restaurant_id ) {
         $min    = floatval( $_POST['min_order'] ?? 0 );
         $status = ( isset( $_POST['status'] ) && 'inactive' === $_POST['status'] ) ? 'inactive' : 'active';
         if ( $charge < 0 || $min < 0 ) return 'area_value_invalid';
-        $wpdb->update( $a_t, [ 'charge' => round( $charge, 2 ), 'min_order' => round( $min, 2 ), 'status' => $status ], [ 'id' => $aid, 'restaurant_id' => $rid ] );
+        $wpdb->update(
+            $a_t,
+            [
+                'charge'    => round( $charge, 2 ),
+                'min_order' => round( $min, 2 ),
+                'status'    => $status,
+            ],
+            [ 'id' => $aid, 'restaurant_id' => $rid ]
+        );
         return 'area_saved';
     }
 
     if ( 'regen_token' === $action ) {
-        // Changing the token breaks old public links and QR codes, so it needs its own button
-        $wpdb->update( $r_t, [ 'online_token' => wp_generate_password( 32, false, false ) ], [ 'id' => $rid ] );
+        $wpdb->update(
+            $r_t,
+            [ 'online_token' => wp_generate_password( 32, false, false ) ],
+            [ 'id' => $rid ]
+        );
         return 'token_changed';
     }
 
@@ -117,12 +175,12 @@ function qrrs_online_save( $restaurant_id ) {
 function qrrs_online_render( $restaurant_id, $is_admin ) {
     global $wpdb;
     if ( ! $is_admin ) {
-        echo '<div class="qrrs-card" style="padding:20px;">Only admins can change online and delivery settings.</div>';
+        echo '<div class="qrrs-od-wrap is-light-theme"><div class="qrrs-od-empty">Only admins can change online and delivery settings.</div></div>';
         return;
     }
     $rid = intval( $restaurant_id );
     if ( ! $rid ) {
-        echo '<div class="qrrs-card" style="padding:20px;">Select a restaurant first.</div>';
+        echo '<div class="qrrs-od-wrap is-light-theme"><div class="qrrs-od-empty">Select a restaurant first.</div></div>';
         return;
     }
 
@@ -130,168 +188,471 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
     if ( isset( $_POST['online_action'] ) ) {
         $msg = qrrs_online_save( $rid );
     }
-    $texts = [
-        'settings_saved'     => [ 'ok',  'Settings saved.' ],
-        'hours_required'     => [ 'err', 'Set opening and closing time for every open day, or tick "Closed".' ],
-        'area_saved'         => [ 'ok',  'Delivery area saved.' ],
-        'area_name_required' => [ 'err', 'Area name is required.' ],
-        'area_value_invalid' => [ 'err', 'Charge and minimum order must be 0 or more.' ],
-        'token_changed'      => [ 'ok',  'New link created. The old link and QR code will stop working.' ],
-        'room_saved'         => [ 'ok',  'Room saved.' ],
-        'room_regenerated'   => [ 'ok',  'New QR created for this room. The old QR will stop working.' ],
-        'room_exists'        => [ 'err', 'This room number already exists.' ],
-        'room_number_required' => [ 'err', 'Enter a room number.' ],
-        'error'              => [ 'err', 'Something went wrong. Please try again.' ],
-    ];
-    if ( $msg && isset( $texts[ $msg ] ) ) {
-        [ $k, $t ] = $texts[ $msg ];
-        echo '<div style="background:' . ( 'ok' === $k ? '#dcfce7;color:#166534' : '#fee2e2;color:#991b1b' ) . '; padding:10px 14px; border-radius:6px; margin-bottom:12px;">' . esc_html( $t ) . '</div>';
-    }
 
-    $r = $wpdb->get_row( $wpdb->prepare( "SELECT online_enabled, online_token FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", $rid ) );
+    $texts = [
+        'settings_saved'       => [ 'ok',  'Settings saved.' ],
+        'hours_required'       => [ 'err', 'Set opening and closing time for every open day, or tick "Closed".' ],
+        'area_saved'           => [ 'ok',  'Delivery area saved.' ],
+        'area_name_required'   => [ 'err', 'Area name is required.' ],
+        'area_value_invalid'   => [ 'err', 'Charge and minimum order must be 0 or more.' ],
+        'token_changed'        => [ 'ok',  'New link created. The old link and QR code will stop working.' ],
+        'room_saved'           => [ 'ok',  'Room saved.' ],
+        'room_regenerated'     => [ 'ok',  'New QR created for this room. The old QR will stop working.' ],
+        'room_exists'          => [ 'err', 'This room number already exists.' ],
+        'room_number_required' => [ 'err', 'Enter a room number.' ],
+        'error'                => [ 'err', 'Something went wrong. Please try again.' ],
+    ];
+
+    $r        = $wpdb->get_row( $wpdb->prepare( "SELECT restaurant_name, online_enabled, online_token FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", $rid ) );
+    $res_name = ( $r && ! empty( $r->restaurant_name ) ) ? wp_unslash( $r->restaurant_name ) : 'Current Outlet';
     $services = qrrs_online_services_for( $rid );
-    $hours = [];
+    $svc_meta = qrrs_online_service_meta();
+    $hours    = [];
     foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_business_hours WHERE restaurant_id = %d", $rid ) ) as $h ) {
         $hours[ intval( $h->day_of_week ) ] = $h;
     }
-    $areas = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_delivery_areas WHERE restaurant_id = %d ORDER BY area_name ASC", $rid ) );
-    $base  = add_query_arg( [ 'tab' => 'online-settings' ], home_url( '/restaurant-dashboard/' ) );
-    ?>
-    <form method="post" action="<?php echo esc_url( $base ); ?>">
-        <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
-        <input type="hidden" name="online_action" value="settings">
+    $areas    = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_delivery_areas WHERE restaurant_id = %d ORDER BY area_name ASC", $rid ) );
+    $areas    = is_array( $areas ) ? $areas : [];
+    $base     = add_query_arg( [ 'tab' => 'online-settings' ], home_url( '/restaurant-dashboard/' ) );
+    $otp_mode = function_exists( 'qrrs_otp_mode' ) ? qrrs_otp_mode( $rid ) : 'off';
 
-        <div class="qrrs-card" style="padding:20px; margin-bottom:20px;">
-            <h3 style="margin-top:0;">Services</h3>
-            <?php foreach ( qrrs_online_services() as $key => $label ) : ?>
-                <label style="display:inline-flex; align-items:center; gap:8px; margin-right:24px;">
-                    <input type="checkbox" name="service[<?php echo esc_attr( $key ); ?>]" value="1" <?php checked( $services[ $key ] ); ?>>
-                    <?php echo esc_html( $label ); ?>
-                </label>
-            <?php endforeach; ?>
-            <p style="color:#64748b; font-size:12px; margin:10px 0 0;">Room service needs room QR codes, set up in a later step.</p>
+    $active_svc_count  = count( array_filter( $services ) );
+    $active_area_count = 0;
+    foreach ( $areas as $a ) {
+        if ( 'active' === ( $a->status ?? 'active' ) ) $active_area_count++;
+    }
+
+    $dt_now     = new DateTime( 'now', new DateTimeZone( 'Asia/Dhaka' ) );
+    $dhaka_time = $dt_now->format( 'H:i' );
+    $today_dow  = intval( $dt_now->format( 'w' ) );
+    $today_hour = $hours[ $today_dow ] ?? null;
+    $today_text = ( $today_hour && (int) $today_hour->is_closed === 1 )
+        ? 'Closed today'
+        : 'Open ' . ( ( $today_hour && $today_hour->open_time ) ? substr( $today_hour->open_time, 0, 5 ) : '10:00' ) . ' – ' . ( ( $today_hour && $today_hour->close_time ) ? substr( $today_hour->close_time, 0, 5 ) : '22:00' );
+    $is_online  = ( $r && (int) $r->online_enabled === 1 );
+    ?>
+
+    <div class="qrrs-od-wrap is-light-theme" id="qrrs-online-delivery-app">
+        <?php if ( $msg && isset( $texts[ $msg ] ) ) :
+            [ $k, $t ] = $texts[ $msg ]; ?>
+            <div class="qrrs-od-alert <?php echo 'ok' === $k ? 'qrrs-od-alert--ok' : 'qrrs-od-alert--err'; ?>">
+                <?php echo esc_html( $t ); ?>
+            </div>
+        <?php endif; ?>
+
+        <!-- Hero Banner -->
+        <div class="qrrs-od-hero">
+            <div>
+                <span class="qrrs-od-live"><i></i> Live · <span id="qrrs-od-clock"><?php echo esc_html( $dhaka_time ); ?></span> Dhaka time</span>
+                <h2>Online &amp; Delivery</h2>
+                <p>Choose how customers order from <strong><?php echo esc_html( $res_name ); ?></strong>, when you take orders and where you deliver.</p>
+            </div>
+            <div class="qrrs-od-hero-badge <?php echo $is_online ? '' : 'is-paused'; ?>">
+                <?php echo $is_online ? 'Accepting orders' : 'Orders paused'; ?>
+            </div>
         </div>
 
-        <div class="qrrs-card" style="padding:20px; margin-bottom:20px;">
-            <h3 style="margin-top:0;">Online ordering</h3>
-            <label style="display:flex; align-items:center; gap:8px; font-weight:600;">
-                <input type="checkbox" name="online_enabled" value="1" <?php checked( (int) $r->online_enabled, 1 ); ?>>
-                Accept orders from the public order page
-            </label>
-            <div style="margin-top:14px;">
-                <label style="font-weight:600;">Mobile verification (OTP)</label><br>
-                <select name="otp_mode" style="padding:6px 10px; margin-top:6px;">
-                    <option value="off" <?php selected( qrrs_otp_mode( $rid ), 'off' ); ?>>Off</option>
-                    <option value="test" <?php selected( qrrs_otp_mode( $rid ), 'test' ); ?>>Test mode (code shown on the page, no SMS)</option>
-                </select>
-                <p style="color:#64748b; font-size:12px; margin:6px 0 0;">SMS and WhatsApp providers can be added later. Test mode is for trying the flow only.</p>
+        <!-- Summary Cards -->
+        <section class="qrrs-od-summary" aria-label="Status summary">
+            <div class="qrrs-od-sum">
+                <div class="qrrs-od-sum-dot"><span class="material-icons-outlined">public</span></div>
+                <div>
+                    <b><?php echo $is_online ? 'Online ordering on' : 'Online ordering off'; ?></b>
+                    <span><?php echo $is_online ? 'Accepting orders now' : 'Order link paused'; ?></span>
+                </div>
             </div>
-            <?php if ( $r && $r->online_token ) : ?>
-                <p style="font-size:13px; margin:10px 0 0;"><strong>Delivery &amp; take-away link (not the self-service QR):</strong><br>
-                <code style="word-break:break-all;"><?php echo esc_html( add_query_arg( 't', $r->online_token, home_url( '/online-order/' ) ) ); ?></code></p>
-                <p style="font-size:12px; color:#64748b; margin:6px 0 0;">Create a WordPress page named <strong>online-order</strong> with the shortcode <code>[qrrs_online_order]</code>.</p>
-                <?php
-                $pub_url = add_query_arg( 't', $r->online_token, home_url( '/online-order/' ) );
-                $qr_src  = 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=' . rawurlencode( $pub_url );
+            <div class="qrrs-od-sum">
+                <div class="qrrs-od-sum-dot"><span class="material-icons-outlined">schedule</span></div>
+                <div>
+                    <b><?php echo esc_html( $today_text ); ?></b>
+                    <span>Today's online hours</span>
+                </div>
+            </div>
+            <div class="qrrs-od-sum">
+                <div class="qrrs-od-sum-dot"><span class="material-icons-outlined">moped</span></div>
+                <div>
+                    <b><?php echo intval( count( $areas ) ); ?> delivery areas</b>
+                    <span><?php echo intval( $active_area_count ); ?> active</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Settings Form -->
+        <form method="post" action="<?php echo esc_url( $base ); ?>" id="qrrs-od-settings-form">
+            <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
+            <input type="hidden" name="online_action" value="settings">
+
+            <div class="qrrs-od-layout">
+                <!-- Services -->
+                <section class="qrrs-od-panel qrrs-od-span2">
+                    <div class="qrrs-od-panel-head">
+                        <div>
+                            <h3>Services</h3>
+                            <p>Turn on the ways you serve customers. Off services are hidden from the POS and the public page.</p>
+                        </div>
+                        <span class="qrrs-od-pill qrrs-od-pill--neutral"><?php echo intval( $active_svc_count ); ?> active</span>
+                    </div>
+
+                    <div class="qrrs-od-services">
+                        <?php foreach ( qrrs_online_services() as $key => $label ) :
+                            $on   = ! empty( $services[ $key ] );
+                            $meta = $svc_meta[ $key ] ?? [ 'desc' => '', 'icon' => 'tune' ];
+                            ?>
+                            <label class="qrrs-od-svc <?php echo $on ? 'is-on' : ''; ?>">
+                                <span class="qrrs-od-svc-left">
+                                    <span class="qrrs-od-svc-ico"><span class="material-icons-outlined"><?php echo esc_html( $meta['icon'] ); ?></span></span>
+                                    <span>
+                                        <b><?php echo esc_html( $label ); ?></b>
+                                        <small><?php echo esc_html( $meta['desc'] ); ?></small>
+                                    </span>
+                                </span>
+                                <input type="checkbox" name="service[<?php echo esc_attr( $key ); ?>]" value="1" <?php checked( $on ); ?>>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <p class="qrrs-od-note">Room service needs room QR codes, managed from the Rooms section.</p>
+                </section>
+
+                <!-- Online Ordering, OTP, Link & QR -->
+                <section class="qrrs-od-panel">
+                    <div class="qrrs-od-panel-head">
+                        <div>
+                            <h3>Online ordering</h3>
+                            <p>Customers order from the public order page using your link or QR.</p>
+                        </div>
+                    </div>
+
+                    <label class="qrrs-od-switch-row">
+                        <span>
+                            <b>Accept online orders</b>
+                            <small>Off pauses orders from the public link</small>
+                        </span>
+                        <input type="checkbox" name="online_enabled" value="1" <?php checked( $is_online ); ?>>
+                    </label>
+
+                    <div style="margin-top:14px;">
+                        <span class="qrrs-od-field"><label>Mobile verification (OTP)</label></span>
+                        <input type="hidden" name="otp_mode" id="qrrs_otp_mode_input" value="<?php echo esc_attr( $otp_mode ); ?>">
+                        <div class="qrrs-od-seg" id="qrrs-od-otp-seg">
+                            <button type="button" class="qrrs-od-seg-btn <?php echo 'off' === $otp_mode ? 'is-active' : ''; ?>" data-otp="off">
+                                <b>Off</b>
+                                <span>No code check</span>
+                            </button>
+                            <button type="button" class="qrrs-od-seg-btn <?php echo 'test' === $otp_mode ? 'is-active' : ''; ?>" data-otp="test">
+                                <b>Test mode</b>
+                                <span>Code shown on page, no SMS</span>
+                            </button>
+                        </div>
+                        <p class="qrrs-od-note">SMS and WhatsApp providers can be added later. Test mode is only for trying the flow.</p>
+                    </div>
+
+                    <?php if ( $r && $r->online_token ) :
+                        $pub_url = add_query_arg( 't', $r->online_token, home_url( '/online-order/' ) );
+                        $qr_src  = 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=' . rawurlencode( $pub_url );
+                        ?>
+                        <div style="margin-top:16px;">
+                            <span class="qrrs-od-field"><label>Delivery &amp; take-away link</label></span>
+                            <div class="qrrs-od-link-box">
+                                <code id="qrrs-od-pub-link"><?php echo esc_html( $pub_url ); ?></code>
+                                <button type="button" class="qrrs-od-btn" id="qrrs-od-copy-link">Copy</button>
+                            </div>
+                            <p class="qrrs-od-note">Create a WordPress page named <strong>online-order</strong> with shortcode <code>[qrrs_online_order]</code>.</p>
+
+                            <div class="qrrs-od-qr-row">
+                                <img src="<?php echo esc_url( $qr_src ); ?>" alt="Order QR code" class="qrrs-od-qr-img">
+                                <div class="qrrs-od-qr-txt">
+                                    <p>Print this QR and place it on tables or at the counter. Customers scan it to order online.</p>
+                                    <a href="<?php echo esc_url( $qr_src ); ?>" target="_blank" rel="noopener" download class="qrrs-od-btn">
+                                        <span class="material-icons-outlined" style="font-size:16px;">download</span>
+                                        <span>Download QR</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </section>
+
+                <!-- Business Hours -->
+                <section class="qrrs-od-panel">
+                    <div class="qrrs-od-panel-head">
+                        <div>
+                            <h3>Business hours</h3>
+                            <p>Online orders are accepted inside these hours (Asia/Dhaka).</p>
+                        </div>
+                    </div>
+
+                    <div class="qrrs-od-hours" id="qrrs-od-hours-list">
+                        <?php foreach ( qrrs_online_day_names() as $dow => $name ) :
+                            $h         = $hours[ $dow ] ?? null;
+                            $is_closed = $h ? (int) $h->is_closed : 0;
+                            $open_val  = ( $h && $h->open_time ) ? substr( $h->open_time, 0, 5 ) : '10:00';
+                            $close_val = ( $h && $h->close_time ) ? substr( $h->close_time, 0, 5 ) : '22:00';
+                            ?>
+                            <div class="qrrs-od-hour-row <?php echo $is_closed ? 'is-closed' : ''; ?>" data-dow="<?php echo intval( $dow ); ?>">
+                                <b><?php echo esc_html( $name ); ?></b>
+                                <div class="qrrs-od-times">
+                                    <input type="time" name="open[<?php echo intval( $dow ); ?>]" value="<?php echo esc_attr( $open_val ); ?>" <?php disabled( $is_closed, 1 ); ?>>
+                                    <span>to</span>
+                                    <input type="time" name="close[<?php echo intval( $dow ); ?>]" value="<?php echo esc_attr( $close_val ); ?>" <?php disabled( $is_closed, 1 ); ?>>
+                                </div>
+                                <label class="qrrs-od-closed-lbl">
+                                    <span>Closed</span>
+                                    <input type="checkbox" name="closed[<?php echo intval( $dow ); ?>]" value="1" <?php checked( $is_closed, 1 ); ?>>
+                                </label>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="qrrs-od-hours-tools">
+                        <button type="button" class="qrrs-od-btn" id="qrrs-od-copy-mon">Copy Monday to open days</button>
+                        <button type="button" class="qrrs-od-btn" id="qrrs-od-reset-hours">Reset 10:00 – 22:00</button>
+                    </div>
+                </section>
+
+                <div class="qrrs-od-span2" style="display:flex; justify-content:flex-end;">
+                    <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">Save online &amp; services</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Delivery Areas (Inline Edit Card Mode) -->
+        <section class="qrrs-od-panel" id="qrrs-od-areas-panel">
+            <div class="qrrs-od-panel-head">
+                <div>
+                    <h3>Delivery areas</h3>
+                    <p>Charge and minimum order per area. Delivery charge is never taxed; VAT applies to food only.</p>
+                </div>
+                <span class="qrrs-od-pill qrrs-od-pill--neutral"><?php echo intval( count( $areas ) ); ?> total</span>
+            </div>
+
+            <div class="qrrs-od-areas">
+                <?php if ( empty( $areas ) ) : ?>
+                    <div class="qrrs-od-empty">No delivery area yet. Add the areas you deliver to below.</div>
+                <?php else : ?>
+                    <?php foreach ( $areas as $a ) :
+                        $st_act     = ( 'active' === ( $a->status ?? 'active' ) );
+                        $next_st    = $st_act ? 'inactive' : 'active';
+                        $next_label = $st_act ? 'Set inactive' : 'Set active';
+                        ?>
+                        <div class="qrrs-od-area <?php echo $st_act ? '' : 'is-inactive'; ?>" data-area-id="<?php echo intval( $a->id ); ?>">
+                            <div class="qrrs-od-area-top">
+                                <b><?php echo esc_html( wp_unslash( $a->area_name ) ); ?></b>
+                                <span class="qrrs-od-pill <?php echo $st_act ? 'qrrs-od-pill--ok' : 'qrrs-od-pill--off'; ?>">
+                                    <?php echo $st_act ? 'Active' : 'Inactive'; ?>
+                                </span>
+                            </div>
+
+                            <div class="qrrs-od-area-vals">
+                                <span>Charge <strong>৳<?php echo esc_html( number_format( (float) $a->charge, 0 ) ); ?></strong></span>
+                                <span>Minimum <strong><?php echo (float) $a->min_order > 0 ? '৳' . esc_html( number_format( (float) $a->min_order, 0 ) ) : 'None'; ?></strong></span>
+                            </div>
+
+                            <form method="post" action="<?php echo esc_url( $base ); ?>" class="qrrs-od-area-edit">
+                                <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
+                                <input type="hidden" name="online_action" value="update_area">
+                                <input type="hidden" name="area_id" value="<?php echo intval( $a->id ); ?>">
+                                <input type="hidden" name="status" class="qrrs-od-area-status-val" value="<?php echo esc_attr( $st_act ? 'active' : 'inactive' ); ?>">
+
+                                <div>
+                                    <label for="qrrs_area_charge_<?php echo intval( $a->id ); ?>">Charge (৳)</label>
+                                    <input id="qrrs_area_charge_<?php echo intval( $a->id ); ?>" type="number" name="charge" step="0.01" min="0" value="<?php echo esc_attr( $a->charge ); ?>" required>
+                                </div>
+
+                                <div>
+                                    <label for="qrrs_area_min_<?php echo intval( $a->id ); ?>">Minimum order (৳)</label>
+                                    <input id="qrrs_area_min_<?php echo intval( $a->id ); ?>" type="number" name="min_order" step="0.01" min="0" value="<?php echo esc_attr( $a->min_order ); ?>" required>
+                                </div>
+
+                                <div class="qrrs-od-area-edit-foot">
+                                    <button type="button" class="qrrs-od-btn qrrs-od-area-cancel">Cancel</button>
+                                    <button type="button" class="qrrs-od-btn qrrs-od-area-toggle-st" data-next-status="<?php echo esc_attr( $next_st ); ?>">
+                                        <?php echo esc_html( $next_label ); ?>
+                                    </button>
+                                    <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary" style="height:34px; padding:0 14px; font-size:12.5px;">Done</button>
+                                </div>
+                            </form>
+
+                            <div class="qrrs-od-area-actions">
+                                <button type="button" class="qrrs-od-btn qrrs-od-area-edit-btn">Edit</button>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+
+            <form method="post" action="<?php echo esc_url( $base ); ?>" class="qrrs-od-add-area">
+                <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
+                <input type="hidden" name="online_action" value="add_area">
+                <div class="qrrs-od-field">
+                    <label for="qrrs_od_area_name">Area name</label>
+                    <input id="qrrs_od_area_name" type="text" name="area_name" placeholder="e.g. Uttarkhan" required>
+                </div>
+                <div class="qrrs-od-field">
+                    <label for="qrrs_od_area_charge">Charge (৳)</label>
+                    <input id="qrrs_od_area_charge" type="number" name="charge" step="0.01" min="0" placeholder="60" required>
+                </div>
+                <div class="qrrs-od-field">
+                    <label for="qrrs_od_area_min">Minimum order (৳)</label>
+                    <input id="qrrs_od_area_min" type="number" name="min_order" step="0.01" min="0" value="0" placeholder="0 = none">
+                </div>
+                <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">+ Add area</button>
+            </form>
+        </section>
+
+        <!-- Self-service QR & Private Link -->
+        <div class="qrrs-od-layout">
+            <?php if ( ! empty( $services['self_service'] ) && $r && $r->online_token ) :
+                $self_url = add_query_arg( [ 't' => $r->online_token, 'self' => 1 ], home_url( '/online-order/' ) );
+                $self_qr  = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=' . rawurlencode( $self_url );
                 ?>
-                <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-top:14px;">
-                    <img src="<?php echo esc_url( $qr_src ); ?>" alt="Order QR code" width="200" height="200" style="border:1px solid #e2e8f0; border-radius:12px; padding:8px; background:#fff;">
+                <section class="qrrs-od-panel">
+                    <div class="qrrs-od-panel-head">
+                        <div>
+                            <h3>Self-service QR</h3>
+                            <p>Whole-restaurant QR. Customers order, get a token number and pay at the counter.</p>
+                        </div>
+                    </div>
+                    <div class="qrrs-od-qr-row" style="margin-top:0;">
+                        <img src="<?php echo esc_url( $self_qr ); ?>" alt="Self-service QR" class="qrrs-od-qr-img">
+                        <div class="qrrs-od-qr-txt">
+                            <p>Place one QR at the entrance or on the counter.</p>
+                            <a href="<?php echo esc_url( $self_qr ); ?>" target="_blank" rel="noopener" download class="qrrs-od-btn">
+                                <span class="material-icons-outlined" style="font-size:16px;">download</span>
+                                <span>Download QR</span>
+                            </a>
+                        </div>
+                    </div>
+                </section>
+            <?php endif; ?>
+
+            <section class="qrrs-od-panel">
+                <div class="qrrs-od-panel-head">
                     <div>
-                        <p style="margin:0 0 10px; font-size:13px; color:#475569;">Print this QR and place it on tables or at the counter. Customers scan it to order online.</p>
-                        <a href="<?php echo esc_url( $qr_src ); ?>" target="_blank" rel="noopener" download class="button">⬇ Download / open QR</a>
+                        <h3>Private link</h3>
+                        <p>Create a new link only if this one was shared by mistake. Old QR codes will stop working.</p>
                     </div>
                 </div>
-            <?php endif; ?>
-        </div>
-
-        <div class="qrrs-card" style="padding:20px; margin-bottom:20px;">
-            <h3 style="margin-top:0;">Business hours (online orders)</h3>
-            <table style="width:100%; border-collapse:collapse;">
-                <thead><tr style="background:#f1f5f9; text-align:left;"><th style="padding:8px;">Day</th><th style="padding:8px;">Open</th><th style="padding:8px;">Close</th><th style="padding:8px;">Closed</th></tr></thead>
-                <tbody>
-                <?php foreach ( qrrs_online_day_names() as $dow => $name ) :
-                    $h = $hours[ $dow ] ?? null;
-                    $is_closed = $h ? (int) $h->is_closed : 0;
-                ?>
-                    <tr style="border-bottom:1px solid #e2e8f0;">
-                        <td style="padding:8px; font-weight:600;"><?php echo esc_html( $name ); ?></td>
-                        <td style="padding:8px;"><input type="time" name="open[<?php echo $dow; ?>]" value="<?php echo $h && $h->open_time ? esc_attr( substr( $h->open_time, 0, 5 ) ) : '10:00'; ?>"></td>
-                        <td style="padding:8px;"><input type="time" name="close[<?php echo $dow; ?>]" value="<?php echo $h && $h->close_time ? esc_attr( substr( $h->close_time, 0, 5 ) ) : '22:00'; ?>"></td>
-                        <td style="padding:8px;"><input type="checkbox" name="closed[<?php echo $dow; ?>]" value="1" <?php checked( $is_closed, 1 ); ?>></td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-            <p style="color:#64748b; font-size:12px; margin:10px 0 0;">Time is Bangladesh time (Asia/Dhaka). Outside these hours the public page shows "Closed now" with the next opening time.</p>
-        </div>
-
-        <button type="submit" class="qrrs-btn-save" style="margin-bottom:24px;">Save online & services</button>
-    </form>
-
-    <div class="qrrs-card" style="padding:20px; margin-bottom:20px;">
-        <h3 style="margin-top:0;">Delivery areas</h3>
-        <form method="post" action="<?php echo esc_url( $base ); ?>" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
-            <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
-            <input type="hidden" name="online_action" value="add_area">
-            <input type="text" name="area_name" placeholder="Area name e.g. Dhanmondi" required style="min-width:220px; padding:6px 10px;">
-            <input type="number" name="charge" step="0.01" min="0" placeholder="Delivery charge ৳" required style="width:160px; padding:6px 10px;">
-            <input type="number" name="min_order" step="0.01" min="0" placeholder="Minimum order ৳ (0 = none)" value="0" style="width:200px; padding:6px 10px;">
-            <button type="submit" class="button">+ Add area</button>
-        </form>
-        <table style="width:100%; border-collapse:collapse;">
-            <thead><tr style="background:#f1f5f9; text-align:left;"><th style="padding:8px;">Area</th><th style="padding:8px;">Charge ৳</th><th style="padding:8px;">Minimum ৳</th><th style="padding:8px;">Status</th><th style="padding:8px;">Save</th></tr></thead>
-            <tbody>
-            <?php foreach ( $areas as $a ) : ?>
-                <tr style="border-bottom:1px solid #e2e8f0;">
-                    <td style="padding:8px; font-weight:600;"><?php echo esc_html( $a->area_name ); ?></td>
-                    <td colspan="4" style="padding:0;">
-                        <form method="post" action="<?php echo esc_url( $base ); ?>" style="display:flex; gap:10px; align-items:center; padding:6px 8px; margin:0; flex-wrap:wrap;">
-                            <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
-                            <input type="hidden" name="online_action" value="update_area">
-                            <input type="hidden" name="area_id" value="<?php echo intval( $a->id ); ?>">
-                            <input type="number" name="charge" step="0.01" min="0" value="<?php echo esc_attr( $a->charge ); ?>" style="width:120px; padding:5px 8px;">
-                            <input type="number" name="min_order" step="0.01" min="0" value="<?php echo esc_attr( $a->min_order ); ?>" style="width:140px; padding:5px 8px;">
-                            <select name="status" style="padding:5px 8px;">
-                                <option value="active" <?php selected( $a->status, 'active' ); ?>>Active</option>
-                                <option value="inactive" <?php selected( $a->status, 'inactive' ); ?>>Inactive</option>
-                            </select>
-                            <button type="submit" class="button">Save</button>
-                        </form>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-            <?php if ( empty( $areas ) ) : ?>
-                <tr><td colspan="5" style="padding:14px; text-align:center; color:#94a3b8;">No delivery area yet. Add the areas you deliver to.</td></tr>
-            <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-
-    <?php if ( ! empty( $services['self_service'] ) && $r && $r->online_token ) :
-        $self_url = add_query_arg( [ 't' => $r->online_token, 'self' => 1 ], home_url( '/online-order/' ) );
-        $self_qr  = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=' . rawurlencode( $self_url ); ?>
-    <div class="qrrs-card" style="padding:20px; margin-bottom:20px;">
-        <h3 style="margin-top:0;">Self-service QR (whole restaurant)</h3>
-        <p style="font-size:13px; color:#64748b; margin:0 0 12px;">Customers scan, order and get a token number. They pay at the counter.</p>
-        <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
-            <img src="<?php echo esc_url( $self_qr ); ?>" alt="Self-service QR" width="180" height="180" style="border:1px solid #e2e8f0; border-radius:10px; padding:6px; background:#fff;">
-            <a href="<?php echo esc_url( $self_qr ); ?>" target="_blank" rel="noopener" download class="button">⬇ Download / open QR</a>
+                <form method="post" action="<?php echo esc_url( $base ); ?>" onsubmit="return confirm('Create a new link? Old QR codes will stop working.');">
+                    <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
+                    <input type="hidden" name="online_action" value="regen_token">
+                    <button type="submit" class="qrrs-od-btn qrrs-od-btn--danger">Create new link</button>
+                </form>
+            </section>
         </div>
     </div>
-    <?php endif; ?>
 
-    <div class="qrrs-card" style="padding:16px 20px; margin-bottom:20px;">
-        <strong>Rooms</strong> are managed in the <em>Rooms</em> menu on the left.
-    </div>
+    <script>
+    jQuery(function($){
+        function parseRgbBrightness(colorStr) {
+            if (!colorStr || colorStr === 'transparent' || colorStr === 'rgba(0, 0, 0, 0)') return null;
+            var m = colorStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/i);
+            if (!m) return null;
+            if (m[4] !== undefined && parseFloat(m[4]) === 0) return null;
+            return (parseInt(m[1], 10) * 299 + parseInt(m[2], 10) * 587 + parseInt(m[3], 10) * 114) / 1000;
+        }
 
-    <div class="qrrs-card" style="padding:20px;">
-        <h3 style="margin-top:0;">Private link</h3>
-        <p style="color:#64748b; font-size:13px; margin:0 0 10px;">Regenerate only if the link was shared by mistake. Old QR codes will stop working.</p>
-        <form method="post" action="<?php echo esc_url( $base ); ?>" onsubmit="return confirm('Create a new link? Old QR codes will stop working.');">
-            <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
-            <input type="hidden" name="online_action" value="regen_token">
-            <button type="submit" class="button" style="color:#dc2626;">Create new link</button>
-        </form>
-    </div>
+        function detectDarkMode() {
+            var app = document.getElementById('qrrs-online-delivery-app');
+            var cur = app ? app.parentElement : document.body;
+            while (cur) {
+                var cls = (cur.className && typeof cur.className === 'string') ? cur.className.toLowerCase() : '';
+                var dTheme = (cur.getAttribute && (cur.getAttribute('data-theme') || cur.getAttribute('data-mode') || '')).toLowerCase();
+                if (dTheme === 'dark' || /\b(dark-mode|qrrs-dark|qrrs-theme-dark|theme-dark|dark)\b/.test(cls)) return true;
+                if (dTheme === 'light' || /\b(light-mode|qrrs-light|qrrs-theme-light|theme-light)\b/.test(cls)) return false;
+                var b = parseRgbBrightness(window.getComputedStyle(cur).backgroundColor);
+                if (b !== null) return b < 120;
+                cur = cur.parentElement;
+            }
+            return false;
+        }
+
+        function syncOdTheme() {
+            var dark = detectDarkMode();
+            $('#qrrs-online-delivery-app')
+                .toggleClass('is-dark-theme', dark)
+                .toggleClass('is-light-theme', !dark);
+        }
+
+        syncOdTheme();
+        $(window).on('load', syncOdTheme);
+        $(document).on('click', function(){ setTimeout(syncOdTheme, 60); });
+
+        // Service card toggle state
+        $(document).on('change', '.qrrs-od-svc input[type="checkbox"]', function(){
+            var $cb = $(this);
+            $cb.closest('.qrrs-od-svc').toggleClass('is-on', $cb.is(':checked'));
+        });
+
+        // OTP segmented buttons
+        $(document).on('click', '#qrrs-od-otp-seg .qrrs-od-seg-btn', function(){
+            var mode = $(this).attr('data-otp') || 'off';
+            $('#qrrs_otp_mode_input').val(mode);
+            $('#qrrs-od-otp-seg .qrrs-od-seg-btn').removeClass('is-active');
+            $(this).addClass('is-active');
+        });
+
+        // Closed checkbox toggle
+        $(document).on('change', '.qrrs-od-closed-lbl input[type="checkbox"]', function(){
+            var closed = $(this).is(':checked');
+            var $row = $(this).closest('.qrrs-od-hour-row');
+            $row.toggleClass('is-closed', closed);
+            $row.find('input[type="time"]').prop('disabled', closed);
+        });
+
+        // Copy Monday to open days
+        $(document).on('click', '#qrrs-od-copy-mon', function(){
+            var $mon = $('.qrrs-od-hour-row[data-dow="1"]');
+            var monOpen = $mon.find('input[type="time"]').eq(0).val();
+            var monClose = $mon.find('input[type="time"]').eq(1).val();
+            if (!monOpen || !monClose) return;
+            $('.qrrs-od-hour-row').each(function(){
+                var dow = parseInt($(this).attr('data-dow'), 10);
+                var isClosed = $(this).find('.qrrs-od-closed-lbl input[type="checkbox"]').is(':checked');
+                if (dow !== 0 && !isClosed) {
+                    $(this).find('input[type="time"]').eq(0).val(monOpen);
+                    $(this).find('input[type="time"]').eq(1).val(monClose);
+                }
+            });
+        });
+
+        // Reset hours 10:00 - 22:00
+        $(document).on('click', '#qrrs-od-reset-hours', function(){
+            $('.qrrs-od-hour-row').each(function(){
+                $(this).removeClass('is-closed');
+                $(this).find('.qrrs-od-closed-lbl input[type="checkbox"]').prop('checked', false);
+                $(this).find('input[type="time"]').prop('disabled', false);
+                $(this).find('input[type="time"]').eq(0).val('10:00');
+                $(this).find('input[type="time"]').eq(1).val('22:00');
+            });
+        });
+
+        // Delivery area inline edit controls
+        $(document).on('click', '.qrrs-od-area-edit-btn', function(){
+            var $card = $(this).closest('.qrrs-od-area');
+            $('.qrrs-od-area.is-editing').not($card).removeClass('is-editing');
+            $card.toggleClass('is-editing');
+        });
+
+        $(document).on('click', '.qrrs-od-area-cancel', function(){
+            $(this).closest('.qrrs-od-area').removeClass('is-editing');
+        });
+
+        $(document).on('click', '.qrrs-od-area-toggle-st', function(){
+            var $form = $(this).closest('form');
+            var nextSt = $(this).attr('data-next-status') || 'inactive';
+            $form.find('.qrrs-od-area-status-val').val(nextSt);
+            $form.trigger('submit');
+        });
+
+        // Copy order link
+        $(document).on('click', '#qrrs-od-copy-link', function(){
+            var txt = $('#qrrs-od-pub-link').text().trim();
+            if (!txt) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(txt);
+            }
+        });
+    });
+    </script>
     <?php
 }
