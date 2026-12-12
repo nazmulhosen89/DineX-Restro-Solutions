@@ -25,8 +25,6 @@ function qrrs_wastage_reasons() {
 
 function qrrs_wastage_redirect( $status ) {
     if ( ! empty( $GLOBALS['qrrs_wastage_flash_mode'] ) ) {
-        // Kitchen/waiter panels are rendered inside a page that already started output,
-        // so instead of redirecting we hand the status back to the panel.
         $GLOBALS['qrrs_wastage_flash'] = $status;
         throw new RuntimeException( 'qrrs_wastage_flash' );
     }
@@ -65,7 +63,8 @@ function qrrs_wastage_handle_actions( $restaurant_id, $can_request, $can_manage 
         $item = $wpdb->get_row( $wpdb->prepare(
             "SELECT id, unit_id, cost_per_unit, current_stock FROM $item_table
              WHERE id = %d AND restaurant_id = %d AND status = 'active'",
-            $item_id, $restaurant_id
+            $item_id,
+            $restaurant_id
         ) );
         if ( ! $item ) {
             qrrs_wastage_redirect( 'wastage_item_invalid' );
@@ -131,7 +130,8 @@ function qrrs_wastage_handle_actions( $restaurant_id, $can_request, $can_manage 
         $wpdb->query( 'START TRANSACTION' );
         $w = $wpdb->get_row( $wpdb->prepare(
             "SELECT * FROM $w_table WHERE id = %d AND restaurant_id = %d AND status = 'pending' FOR UPDATE",
-            $wastage_id, $restaurant_id
+            $wastage_id,
+            $restaurant_id
         ) );
         if ( ! $w ) {
             $wpdb->query( 'ROLLBACK' );
@@ -201,17 +201,15 @@ function qrrs_wastage_render( $restaurant_id, $can_request, $can_manage, $form_a
     $st = $flash_status ? sanitize_key( $flash_status ) : ( isset( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : '' );
     if ( isset( $msgs[ $st ] ) ) {
         [ $kind, $text ] = $msgs[ $st ];
-        $bg = 'ok' === $kind ? '#dcfce7' : '#fee2e2';
-        $fg = 'ok' === $kind ? '#166534' : '#991b1b';
-        echo '<div style="background:' . $bg . '; color:' . $fg . '; padding:12px 16px; border-radius:8px; margin-bottom:20px; font-weight:600; font-size:14px;">' . esc_html( $text ) . '</div>';
+        $cls = 'qrrs-inv-notice ' . ( 'err' === $kind ? 'qrrs-sup-alert--err' : 'qrrs-sup-alert--ok' );
+        echo '<div class="' . esc_attr( $cls ) . '">' . esc_html( $text ) . '</div>';
     }
 
     if ( ! $can_request && ! $can_manage ) {
-        echo '<div class="qrrs-card" style="padding:20px;">You do not have access to Wastage.</div>';
+        echo '<div class="qrrs-inv-empty-state"><h3>You do not have access to Wastage.</h3></div>';
         return;
     }
 
-    // Month filter for the summary (YYYY-MM)
     if ( isset( $_GET['wm_y'], $_GET['wm_m'] ) && preg_match( '/^\d{4}$/', $_GET['wm_y'] ) && preg_match( '/^(0[1-9]|1[0-2])$/', $_GET['wm_m'] ) ) {
         $_GET['wm'] = $_GET['wm_y'] . '-' . $_GET['wm_m'];
     }
@@ -229,46 +227,53 @@ function qrrs_wastage_render( $restaurant_id, $can_request, $can_manage, $form_a
     $base = add_query_arg( [ 'tab' => 'inventory', 'inv_section' => 'wastage' ], home_url( '/restaurant-dashboard/' ) );
     $act  = null === $form_action ? $base : $form_action;
     ?>
+    
+
     <?php if ( $can_request ) : ?>
-    <div class="qrrs-card" style="background:#fff; padding:25px; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:25px; box-shadow:0 4px 6px -1px rgba(0, 0, 0, 0.05);">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:15px; border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
-            <span class="material-icons-outlined" style="color:#2563eb; font-size:22px;">report_problem</span>
-            <h3 style="margin:0; font-size:17px; color:#1e293b; font-weight:700;">Report Wastage</h3>
+    <div class="qrrs-inv-card">
+        <div class="qrrs-wst-card-head">
+            <div class="qrrs-wst-title-wrap">
+                <span class="material-icons-outlined">report_problem</span>
+                <h3 class="qrrs-inv-section-title" style="margin:0;">Report Wastage</h3>
+            </div>
         </div>
-        <form method="post" action="<?php echo esc_url( $act ); ?>" style="margin:0;">
+        <form method="post" action="<?php echo esc_url( $act ); ?>">
             <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
             <input type="hidden" name="qrrs_inventory_action" value="report_wastage">
-            <div class="qrrs-form-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px; margin-bottom:18px;">
-                <div class="qrrs-input-group" style="margin:0;">
-                    <label style="display:block; font-weight:600; font-size:13px; margin-bottom:6px; color:#475569;">Item *</label>
-                    <select name="inventory_item_id" required style="width:100%; height:42px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff; box-sizing:border-box;">
+            <div class="qrrs-inv-form-grid">
+                <div class="qrrs-inv-field">
+                    <label class="qrrs-inv-label" for="qrrs_wst_item">Item *</label>
+                    <select id="qrrs_wst_item" name="inventory_item_id" required class="qrrs-inv-select">
                         <option value="">Select item</option>
                         <?php foreach ( $items as $it ) : ?>
                             <option value="<?php echo intval( $it->id ); ?>"><?php echo esc_html( $it->item_name . ' — stock: ' . rtrim( rtrim( number_format( $it->current_stock, 3, '.', '' ), '0' ), '.' ) . ' ' . $it->unit_code ); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="qrrs-input-group" style="margin:0;">
-                    <label style="display:block; font-weight:600; font-size:13px; margin-bottom:6px; color:#475569;">Quantity *</label>
-                    <input type="number" step="0.0001" min="0.0001" name="quantity" required style="width:100%; height:42px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff; box-sizing:border-box;">
+                <div class="qrrs-inv-field">
+                    <label class="qrrs-inv-label" for="qrrs_wst_qty">Quantity *</label>
+                    <input id="qrrs_wst_qty" type="number" step="0.0001" min="0.0001" name="quantity" required class="qrrs-inv-input">
                 </div>
-                <div class="qrrs-input-group" style="margin:0;">
-                    <label style="display:block; font-weight:600; font-size:13px; margin-bottom:6px; color:#475569;">Reason *</label>
-                    <select name="reason_code" required style="width:100%; height:42px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff; box-sizing:border-box;">
+                <div class="qrrs-inv-field">
+                    <label class="qrrs-inv-label" for="qrrs_wst_reason">Reason *</label>
+                    <select id="qrrs_wst_reason" name="reason_code" required class="qrrs-inv-select">
                         <option value="">Select reason</option>
                         <?php foreach ( $reasons as $code => $label ) : ?>
                             <option value="<?php echo esc_attr( $code ); ?>"><?php echo esc_html( $label ); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="qrrs-input-group" style="margin:0;">
-                    <label style="display:block; font-weight:600; font-size:13px; margin-bottom:6px; color:#475569;">Note</label>
-                    <input type="text" name="note" maxlength="255" placeholder="Optional" style="width:100%; height:42px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff; box-sizing:border-box;">
+                <div class="qrrs-inv-field">
+                    <label class="qrrs-inv-label" for="qrrs_wst_note">Note</label>
+                    <input id="qrrs_wst_note" type="text" name="note" maxlength="255" placeholder="Optional" class="qrrs-inv-input">
                 </div>
             </div>
-            <button type="submit" class="qrrs-btn-save" style="height:42px; padding:0 24px; background:#2563eb; color:#fff; border:none; border-radius:8px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-                <span class="material-icons-outlined" style="font-size:18px;">send</span> Submit Wastage
-            </button>
+            <div class="qrrs-inv-actions">
+                <button type="submit" class="qrrs-inv-btn">
+                    <span class="material-icons-outlined">send</span>
+                    <span>Submit Wastage</span>
+                </button>
+            </div>
         </form>
     </div>
     <?php endif; ?>
@@ -286,52 +291,61 @@ function qrrs_wastage_render( $restaurant_id, $can_request, $can_manage, $form_a
     ) ) : [];
     ?>
     <?php if ( $can_manage ) : ?>
-    <div class="qrrs-card" style="background:#fff; padding:25px; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:25px; box-shadow:0 4px 6px -1px rgba(0, 0, 0, 0.05);">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:15px; border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
-            <span class="material-icons-outlined" style="color:#d97706; font-size:22px;">hourglass_top</span>
-            <h3 style="margin:0; font-size:17px; color:#1e293b; font-weight:700;">Pending Approval (<?php echo count( $pending ); ?>)</h3>
+    <div class="qrrs-inv-card">
+        <div class="qrrs-wst-card-head">
+            <div class="qrrs-wst-title-wrap">
+                <span class="material-icons-outlined">hourglass_top</span>
+                <h3 class="qrrs-inv-section-title" style="margin:0;">Pending Approval (<?php echo count( $pending ); ?>)</h3>
+            </div>
         </div>
         <?php if ( empty( $pending ) ) : ?>
-            <p style="color:#64748b; margin:0;">Nothing waiting for approval.</p>
+            <p class="qrrs-inv-muted" style="margin:0;">Nothing waiting for approval.</p>
         <?php else : ?>
-        <table class="qrrs-table" style="width:100%; border-collapse:collapse;">
-            <thead>
-                <tr style="background:#f8fafc; border-bottom:2px solid #e2e8f0; text-align:left;">
-                    <th style="padding:12px; font-size:13px; color:#475569;">Item</th>
-                    <th style="padding:12px; font-size:13px; color:#475569;">Qty</th>
-                    <th style="padding:12px; font-size:13px; color:#475569;">Reason</th>
-                    <th style="padding:12px; font-size:13px; color:#475569;">Value</th>
-                    <th style="padding:12px; font-size:13px; color:#475569;">Reported by</th>
-                    <th style="padding:12px; font-size:13px; color:#475569; text-align:right;">Action</th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php foreach ( $pending as $p ) : ?>
-                <tr style="border-bottom:1px solid #f1f5f9;">
-                    <td style="padding:12px; font-weight:600; color:#1e293b;"><?php echo esc_html( $p->item_name ); ?></td>
-                    <td style="padding:12px; color:#475569;"><?php echo esc_html( rtrim( rtrim( number_format( $p->quantity, 3, '.', '' ), '0' ), '.' ) . ' ' . $p->unit_code ); ?></td>
-                    <td style="padding:12px; color:#475569;"><?php echo esc_html( $p->reason ); ?><?php if ( $p->note ) echo '<br><small style="color:#64748b;">' . esc_html( $p->note ) . '</small>'; ?></td>
-                    <td style="padding:12px; font-weight:600; color:#1e293b;">৳<?php echo esc_html( number_format( $p->total_value, 2 ) ); ?></td>
-                    <td style="padding:12px; color:#64748b;"><?php echo esc_html( $p->display_name ?: '—' ); ?></td>
-                    <td style="padding:12px; text-align:right;">
-                        <form method="post" action="<?php echo esc_url( $act ); ?>" style="display:inline;">
-                            <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
-                            <input type="hidden" name="qrrs_inventory_action" value="approve_wastage">
-                            <input type="hidden" name="wastage_id" value="<?php echo intval( $p->id ); ?>">
-                            <button type="submit" class="button" style="padding:6px 14px; background:#dcfce7; color:#166534; border:1px solid #bbf7d0; border-radius:6px; font-weight:600; cursor:pointer;">Approve</button>
-                        </form>
-                        <form method="post" action="<?php echo esc_url( $act ); ?>" style="display:inline; margin-left:6px;" onsubmit="var r=prompt('Reason for rejecting:'); if(!r){return false;} this.reject_reason.value=r; return true;">
-                            <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
-                            <input type="hidden" name="qrrs_inventory_action" value="reject_wastage">
-                            <input type="hidden" name="wastage_id" value="<?php echo intval( $p->id ); ?>">
-                            <input type="hidden" name="reject_reason" value="">
-                            <button type="submit" class="button" style="padding:6px 14px; background:#fee2e2; color:#dc2626; border:1px solid #fecaca; border-radius:6px; font-weight:600; cursor:pointer;">Reject</button>
-                        </form>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
+        <div class="qrrs-inv-table-scroll">
+            <table class="qrrs-inv-table">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Qty</th>
+                        <th>Reason</th>
+                        <th>Value</th>
+                        <th>Reported by</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ( $pending as $p ) : ?>
+                    <tr>
+                        <td><span class="qrrs-inv-item-name"><?php echo esc_html( $p->item_name ); ?></span></td>
+                        <td><?php echo esc_html( rtrim( rtrim( number_format( $p->quantity, 3, '.', '' ), '0' ), '.' ) . ' ' . $p->unit_code ); ?></td>
+                        <td>
+                            <?php echo esc_html( $p->reason ); ?>
+                            <?php if ( $p->note ) : ?><div class="qrrs-inv-muted"><?php echo esc_html( $p->note ); ?></div><?php endif; ?>
+                        </td>
+                        <td><strong>৳<?php echo esc_html( number_format( $p->total_value, 2 ) ); ?></strong></td>
+                        <td><?php echo esc_html( $p->display_name ?: '—' ); ?></td>
+                        <td>
+                            <div class="qrrs-inv-actions qrrs-inv-actions--compact">
+                                <form method="post" action="<?php echo esc_url( $act ); ?>">
+                                    <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
+                                    <input type="hidden" name="qrrs_inventory_action" value="approve_wastage">
+                                    <input type="hidden" name="wastage_id" value="<?php echo intval( $p->id ); ?>">
+                                    <button type="submit" class="qrrs-inv-btn qrrs-inv-btn--sm">Approve</button>
+                                </form>
+                                <form method="post" action="<?php echo esc_url( $act ); ?>" onsubmit="var r=prompt('Reason for rejecting:'); if(!r){return false;} this.reject_reason.value=r; return true;">
+                                    <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
+                                    <input type="hidden" name="qrrs_inventory_action" value="reject_wastage">
+                                    <input type="hidden" name="wastage_id" value="<?php echo intval( $p->id ); ?>">
+                                    <input type="hidden" name="reject_reason" value="">
+                                    <button type="submit" class="qrrs-inv-btn qrrs-inv-btn--danger qrrs-inv-btn--sm">Reject</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
         <?php endif; ?>
     </div>
     <?php endif; ?>
@@ -342,139 +356,150 @@ function qrrs_wastage_render( $restaurant_id, $can_request, $can_manage, $form_a
          FROM $w_table
          WHERE restaurant_id = %d AND status = 'approved' AND approved_at BETWEEN %s AND %s
          GROUP BY reason ORDER BY value DESC",
-        $restaurant_id, $from, $to
+        $restaurant_id,
+        $from,
+        $to
     ) );
     $grand_value = 0;
-    foreach ( $summary as $s ) { $grand_value += (float) $s->value; }
+    foreach ( $summary as $s ) {
+        $grand_value += (float) $s->value;
+    }
     ?>
     <?php if ( $can_manage ) : ?>
-    <div class="qrrs-card" style="background:#fff; padding:25px; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:25px; box-shadow:0 4px 6px -1px rgba(0, 0, 0, 0.05);">
-        
-        <!-- 📌 Wastage Summary Header with Month Picker & Icon Search Button -->
-        <div style="display:flex; flex-direction:row; justify-content:space-between; align-items:center; flex-wrap:nowrap; gap:15px; margin-bottom:15px; border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
-            <div style="display:flex; flex-direction:row; align-items:center; gap:10px; flex:1 1 auto; min-width:0;">
-                <span class="material-icons-outlined" style="color:#2563eb; font-size:22px;">assessment</span>
-                <h3 style="margin:0; font-size:17px; color:#1e293b; font-weight:700;">Wastage Summary</h3>
+    <div class="qrrs-inv-card">
+        <div class="qrrs-wst-card-head">
+            <div class="qrrs-wst-title-wrap">
+                <span class="material-icons-outlined">assessment</span>
+                <h3 class="qrrs-inv-section-title" style="margin:0;">Wastage Summary</h3>
             </div>
-            
+
             <?php
             $cur_ts    = strtotime( $month . '-01' );
             $wm_label  = date_i18n( 'F Y', $cur_ts );
             $today_iso = current_time( 'Y-m-d' );
             ?>
-            <div style="position:relative; flex:0 0 auto;">
+            <div>
                 <form method="get" id="wm-form" style="margin:0;">
                     <input type="hidden" name="tab" value="inventory">
                     <input type="hidden" name="inv_section" value="wastage">
                     <input type="hidden" name="wm" id="wm-value" value="<?php echo esc_attr( $month ); ?>">
-                    <button type="button" id="wm-open" style="height:40px; padding:0 14px; display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; cursor:pointer; font-weight:700; color:#1e293b; font-size:14px; white-space:nowrap;">
-                        <span class="material-icons-outlined" style="font-size:18px; color:#2563eb;">calendar_month</span>
+                    <button type="button" id="wm-open" class="qrrs-wst-wm-btn">
+                        <span class="material-icons-outlined">calendar_month</span>
                         <span><?php echo esc_html( $wm_label ); ?></span>
-                        <span class="material-icons-outlined" style="font-size:18px; color:#64748b;">expand_more</span>
+                        <span class="material-icons-outlined">expand_more</span>
                     </button>
                 </form>
-                <div id="wm-cal" hidden style="position:absolute; right:0; top:46px; z-index:50; width:300px; box-sizing:border-box; background:#fff; border:1px solid #e2e8f0; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,.12); padding:14px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                        <button type="button" id="wm-prev" aria-label="Previous month" style="width:32px; height:32px; border:1px solid #e2e8f0; background:#fff; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><span class="material-icons-outlined" style="font-size:18px;">chevron_left</span></button>
-                        <strong id="wm-cal-title" style="font-size:14px; color:#1e293b;"></strong>
-                        <button type="button" id="wm-next" aria-label="Next month" style="width:32px; height:32px; border:1px solid #e2e8f0; background:#fff; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><span class="material-icons-outlined" style="font-size:18px;">chevron_right</span></button>
+                <div id="wm-cal" class="qrrs-wst-cal" hidden>
+                    <div class="qrrs-wst-cal-nav">
+                        <button type="button" id="wm-prev" aria-label="Previous month"><span class="material-icons-outlined">chevron_left</span></button>
+                        <strong id="wm-cal-title"></strong>
+                        <button type="button" id="wm-next" aria-label="Next month"><span class="material-icons-outlined">chevron_right</span></button>
                     </div>
-                    <div id="wm-grid" style="display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center;"></div>
-                    <div style="margin-top:8px; font-size:11px; color:#94a3b8; text-align:center;">Pick any day. The whole month of that day is shown.</div>
+                    <div id="wm-grid" class="qrrs-wst-cal-grid"></div>
+                    <div class="qrrs-inv-muted" style="margin-top:8px; font-size:11px; text-align:center;">Pick any day. The whole month of that day is shown.</div>
                 </div>
             </div>
             <script>
             (function () {
-                var TODAY = '<?php echo esc_js( $today_iso ); ?>';
-                var CUR   = '<?php echo esc_js( $month ); ?>';
-                var NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-                var WD    = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-                var openBtn = document.getElementById('wm-open'), cal = document.getElementById('wm-cal');
-                var grid = document.getElementById('wm-grid'), title = document.getElementById('wm-cal-title');
-                var form = document.getElementById('wm-form'), val = document.getElementById('wm-value');
-                var prev = document.getElementById('wm-prev'), next = document.getElementById('wm-next');
-                var view = [0, 0];
-                var todayY = Number(TODAY.slice(0, 4)), todayM = Number(TODAY.slice(5, 7));
+                var TODAY   = '<?php echo esc_js( $today_iso ); ?>';
+                var CUR     = '<?php echo esc_js( $month ); ?>';
+                var NAMES   = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+                var WD      = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+                var openBtn = document.getElementById('wm-open');
+                var cal     = document.getElementById('wm-cal');
+                var grid    = document.getElementById('wm-grid');
+                var title   = document.getElementById('wm-cal-title');
+                var form    = document.getElementById('wm-form');
+                var val     = document.getElementById('wm-value');
+                var prev    = document.getElementById('wm-prev');
+                var next    = document.getElementById('wm-next');
+                var view    = [0, 0];
+                var todayY  = Number(TODAY.slice(0, 4));
+                var todayM  = Number(TODAY.slice(5, 7));
+
                 function pad(n) { return (n < 10 ? '0' : '') + n; }
+
                 function render() {
                     title.textContent = NAMES[view[1] - 1] + ' ' + view[0];
                     var first = new Date(view[0], view[1] - 1, 1).getDay();
-                    var days = new Date(view[0], view[1], 0).getDate();
-                    var html = WD.map(function (d) { return '<div style="font-size:11px; color:#94a3b8; font-weight:700; padding:4px 0;">' + d + '</div>'; }).join('');
+                    var days  = new Date(view[0], view[1], 0).getDate();
+                    var html  = WD.map(function (d) { return '<div style="font-size:11px; opacity:.7; font-weight:700; padding:4px 0;">' + d + '</div>'; }).join('');
                     for (var i = 0; i < first; i++) html += '<div></div>';
                     for (var d = 1; d <= days; d++) {
-                        var iso = view[0] + '-' + pad(view[1]) + '-' + pad(d);
-                        var future = iso > TODAY;
+                        var iso     = view[0] + '-' + pad(view[1]) + '-' + pad(d);
+                        var future  = iso > TODAY;
                         var isToday = iso === TODAY;
-                        html += '<button type="button" data-iso="' + iso + '"' + (future ? ' disabled' : '') + ' style="width:100%; min-width:0; box-sizing:border-box; height:34px; border-radius:8px; border:' + (isToday ? '2px solid #2563eb' : '1px solid transparent') + '; background:#f8fafc; color:' + (future ? '#cbd5e1' : '#1e293b') + '; cursor:' + (future ? 'not-allowed' : 'pointer') + '; font-size:13px; font-weight:600;">' + d + '</button>';
+                        html += '<button type="button" data-iso="' + iso + '"' + (future ? ' disabled' : '') + ' class="qrrs-wst-day-btn' + (isToday ? ' is-today' : '') + '">' + d + '</button>';
                     }
                     grid.innerHTML = html;
                     next.disabled = (view[0] > todayY) || (view[0] === todayY && view[1] >= todayM);
-                    next.style.opacity = next.disabled ? '.35' : '1';
                 }
+
                 function shift(n) {
                     var t = new Date(view[0], view[1] - 1 + n, 1);
                     view = [t.getFullYear(), t.getMonth() + 1];
                     render();
                 }
-                // Show the calendar above the page content so no card can clip it
-                document.body.appendChild(cal);
-                openBtn.addEventListener('click', function () {
-                    view = CUR.split('-').map(Number);
-                    render();
-                    if (cal.hidden) {
-                        var r = openBtn.getBoundingClientRect();
-                        cal.style.position = 'fixed';
-                        cal.style.right = 'auto';
-                        cal.style.top = (r.bottom + 8) + 'px';
-                        cal.style.left = Math.max(8, r.right - 300) + 'px';
-                        cal.hidden = false;
-                    } else {
-                        cal.hidden = true;
-                    }
-                });
-                prev.addEventListener('click', function () { shift(-1); });
-                next.addEventListener('click', function () { if (!next.disabled) shift(1); });
-                grid.addEventListener('click', function (e) {
-                    var b = e.target.closest('button[data-iso]');
-                    if (!b || b.disabled) return;
-                    val.value = b.getAttribute('data-iso').slice(0, 7);
-                    form.submit();
-                });
-                document.addEventListener('click', function (e) {
-                    if (!cal.hidden && !cal.contains(e.target) && !openBtn.contains(e.target)) cal.hidden = true;
-                });
-                document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cal.hidden = true; });
+
+                if (cal && openBtn) {
+                    document.body.appendChild(cal);
+                    openBtn.addEventListener('click', function () {
+                        view = CUR.split('-').map(Number);
+                        render();
+                        if (cal.hidden) {
+                            var r = openBtn.getBoundingClientRect();
+                            cal.style.top  = (r.bottom + 8) + 'px';
+                            cal.style.left = Math.max(8, r.right - 300) + 'px';
+                            cal.hidden = false;
+                        } else {
+                            cal.hidden = true;
+                        }
+                    });
+                    prev.addEventListener('click', function () { shift(-1); });
+                    next.addEventListener('click', function () { if (!next.disabled) shift(1); });
+                    grid.addEventListener('click', function (e) {
+                        var b = e.target.closest('button[data-iso]');
+                        if (!b || b.disabled) return;
+                        val.value = b.getAttribute('data-iso').slice(0, 7);
+                        form.submit();
+                    });
+                    document.addEventListener('click', function (e) {
+                        if (!cal.hidden && !cal.contains(e.target) && !openBtn.contains(e.target)) cal.hidden = true;
+                    });
+                    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cal.hidden = true; });
+                }
             })();
             </script>
         </div>
 
+        <p style="margin:0 0 14px; font-size:16px;">
+            <strong>Total loss: ৳<?php echo esc_html( number_format( $grand_value, 2 ) ); ?></strong>
+            <span class="qrrs-inv-muted">(approved wastage, <?php echo esc_html( $month ); ?>)</span>
+        </p>
 
-        
-
-        <p style="margin:0 0 15px; font-size:17px; color:#0f172a;"><strong>Total loss: ৳<?php echo esc_html( number_format( $grand_value, 2 ) ); ?></strong> <span style="color:#64748b; font-size:13px; font-weight:normal;">(approved wastage, <?php echo esc_html( $month ); ?>)</span></p>
-        
         <?php if ( empty( $summary ) ) : ?>
-            <p style="color:#64748b; margin:0;">No approved wastage this month.</p>
+            <p class="qrrs-inv-muted" style="margin:0;">No approved wastage this month.</p>
         <?php else : ?>
-        <table class="qrrs-table" style="width:100%; border-collapse:collapse;">
-            <thead>
-                <tr style="background:#f8fafc; border-bottom:2px solid #e2e8f0; text-align:left;">
-                    <th style="padding:12px; font-size:13px; color:#475569;">Reason</th>
-                    <th style="padding:12px; font-size:13px; color:#475569;">Entries</th>
-                    <th style="padding:12px; font-size:13px; color:#475569;">Value (৳)</th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php foreach ( $summary as $s ) : ?>
-                <tr style="border-bottom:1px solid #f1f5f9;">
-                    <td style="padding:12px; font-weight:600; color:#1e293b;"><?php echo esc_html( $s->reason ); ?></td>
-                    <td style="padding:12px; color:#475569;"><?php echo intval( $s->cnt ); ?></td>
-                    <td style="padding:12px; font-weight:600; color:#1e293b;">৳<?php echo esc_html( number_format( (float) $s->value, 2 ) ); ?></td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
+        <div class="qrrs-inv-table-scroll">
+            <table class="qrrs-inv-table">
+                <thead>
+                    <tr>
+                        <th>Reason</th>
+                        <th>Entries</th>
+                        <th>Value (৳)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ( $summary as $s ) : ?>
+                    <tr>
+                        <td><span class="qrrs-inv-item-name"><?php echo esc_html( $s->reason ); ?></span></td>
+                        <td><?php echo intval( $s->cnt ); ?></td>
+                        <td><strong>৳<?php echo esc_html( number_format( (float) $s->value, 2 ) ); ?></strong></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
         <?php endif; ?>
     </div>
     <?php endif; ?>
@@ -488,43 +513,48 @@ function qrrs_wastage_render( $restaurant_id, $can_request, $can_manage, $form_a
         $restaurant_id
     ) );
     ?>
-    <div class="qrrs-card" style="background:#fff; padding:25px; border-radius:12px; border:1px solid #e2e8f0; box-shadow:0 4px 6px -1px rgba(0, 0, 0, 0.05);">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:15px; border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
-            <span class="material-icons-outlined" style="color:#2563eb; font-size:22px;">history</span>
-            <h3 style="margin:0; font-size:17px; color:#1e293b; font-weight:700;">Recent Wastage</h3>
+    <div class="qrrs-inv-card">
+        <div class="qrrs-wst-card-head">
+            <div class="qrrs-wst-title-wrap">
+                <span class="material-icons-outlined">history</span>
+                <h3 class="qrrs-inv-section-title" style="margin:0;">Recent Wastage</h3>
+            </div>
         </div>
-        <table class="qrrs-table" style="width:100%; border-collapse:collapse;">
-            <thead>
-                <tr style="background:#f8fafc; border-bottom:2px solid #e2e8f0; text-align:left;">
-                    <th style="padding:12px; font-size:13px; color:#475569;">Date</th>
-                    <th style="padding:12px; font-size:13px; color:#475569;">Item</th>
-                    <th style="padding:12px; font-size:13px; color:#475569;">Qty</th>
-                    <th style="padding:12px; font-size:13px; color:#475569;">Reason</th>
-                    <?php if ( $can_manage ) : ?><th style="padding:12px; font-size:13px; color:#475569;">Value</th><?php endif; ?>
-                    <th style="padding:12px; font-size:13px; color:#475569;">Status</th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php if ( $recent ) : foreach ( $recent as $r ) :
-                $badge = [ 'pending' => '#fef3c7;#92400e', 'approved' => '#dcfce7;#166534', 'rejected' => '#fee2e2;#991b1b' ][ $r->status ] ?? '#e2e8f0;#334155';
-                [ $bg, $fg ] = explode( ';', $badge );
-            ?>
-                <tr style="border-bottom:1px solid #f1f5f9;">
-                    <td style="padding:12px; color:#64748b;"><?php echo esc_html( substr( $r->created_at, 0, 16 ) ); ?></td>
-                    <td style="padding:12px; font-weight:600; color:#1e293b;"><?php echo esc_html( $r->item_name ); ?></td>
-                    <td style="padding:12px; color:#475569;"><?php echo esc_html( rtrim( rtrim( number_format( $r->quantity, 3, '.', '' ), '0' ), '.' ) . ' ' . $r->unit_code ); ?></td>
-                    <td style="padding:12px; color:#475569;"><?php echo esc_html( $r->reason ); ?></td>
-                    <?php if ( $can_manage ) : ?><td style="padding:12px; font-weight:600; color:#1e293b;">৳<?php echo esc_html( number_format( (float) $r->total_value, 2 ) ); ?></td><?php endif; ?>
-                    <td style="padding:12px;">
-                        <span style="background:<?php echo $bg; ?>; color:<?php echo $fg; ?>; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700; text-transform:uppercase;"><?php echo esc_html( ucfirst( $r->status ) ); ?></span>
-                        <?php if ( 'rejected' === $r->status && $r->reject_reason ) echo '<br><small style="color:#64748b;">' . esc_html( $r->reject_reason ) . '</small>'; ?>
-                    </td>
-                </tr>
-            <?php endforeach; else : ?>
-                <tr><td colspan="6" style="text-align:center; padding:25px; color:#64748b;">No wastage recorded yet.</td></tr>
-            <?php endif; ?>
-            </tbody>
-        </table>
+        <div class="qrrs-inv-table-scroll">
+            <table class="qrrs-inv-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Item</th>
+                        <th>Qty</th>
+                        <th>Reason</th>
+                        <?php if ( $can_manage ) : ?><th>Value</th><?php endif; ?>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php if ( $recent ) : foreach ( $recent as $r ) :
+                    $pill_cls = 'approved' === $r->status ? 'qrrs-inv-pill--ok' : 'qrrs-inv-pill--err';
+                ?>
+                    <tr>
+                        <td><?php echo esc_html( substr( $r->created_at, 0, 16 ) ); ?></td>
+                        <td><span class="qrrs-inv-item-name"><?php echo esc_html( $r->item_name ); ?></span></td>
+                        <td><?php echo esc_html( rtrim( rtrim( number_format( $r->quantity, 3, '.', '' ), '0' ), '.' ) . ' ' . $r->unit_code ); ?></td>
+                        <td><?php echo esc_html( $r->reason ); ?></td>
+                        <?php if ( $can_manage ) : ?><td><strong>৳<?php echo esc_html( number_format( (float) $r->total_value, 2 ) ); ?></strong></td><?php endif; ?>
+                        <td>
+                            <span class="qrrs-inv-pill <?php echo esc_attr( $pill_cls ); ?>"><?php echo esc_html( ucfirst( $r->status ) ); ?></span>
+                            <?php if ( 'rejected' === $r->status && $r->reject_reason ) : ?>
+                                <div class="qrrs-inv-muted"><?php echo esc_html( $r->reject_reason ); ?></div>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; else : ?>
+                    <tr><td colspan="<?php echo $can_manage ? 6 : 5; ?>" class="qrrs-inv-empty-cell">No wastage recorded yet.</td></tr>
+                <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
     </div>
     <?php
 }
@@ -536,7 +566,7 @@ function qrrs_wastage_render( $restaurant_id, $can_request, $can_manage, $form_a
 function qrrs_wastage_panel( $department = '' ) {
     global $wpdb;
     if ( ! is_user_logged_in() ) {
-        echo '<div style="padding:25px;">Please log in.</div>';
+        echo '<div class="qrrs-inv-empty-state"><h3>Please log in.</h3></div>';
         return;
     }
 
@@ -546,7 +576,7 @@ function qrrs_wastage_panel( $department = '' ) {
         if ( $rid ) break;
     }
     if ( ! $rid ) {
-        echo '<div style="padding:25px; background:#fff; border-radius:10px;">No restaurant assigned for wastage.</div>';
+        echo '<div class="qrrs-inv-empty-state"><h3>No restaurant assigned for wastage.</h3></div>';
         return;
     }
 
