@@ -31,12 +31,13 @@ function qrrs_stocktake_types() {
 /** Auto name: "Type – 10 Nov 2026", with " (#2)" from the second count on the same day. */
 function qrrs_stocktake_auto_name( $restaurant_id, $type ) {
     global $wpdb;
-    $types = qrrs_stocktake_types();
-    $label = $types[ $type ] ?? 'Stocktake';
-    $day   = current_time( 'Y-m-d' );
+    $types    = qrrs_stocktake_types();
+    $label    = $types[ $type ] ?? 'Stocktake';
+    $day      = current_time( 'Y-m-d' );
     $same_day = (int) $wpdb->get_var( $wpdb->prepare(
         "SELECT COUNT(*) FROM {$wpdb->prefix}qrrs_stocktakes WHERE restaurant_id = %d AND created_at LIKE %s",
-        $restaurant_id, $day . '%'
+        $restaurant_id,
+        $day . '%'
     ) );
     $name = $label . ' – ' . date_i18n( 'd M Y', strtotime( $day ) );
     if ( $same_day >= 1 ) {
@@ -91,9 +92,10 @@ function qrrs_stocktake_handle_actions( $restaurant_id, $can_manage ) {
             $wpdb->query( 'ROLLBACK' );
             qrrs_stocktake_redirect( 'error' );
         }
-        $sid = (int) $wpdb->insert_id;
+        $sid   = (int) $wpdb->insert_id;
         $items = $wpdb->get_results( $wpdb->prepare(
-            "SELECT id, current_stock FROM $item_t WHERE restaurant_id = %d AND status = 'active'", $restaurant_id
+            "SELECT id, current_stock FROM $item_t WHERE restaurant_id = %d AND status = 'active'",
+            $restaurant_id
         ) );
         foreach ( $items as $it ) {
             $ok = $wpdb->insert( $ln_t, [
@@ -113,9 +115,11 @@ function qrrs_stocktake_handle_actions( $restaurant_id, $can_manage ) {
         qrrs_stocktake_redirect( 'stocktake_started' );
     }
 
-    $sid = intval( $_POST['stocktake_id'] ?? 0 );
+    $sid  = intval( $_POST['stocktake_id'] ?? 0 );
     $open = $wpdb->get_row( $wpdb->prepare(
-        "SELECT * FROM $st_t WHERE id = %d AND restaurant_id = %d AND status = 'open'", $sid, $restaurant_id
+        "SELECT * FROM $st_t WHERE id = %d AND restaurant_id = %d AND status = 'open'",
+        $sid,
+        $restaurant_id
     ) );
     if ( ! $open ) {
         qrrs_stocktake_redirect( 'stocktake_not_open' );
@@ -127,7 +131,7 @@ function qrrs_stocktake_handle_actions( $restaurant_id, $can_manage ) {
         $wpdb->query( 'START TRANSACTION' );
         foreach ( $counts as $item_id => $raw ) {
             $item_id = intval( $item_id );
-            $raw = is_string( $raw ) ? trim( $raw ) : '';
+            $raw     = is_string( $raw ) ? trim( $raw ) : '';
             if ( '' === $raw ) {
                 $val = null;
             } elseif ( is_numeric( $raw ) && (float) $raw >= 0 ) {
@@ -148,14 +152,17 @@ function qrrs_stocktake_handle_actions( $restaurant_id, $can_manage ) {
 
     // ---- Cancel (no stock change) ----
     if ( 'stocktake_cancel' === $action ) {
-        $wpdb->update( $st_t, [ 'status' => 'cancelled', 'finalized_by' => get_current_user_id(), 'finalized_at' => current_time( 'mysql' ) ], [ 'id' => $sid ] );
+        $wpdb->update(
+            $st_t,
+            [ 'status' => 'cancelled', 'finalized_by' => get_current_user_id(), 'finalized_at' => current_time( 'mysql' ) ],
+            [ 'id' => $sid ]
+        );
         qrrs_stocktake_redirect( 'stocktake_cancelled' );
     }
 
     // ---- Finalize: adjust stock to counted values ----
     if ( 'stocktake_finalize' === $action ) {
         $wpdb->query( 'START TRANSACTION' );
-        // Lock the session so it cannot be finalized twice at the same time
         $locked = $wpdb->get_var( $wpdb->prepare( "SELECT status FROM $st_t WHERE id = %d FOR UPDATE", $sid ) );
         if ( 'open' !== $locked ) {
             $wpdb->query( 'ROLLBACK' );
@@ -171,7 +178,8 @@ function qrrs_stocktake_handle_actions( $restaurant_id, $can_manage ) {
         foreach ( $lines as $ln ) {
             $item = $wpdb->get_row( $wpdb->prepare(
                 "SELECT current_stock, cost_per_unit FROM $item_t WHERE id = %d AND restaurant_id = %d FOR UPDATE",
-                intval( $ln->inventory_item_id ), $restaurant_id
+                intval( $ln->inventory_item_id ),
+                $restaurant_id
             ) );
             if ( ! $item ) {
                 continue;
@@ -226,11 +234,11 @@ function qrrs_stocktake_render( $restaurant_id, $can_manage ) {
     $unit_t = $wpdb->prefix . 'qrrs_inventory_units';
 
     if ( ! $can_manage ) {
-        echo '<div class="qrrs-card" style="padding:20px;">Stocktake is for managers and admins only.</div>';
+        echo '<div class="qrrs-inv-empty-state"><h3>Stocktake is for managers and admins only.</h3></div>';
         return;
     }
 
-    $st = isset( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : '';
+    $st   = isset( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : '';
     $msgs = [
         'stocktake_started'       => [ 'ok',  'Stocktake started. Enter the counted quantities below.' ],
         'stocktake_type_required' => [ 'err', 'Please choose the count type.' ],
@@ -242,32 +250,37 @@ function qrrs_stocktake_render( $restaurant_id, $can_manage ) {
         'stocktake_adjust_failed' => [ 'err', 'Could not adjust stock. Nothing was finalized.' ],
         'error'                   => [ 'err', 'Something went wrong. Please try again.' ],
     ];
+
     if ( preg_match( '/^stocktake_finalized_(\d+)$/', $st, $m ) ) {
-        echo '<div style="background:#dcfce7; color:#166534; padding:10px 14px; border-radius:6px; margin-bottom:12px;">Stocktake finalized. ' . intval( $m[1] ) . ' item(s) adjusted.</div>';
+        echo '<div class="qrrs-sup-alert qrrs-sup-alert--ok">Stocktake finalized. ' . intval( $m[1] ) . ' item(s) adjusted.</div>';
     } elseif ( isset( $msgs[ $st ] ) ) {
         [ $kind, $text ] = $msgs[ $st ];
-        $bg = 'ok' === $kind ? '#dcfce7' : '#fee2e2';
-        $fg = 'ok' === $kind ? '#166534' : '#991b1b';
-        echo '<div style="background:' . $bg . '; color:' . $fg . '; padding:10px 14px; border-radius:6px; margin-bottom:12px;">' . esc_html( $text ) . '</div>';
+        $cls = 'ok' === $kind ? 'qrrs-sup-alert qrrs-sup-alert--ok' : 'qrrs-sup-alert qrrs-sup-alert--err';
+        echo '<div class="' . esc_attr( $cls ) . '">' . esc_html( $text ) . '</div>';
     }
 
     $base = add_query_arg( [ 'tab' => 'inventory', 'inv_section' => 'stocktake' ], home_url( '/restaurant-dashboard/' ) );
     $open = qrrs_stocktake_open( $restaurant_id );
 
     if ( ! $open ) : ?>
-        <div class="qrrs-card" style="padding:20px; margin-bottom:20px;">
-            <h3 style="margin-top:0;">Start a Stocktake</h3>
-            <p style="color:#64748b; font-size:13px;">Choose the type. The name is created automatically from the type and today's date.<br>Opening: first count. Month-end: at the end of the month. Recheck: count again to confirm a previous result.</p>
-            <form method="post" action="<?php echo esc_url( $base ); ?>" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div class="qrrs-inv-card">
+            <h3 class="qrrs-inv-section-title">Start a Stocktake</h3>
+            <p class="qrrs-inv-muted">Choose the count type. The session name is generated automatically from the type and today's date.</p>
+            <p class="qrrs-inv-muted"><strong>Opening:</strong> first count &nbsp;·&nbsp; <strong>Month-end:</strong> end-of-month count &nbsp;·&nbsp; <strong>Recheck:</strong> recount to verify a previous result.</p>
+
+            <form method="post" action="<?php echo esc_url( $base ); ?>" class="qrrs-inv-inline-form" style="margin-top:14px;">
                 <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
                 <input type="hidden" name="qrrs_inventory_action" value="stocktake_start">
-                <select name="count_type" required style="min-width:200px; padding:6px 10px;">
+                <select name="count_type" required class="qrrs-inv-select qrrs-inv-input--narrow">
                     <option value="">Choose count type</option>
                     <?php foreach ( qrrs_stocktake_types() as $key => $label ) : ?>
                         <option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></option>
                     <?php endforeach; ?>
                 </select>
-                <button type="submit" class="qrrs-btn-save">Start Stocktake</button>
+                <button type="submit" class="qrrs-inv-btn">
+                    <span class="material-icons-outlined">play_circle</span>
+                    <span>Start Stocktake</span>
+                </button>
             </form>
         </div>
     <?php else :
@@ -280,19 +293,28 @@ function qrrs_stocktake_render( $restaurant_id, $can_manage ) {
              ORDER BY i.item_name ASC",
             $open->id
         ) );
-        $fmt = function ( $n ) { return rtrim( rtrim( number_format( (float) $n, 3, '.', '' ), '0' ), '.' ); };
+        $fmt = function ( $n ) {
+            return rtrim( rtrim( number_format( (float) $n, 3, '.', '' ), '0' ), '.' );
+        };
         ?>
-        <div class="qrrs-card" style="padding:20px; margin-bottom:20px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div class="qrrs-inv-card">
+            <div class="qrrs-inv-top-bar">
                 <div>
-                    <h3 style="margin:0;"><?php echo esc_html( $open->note ?: 'Stocktake #' . $open->id ); ?> <span style="font-size:13px; color:#64748b; font-weight:normal;">· <?php echo esc_html( qrrs_stocktake_types()[ $open->count_type ] ?? '' ); ?> · open</span></h3>
-                    <small style="color:#64748b;">Started <?php echo esc_html( $open->created_at ); ?></small>
+                    <h3 class="qrrs-inv-section-title" style="margin-bottom:4px;">
+                        <?php echo esc_html( $open->note ?: 'Stocktake #' . $open->id ); ?>
+                        <span class="qrrs-inv-pill qrrs-inv-pill--ok" style="margin-left:8px;"><?php echo esc_html( qrrs_stocktake_types()[ $open->count_type ] ?? 'Open' ); ?> · Open</span>
+                    </h3>
+                    <p class="qrrs-inv-muted">Started <?php echo esc_html( $open->created_at ); ?></p>
                 </div>
-                <form method="post" action="<?php echo esc_url( $base ); ?>" onsubmit="return confirm('Cancel this stocktake? No stock will change.');" style="margin:0;">
+
+                <form method="post" action="<?php echo esc_url( $base ); ?>" onsubmit="return confirm('Cancel this stocktake? No stock will change.');">
                     <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
                     <input type="hidden" name="qrrs_inventory_action" value="stocktake_cancel">
                     <input type="hidden" name="stocktake_id" value="<?php echo intval( $open->id ); ?>">
-                    <button type="submit" class="button" style="color:#dc2626;">Cancel stocktake</button>
+                    <button type="submit" class="qrrs-inv-btn qrrs-inv-btn--danger">
+                        <span class="material-icons-outlined">cancel</span>
+                        <span>Cancel Stocktake</span>
+                    </button>
                 </form>
             </div>
         </div>
@@ -300,54 +322,89 @@ function qrrs_stocktake_render( $restaurant_id, $can_manage ) {
         <form method="post" action="<?php echo esc_url( $base ); ?>" id="qrrs-stocktake-form">
             <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
             <input type="hidden" name="stocktake_id" value="<?php echo intval( $open->id ); ?>">
-            <div class="qrrs-card" style="padding:20px;">
-                <div style="overflow-x:auto;">
-                <table class="qrrs-table" style="width:100%; border-collapse:collapse;">
-                    <thead><tr style="background:#f1f5f9; text-align:left;">
-                        <th>Item</th><th>System (now)</th><th style="width:160px;">Counted</th><th>Difference</th>
-                    </tr></thead>
-                    <tbody>
-                    <?php foreach ( $lines as $ln ) :
-                        $sys = (float) $ln->current_stock;
-                        $cnt = null === $ln->counted_qty ? '' : $fmt( $ln->counted_qty );
-                    ?>
-                        <tr style="border-bottom:1px solid #e2e8f0;" data-system="<?php echo esc_attr( $sys ); ?>">
-                            <td><strong><?php echo esc_html( $ln->item_name ); ?></strong></td>
-                            <td><?php echo esc_html( $fmt( $sys ) . ' ' . $ln->unit_code ); ?></td>
-                            <td>
-                                <input type="number" step="0.0001" min="0" name="counted[<?php echo intval( $ln->inventory_item_id ); ?>]"
-                                       value="<?php echo esc_attr( $cnt ); ?>" class="qrrs-count-input" style="width:140px;" placeholder="not counted">
-                                <span style="color:#64748b; font-size:12px;"><?php echo esc_html( $ln->unit_code ); ?></span>
-                            </td>
-                            <td class="qrrs-diff" style="font-weight:bold;">—</td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
+
+            <div class="qrrs-inv-card">
+                <h3 class="qrrs-inv-section-title">Physical Count Sheet</h3>
+                <div class="qrrs-inv-table-scroll">
+                    <table class="qrrs-inv-table">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>System (Now)</th>
+                                <th>Counted</th>
+                                <th>Difference</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ( $lines as $ln ) :
+                            $sys = (float) $ln->current_stock;
+                            $cnt = null === $ln->counted_qty ? '' : $fmt( $ln->counted_qty );
+                            ?>
+                            <tr data-system="<?php echo esc_attr( $sys ); ?>">
+                                <td><span class="qrrs-inv-item-name"><?php echo esc_html( $ln->item_name ); ?></span></td>
+                                <td><?php echo esc_html( $fmt( $sys ) . ' ' . $ln->unit_code ); ?></td>
+                                <td>
+                                    <div class="qrrs-inv-inline-form">
+                                        <input
+                                            type="number"
+                                            step="0.0001"
+                                            min="0"
+                                            name="counted[<?php echo intval( $ln->inventory_item_id ); ?>]"
+                                            value="<?php echo esc_attr( $cnt ); ?>"
+                                            class="qrrs-inv-input qrrs-inv-input--narrow qrrs-count-input"
+                                            placeholder="Not counted"
+                                        >
+                                        <span class="qrrs-inv-muted"><?php echo esc_html( $ln->unit_code ); ?></span>
+                                    </div>
+                                </td>
+                                <td class="qrrs-diff" style="font-weight:800;">—</td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
                 </div>
-                <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
-                    <button type="submit" name="qrrs_inventory_action" value="stocktake_save" class="button">Save progress</button>
-                    <button type="submit" name="qrrs_inventory_action" value="stocktake_finalize" class="qrrs-btn-save"
-                            onclick="return confirm('Finalize? Counted items will be adjusted to the counted value. Blank items are not changed. This cannot be undone.');">Finalize &amp; adjust stock</button>
+
+                <div class="qrrs-inv-actions">
+                    <button type="submit" name="qrrs_inventory_action" value="stocktake_save" class="qrrs-inv-btn qrrs-inv-btn--secondary">
+                        <span class="material-icons-outlined">save</span>
+                        <span>Save Progress</span>
+                    </button>
+                    <button
+                        type="submit"
+                        name="qrrs_inventory_action"
+                        value="stocktake_finalize"
+                        class="qrrs-inv-btn"
+                        onclick="return confirm('Finalize? Counted items will be adjusted to the counted value. Blank items are not changed. This cannot be undone.');"
+                    >
+                        <span class="material-icons-outlined">task_alt</span>
+                        <span>Finalize &amp; Adjust Stock</span>
+                    </button>
                 </div>
-                <p style="color:#64748b; font-size:12px; margin-bottom:0;">Blank = not counted, left unchanged. Stock sold during the count is included in the difference at the moment you finalize.</p>
+                <p class="qrrs-inv-muted">Blank = not counted, left unchanged. Stock sold during the count is included in the difference at the moment you finalize.</p>
             </div>
         </form>
+
         <script>
         (function () {
-            function refresh() {
+            function refreshStocktakeDiffs() {
                 document.querySelectorAll('#qrrs-stocktake-form tbody tr').forEach(function (tr) {
-                    var inp = tr.querySelector('.qrrs-count-input');
+                    var inp  = tr.querySelector('.qrrs-count-input');
                     var cell = tr.querySelector('.qrrs-diff');
                     if (!inp || !cell) return;
-                    if (inp.value === '') { cell.textContent = '—'; cell.style.color = '#94a3b8'; return; }
+                    if (inp.value === '') {
+                        cell.textContent = '—';
+                        cell.style.color = '';
+                        return;
+                    }
                     var d = Math.round((parseFloat(inp.value) - parseFloat(tr.dataset.system)) * 10000) / 10000;
                     cell.textContent = (d > 0 ? '+' : '') + d;
-                    cell.style.color = d === 0 ? '#16a34a' : (d < 0 ? '#dc2626' : '#b45309');
+                    cell.style.color = d === 0 ? '#16a34a' : (d < 0 ? '#ef4444' : '#f59e0b');
                 });
             }
-            document.querySelectorAll('.qrrs-count-input').forEach(function (el) { el.addEventListener('input', refresh); });
-            refresh();
+            document.querySelectorAll('.qrrs-count-input').forEach(function (el) {
+                el.addEventListener('input', refreshStocktakeDiffs);
+            });
+            refreshStocktakeDiffs();
         })();
         </script>
     <?php endif;
@@ -356,27 +413,50 @@ function qrrs_stocktake_render( $restaurant_id, $can_manage ) {
     $history = $wpdb->get_results( $wpdb->prepare(
         "SELECT s.id, s.status, s.count_type, s.note, s.created_at, s.finalized_at,
                 (SELECT COUNT(*) FROM $ln_t l WHERE l.stocktake_id = s.id AND l.adjusted_qty <> 0) AS adjusted
-         FROM $st_t s WHERE s.restaurant_id = %d AND s.status <> 'open' ORDER BY s.id DESC LIMIT 10",
+         FROM $st_t s
+         WHERE s.restaurant_id = %d AND s.status <> 'open'
+         ORDER BY s.id DESC LIMIT 10",
         $restaurant_id
     ) );
     ?>
-    <div class="qrrs-card" style="padding:20px; margin-top:20px;">
-        <h3 style="margin-top:0;">Previous stocktakes</h3>
-        <table class="qrrs-table" style="width:100%; border-collapse:collapse;">
-            <thead><tr style="background:#f1f5f9; text-align:left;"><th>#</th><th>Started</th><th>Count</th><th>Status</th><th>Items adjusted</th></tr></thead>
-            <tbody>
-            <?php foreach ( $history as $h ) : ?>
-                <tr style="border-bottom:1px solid #e2e8f0;">
-                    <td><?php echo intval( $h->id ); ?></td>
-                    <td><?php echo esc_html( $h->created_at ); ?></td>
-                    <td><?php echo esc_html( $h->note ?: '—' ); ?> <small style="color:#64748b;">(<?php echo esc_html( qrrs_stocktake_types()[ $h->count_type ] ?? '' ); ?>)</small></td>
-                    <td><?php echo esc_html( ucfirst( $h->status ) ); ?></td>
-                    <td><?php echo 'finalized' === $h->status ? intval( $h->adjusted ) : '—'; ?></td>
-                </tr>
-            <?php endforeach; ?>
-            <?php if ( empty( $history ) ) : ?><tr><td colspan="5" style="text-align:center; padding:16px; color:#94a3b8;">No stocktakes yet.</td></tr><?php endif; ?>
-            </tbody>
-        </table>
+    <div class="qrrs-inv-card">
+        <h3 class="qrrs-inv-section-title">Previous Stocktakes</h3>
+        <div class="qrrs-inv-table-scroll">
+            <table class="qrrs-inv-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Started</th>
+                        <th>Count</th>
+                        <th>Status</th>
+                        <th>Items Adjusted</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ( $history as $h ) :
+                    $is_finalized = ( 'finalized' === $h->status );
+                    ?>
+                    <tr>
+                        <td><?php echo intval( $h->id ); ?></td>
+                        <td><?php echo esc_html( $h->created_at ); ?></td>
+                        <td>
+                            <span class="qrrs-inv-item-name"><?php echo esc_html( $h->note ?: '—' ); ?></span>
+                            <span class="qrrs-inv-muted"> (<?php echo esc_html( qrrs_stocktake_types()[ $h->count_type ] ?? '' ); ?>)</span>
+                        </td>
+                        <td>
+                            <span class="qrrs-inv-pill <?php echo $is_finalized ? 'qrrs-inv-pill--ok' : 'qrrs-inv-pill--err'; ?>">
+                                <?php echo esc_html( ucfirst( $h->status ) ); ?>
+                            </span>
+                        </td>
+                        <td><?php echo $is_finalized ? intval( $h->adjusted ) : '—'; ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if ( empty( $history ) ) : ?>
+                    <tr><td colspan="5" class="qrrs-inv-empty-cell">No stocktakes yet.</td></tr>
+                <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
     </div>
     <?php
 }
