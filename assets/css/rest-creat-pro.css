@@ -1,0 +1,380 @@
+/* ==========================================================================
+   CREATE RESTAURANT PAGE (qrrs-rcp-*): the restaurant cards, the filters,
+   and the create/edit popup. Colours come from the dashboard tokens (--dx-*),
+   so the page follows the theme button in both light and dark.
+   Four screen sizes:
+     general        below 576px  phone: one column
+     min-width 576  large phone: stats in three, cards in one
+     min-width 768  tablet: cards in two
+     min-width 992  desktop: cards in three
+   ========================================================================== */
+
+/* ---------- the page (tokens from the dashboard) ---------- */
+.qrrs-rcp-wrap {
+    --rcp-bg: var(--dx-surface);
+    --rcp-bg-2: var(--dx-surface-2);
+    --rcp-bg-3: var(--dx-bg);
+    --rcp-text: var(--dx-text);
+    --rcp-muted: var(--dx-muted);
+    --rcp-border: var(--dx-border);
+    --rcp-border-strong: var(--dx-border-strong);
+    --rcp-accent: var(--dx-accent);
+    --rcp-accent-soft: var(--dx-accent-soft);
+    --rcp-accent-hover: color-mix(in srgb, var(--dx-accent) 88%, #000);
+    --rcp-danger: #dc2626;
+    --rcp-shadow: var(--dx-shadow);
+    color: var(--rcp-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* the theme classes the page sets now map to the same tokens */
+.qrrs-rcp-wrap.is-dark-theme,
+.qrrs-rcp-wrap.is-light-theme { color: var(--rcp-text); }
+
+.qrrs-rcp-top {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 16px;
+}
+.qrrs-rcp-heading { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--rcp-text); }
+.qrrs-rcp-subtitle { margin: 4px 0 0; font-size: 13px; color: var(--rcp-muted); }
+
+/* ---------- the stats ---------- */
+.qrrs-rcp-stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+.qrrs-rcp-stat-card {
+    background: var(--rcp-bg); border: 1px solid var(--rcp-border); border-top: 3px solid var(--rcp-accent);
+    border-radius: 14px; padding: 14px 16px; box-shadow: var(--rcp-shadow); min-width: 0;
+}
+.qrrs-rcp-stat-num { font-size: 22px; font-weight: 800; line-height: 1.2; color: var(--rcp-text); }
+.qrrs-rcp-stat-label { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--rcp-muted); }
+
+/* ---------- the toolbar: search and filter pills ---------- */
+.qrrs-rcp-toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.qrrs-rcp-search-box { position: relative; flex: 1; min-width: 0; }
+.qrrs-rcp-search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--rcp-muted); font-size: 18px; pointer-events: none;
+}
+.qrrs-rcp-search-input {
+    width: 100%; box-sizing: border-box; height: 42px; padding: 0 14px 0 38px; border-radius: 12px;
+    border: 1px solid var(--rcp-border); background: var(--rcp-bg-2); color: var(--rcp-text);
+    font-size: 14px; transition: border-color .15s ease, box-shadow .15s ease;
+}
+.qrrs-rcp-search-input::placeholder { color: var(--rcp-muted); }
+.qrrs-rcp-search-input:focus {
+    outline: none; border-color: var(--rcp-accent); box-shadow: 0 0 0 3px var(--rcp-accent-soft);
+}
+.qrrs-rcp-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.qrrs-rcp-pill {
+    height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--rcp-border);
+    background: var(--rcp-bg); color: var(--rcp-text); font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+}
+.qrrs-rcp-pill:hover { border-color: var(--rcp-accent); }
+.qrrs-rcp-pill:active { transform: scale(.97); }
+.qrrs-rcp-pill.is-active { background: var(--rcp-accent); border-color: var(--rcp-accent); color: #fff; }
+
+/* ---------- the restaurant cards ---------- */
+.qrrs-rcp-grid-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.qrrs-rcp-res-card {
+    background: var(--rcp-bg); border: 1px solid var(--rcp-border); border-radius: 16px;
+    padding: 16px 18px; box-shadow: var(--rcp-shadow); display: flex; flex-direction: column; gap: 12px;
+    min-width: 0; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.qrrs-rcp-res-card:hover { border-color: var(--rcp-accent); transform: translateY(-2px); }
+.qrrs-rcp-res-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.qrrs-rcp-res-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.qrrs-rcp-avatar {
+    width: 46px; height: 46px; flex: 0 0 46px; border-radius: 12px; overflow: hidden;
+    background: var(--rcp-accent-soft); color: var(--rcp-accent);
+    border: 1px solid color-mix(in srgb, var(--rcp-accent) 28%, transparent);
+    display: flex; align-items: center; justify-content: center; font-weight: 800;
+}
+.qrrs-rcp-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qrrs-rcp-res-name {
+    margin: 0; font-size: 16px; font-weight: 800; color: var(--rcp-text); line-height: 1.25;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.qrrs-rcp-res-sub {
+    margin-top: 3px; font-size: 12px; color: var(--rcp-muted);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+
+/* the active / inactive status button */
+.qrrs-rcp-status-btn {
+    border: 1px solid transparent; padding: 5px 11px; border-radius: 999px;
+    font-size: 11px; font-weight: 800; cursor: pointer; transition: background-color .15s ease, color .15s ease;
+}
+.qrrs-rcp-status-btn--active { background: rgba(22, 163, 74, .15); color: #16a34a; border-color: rgba(22, 163, 74, .4); }
+.qrrs-rcp-status-btn--active:hover { background: #16a34a; color: #fff; }
+.qrrs-rcp-status-btn--inactive { background: rgba(220, 38, 38, .15); color: #dc2626; border-color: rgba(220, 38, 38, .4); }
+.qrrs-rcp-status-btn--inactive:hover { background: #dc2626; color: #fff; }
+
+/* the details of a restaurant */
+.qrrs-rcp-meta-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 16px; padding: 12px; border-radius: 12px;
+    background: var(--rcp-bg-2); border: 1px solid var(--rcp-border);
+}
+.qrrs-rcp-meta-label {
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--rcp-muted);
+}
+.qrrs-rcp-meta-val {
+    margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--rcp-text); word-break: break-word;
+}
+
+/* the buttons on a card */
+.qrrs-rcp-card-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.qrrs-rcp-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 14px;
+    border-radius: 10px; border: 1px solid var(--rcp-border); background: var(--rcp-bg-2); color: var(--rcp-text);
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .15s ease, filter .15s ease;
+}
+.qrrs-rcp-btn:hover { border-color: var(--rcp-accent); color: var(--rcp-accent); }
+.qrrs-rcp-btn:active { transform: scale(.98); }
+.qrrs-rcp-btn--primary {
+    background: var(--rcp-accent); border-color: var(--rcp-accent); color: #fff; height: 42px; padding: 0 18px;
+}
+.qrrs-rcp-btn--primary:hover:not(:disabled) { background: var(--rcp-accent-hover); border-color: var(--rcp-accent-hover); color: #fff; }
+.qrrs-rcp-btn--primary:disabled { opacity: .55; cursor: not-allowed; }
+.qrrs-rcp-btn--danger-outline { color: var(--rcp-danger); }
+.qrrs-rcp-btn--danger-outline:hover { background: rgba(220, 38, 38, .12); border-color: rgba(220, 38, 38, .45); color: var(--rcp-danger); }
+
+/* the empty message */
+.qrrs-rcp-empty {
+    grid-column: 1 / -1; background: var(--rcp-bg); border: 1px dashed var(--rcp-border-strong);
+    border-radius: 16px; padding: 36px 20px; text-align: center; color: var(--rcp-muted);
+}
+
+/* ---------- the create / edit popup ---------- */
+.qrrs-rcp-modal-backdrop {
+    position: fixed; inset: 0; z-index: 99999; background: rgba(2, 6, 23, .72);
+    display: none; align-items: flex-start; justify-content: center; padding: 0; overflow: auto;
+    backdrop-filter: blur(3px);
+}
+.qrrs-rcp-modal-backdrop.is-open { display: flex; }
+.qrrs-rcp-modal {
+    --m-bg: var(--dx-surface);
+    --m-surface: var(--dx-surface-2);
+    --m-surface-2: var(--dx-bg);
+    --m-text: var(--dx-text);
+    --m-muted: var(--dx-muted);
+    --m-border: var(--dx-border-strong);
+    --m-accent: var(--dx-accent);
+    width: 100%; min-height: 100dvh; box-sizing: border-box; padding: 16px;
+    background: var(--m-bg); color: var(--m-text);
+    border-radius: 0; box-shadow: var(--dx-shadow);
+}
+.qrrs-rcp-modal-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--m-border);
+}
+.qrrs-rcp-modal-title {
+    margin: 0; font-size: 18px; font-weight: 800; color: var(--m-text);
+    display: inline-flex; align-items: center; gap: 8px;
+}
+.qrrs-rcp-close-btn {
+    width: 38px; height: 38px; flex: 0 0 38px; border-radius: 10px; border: 1px solid var(--m-border);
+    background: var(--m-surface); color: var(--m-text); display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: border-color .15s ease, color .15s ease;
+}
+.qrrs-rcp-close-btn:hover { border-color: var(--m-accent); color: var(--m-accent); }
+.qrrs-rcp-modal-topstrip { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 14px; }
+.qrrs-rcp-preview-box {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px;
+    background: var(--m-surface); border: 1px solid var(--m-border);
+}
+.qrrs-rcp-preview-title { font-size: 14px; font-weight: 800; color: var(--m-text); }
+.qrrs-rcp-preview-meta { font-size: 11px; color: var(--m-muted); margin-top: 2px; }
+.qrrs-rcp-metrics-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.qrrs-rcp-metric-chip {
+    padding: 10px 12px; border-radius: 12px; background: var(--m-surface); border: 1px solid var(--m-border);
+}
+.qrrs-rcp-metric-chip strong { display: block; font-size: 14px; color: var(--m-accent); margin-top: 2px; }
+
+/* the step tabs of the popup */
+.qrrs-rcp-step-tabs {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; padding: 6px;
+    border-radius: 14px; background: var(--m-surface-2); border: 1px solid var(--m-border);
+}
+.qrrs-rcp-step-tab {
+    flex: 1 1 130px; min-width: 120px; height: 38px; padding: 0 12px; border-radius: 10px; border: none;
+    background: transparent; color: var(--m-muted); font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+.qrrs-rcp-step-tab:hover { color: var(--m-text); }
+.qrrs-rcp-step-tab.is-active { background: var(--m-accent); color: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+.qrrs-rcp-section-panel {
+    display: none; padding: 16px; border-radius: 14px; background: var(--m-surface); border: 1px solid var(--m-border); margin-bottom: 14px;
+}
+.qrrs-rcp-section-panel.is-active { display: block; }
+
+/* the form grid inside the popup */
+.qrrs-rcp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+.qrrs-rcp-grid:last-child { margin-bottom: 0; }
+.qrrs-rcp-grid--1 { grid-template-columns: minmax(0, 1fr); }
+.qrrs-rcp-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.qrrs-rcp-label { font-size: 12px; font-weight: 800; color: var(--m-text); }
+.qrrs-rcp-modal .qrrs-rcp-input,
+.qrrs-rcp-modal .qrrs-rcp-select,
+.qrrs-rcp-modal input[type="text"],
+.qrrs-rcp-modal input[type="tel"],
+.qrrs-rcp-modal input[type="email"],
+.qrrs-rcp-modal input[type="number"],
+.qrrs-rcp-modal select,
+.qrrs-rcp-modal textarea {
+    width: 100%; box-sizing: border-box; min-height: 42px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--m-border); background: var(--m-bg); color: var(--m-text); font-size: 14px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.qrrs-rcp-modal .qrrs-rcp-textarea,
+.qrrs-rcp-modal textarea { min-height: 70px; resize: vertical; }
+.qrrs-rcp-modal input:focus,
+.qrrs-rcp-modal select:focus,
+.qrrs-rcp-modal textarea:focus {
+    outline: none; border-color: var(--m-accent); box-shadow: 0 0 0 3px var(--rcp-accent-soft);
+}
+.qrrs-rcp-preset-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.qrrs-rcp-preset-btn {
+    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--m-border); background: var(--m-bg);
+    color: var(--m-text); font-size: 12px; font-weight: 700; cursor: pointer; transition: border-color .15s ease, color .15s ease;
+}
+.qrrs-rcp-preset-btn:hover { border-color: var(--m-accent); color: var(--m-accent); }
+.qrrs-rcp-help { font-size: 11px; color: var(--m-muted); line-height: 1.45; }
+.qrrs-rcp-uploader {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--m-border); background: var(--m-bg);
+}
+.qrrs-rcp-logo-preview img {
+    width: 44px; height: 44px; object-fit: cover; border-radius: 10px; border: 1px solid var(--m-border);
+}
+.qrrs-rcp-modal-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding-top: 14px; margin-top: 6px; border-top: 1px solid var(--m-border);
+}
+.qrrs-rcp-modal-foot .qrrs-rcp-btn { flex: 1 1 140px; }
+
+/* ==========================================================================
+   SCREEN SIZES
+   ========================================================================== */
+
+/* 576px and up: large phone: three stats across, cards in one column with a wider popup */
+@media (min-width: 576px) {
+    .qrrs-rcp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .qrrs-rcp-toolbar { flex-direction: row; align-items: center; justify-content: space-between; }
+    .qrrs-rcp-search-box { max-width: 420px; }
+    .qrrs-rcp-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qrrs-rcp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qrrs-rcp-modal-backdrop { align-items: center; padding: 16px; }
+    .qrrs-rcp-modal { width: min(760px, 100%); min-height: 0; max-height: 92dvh; overflow: auto; border-radius: 18px; border: 1px solid var(--dx-border); }
+    .qrrs-rcp-modal-topstrip { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+}
+
+/* 768px and up: tablet: cards in two columns */
+@media (min-width: 768px) {
+    .qrrs-rcp-heading { font-size: 24px; }
+    .qrrs-rcp-grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .qrrs-rcp-modal { padding: 22px; }
+}
+
+/* 992px and up: desktop: cards in three columns */
+@media (min-width: 992px) {
+    .qrrs-rcp-grid-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .qrrs-rcp-stat-num { font-size: 24px; }
+}
+
+/* reduced motion: no movement */
+@media (prefers-reduced-motion: reduce) {
+    .qrrs-rcp-res-card,
+    .qrrs-rcp-btn,
+    .qrrs-rcp-pill,
+    .qrrs-rcp-search-input { transition: none !important; }
+    .qrrs-rcp-res-card:hover { transform: none; }
+}
+
+/* ---------- small helper classes used by the page markup ---------- */
+.qrrs-rcp-m0 { margin: 0; }
+.qrrs-rcp-icon16 { font-size: 16px; }
+.qrrs-rcp-row { display: flex; align-items: center; gap: 10px; }
+
+/* ==========================================================================
+   TOAST MESSAGE: the success and error messages after saving, shown as a
+   clear card at the top. It slides in, and fades out (the page's script adds
+   the toast-fade-out class). Phones get a full-width message.
+   ========================================================================== */
+.qrrs-toast {
+    position: fixed; top: 18px; right: 18px; z-index: 100000;
+    display: flex; align-items: center; gap: 12px;
+    max-width: min(420px, calc(100vw - 36px));
+    padding: 14px 18px 14px 14px; border-radius: 14px;
+    font-size: 14px; font-weight: 700; line-height: 1.4; color: #fff;
+    box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .45);
+    border: 1px solid rgba(255, 255, 255, .18);
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    animation: qrrsToastIn .38s cubic-bezier(.2, .8, .2, 1) both;
+}
+.qrrs-toast.error { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+.qrrs-toast::before {
+    content: '✔';
+    flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255, 255, 255, .22); font-size: 15px; font-weight: 900;
+}
+.qrrs-toast.error::before { content: '✖'; }
+.qrrs-toast.toast-fade-out {
+    opacity: 0; transform: translateY(-8px);
+    transition: opacity .35s ease, transform .35s ease;
+}
+@keyframes qrrsToastIn {
+    from { opacity: 0; transform: translateY(-12px) scale(.97); }
+    to   { opacity: 1; transform: none; }
+}
+@media (max-width: 575px) {
+    .qrrs-toast {
+        left: 12px; right: 12px; top: 12px; max-width: none;
+        font-size: 13px; padding: 12px 14px;
+    }
+}
+
+/* ==========================================================================
+   ACTIVE AND INACTIVE RESTAURANTS: told apart at a glance.
+   An active restaurant has a green edge and a solid green status button.
+   An inactive restaurant is dimmed, has a red edge, a dashed border, a red
+   "INACTIVE" ribbon and a red outline status button.
+   The card state is read from its status button (no markup change needed).
+   ========================================================================== */
+.qrrs-rcp-res-card:has(.qrrs-rcp-status-btn--active) {
+    border-left: 4px solid #16a34a;
+}
+.qrrs-rcp-res-card:has(.qrrs-rcp-status-btn--inactive) {
+    border-left: 4px solid #dc2626;
+    border-style: dashed;
+    border-left-style: solid;
+    opacity: .78;
+    background: repeating-linear-gradient(135deg, transparent 0 12px, rgba(220, 38, 38, .045) 12px 24px), var(--rcp-bg);
+}
+.qrrs-rcp-res-card:has(.qrrs-rcp-status-btn--inactive)::after {
+    content: 'INACTIVE';
+    position: absolute; top: 12px; right: -34px; transform: rotate(38deg);
+    width: 140px; text-align: center; padding: 3px 0;
+    background: #dc2626; color: #fff; font-size: 10px; font-weight: 900; letter-spacing: .12em;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+}
+.qrrs-rcp-res-card { position: relative; overflow: hidden; }
+
+/* the status button itself: clearly on or off */
+.qrrs-rcp-status-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
+}
+.qrrs-rcp-status-btn::before {
+    content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+}
+.qrrs-rcp-status-btn--active {
+    background: #16a34a; color: #fff; border-color: #16a34a;
+}
+.qrrs-rcp-status-btn--active:hover { background: #15803d; border-color: #15803d; color: #fff; }
+.qrrs-rcp-status-btn--inactive {
+    background: transparent; color: #dc2626; border: 1.5px solid #dc2626;
+}
+.qrrs-rcp-status-btn--inactive:hover { background: rgba(220, 38, 38, .12); color: #dc2626; }
