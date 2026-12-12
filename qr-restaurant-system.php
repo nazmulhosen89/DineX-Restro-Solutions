@@ -385,6 +385,20 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             ['qrrs-dashboard-pro'],
             (string) @filemtime( QRRS_PATH . 'assets/css/rest-creat-pro.css' ) ?: '1'
         );
+         // Staff Settings: responsive, light and dark (only changes the accounts page)
+        wp_enqueue_style(
+            'qrrs-staff-manager-pro',
+            QRRS_URL . 'assets/css/staff-manager-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/staff-manager-pro.css' ) ?: '1'
+        );
+         // Online Delivery Settings: responsive, light and dark (only changes the accounts page)
+        wp_enqueue_style(
+            'qrrs-online-delivery-pro',
+            QRRS_URL . 'assets/css/online-delivery-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/online-delivery-pro.css' ) ?: '1'
+        );
         // Restaurant dashboard shell: sidebar, header, drawer on phones, light and dark
         wp_enqueue_style(
             'qrrs-dashboard-pro',
