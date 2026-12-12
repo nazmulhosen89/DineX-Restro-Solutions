@@ -39,7 +39,6 @@ function qrrs_purchase_bill_dir( $restaurant_id ) {
     if ( ! is_dir( $base ) ) {
         wp_mkdir_p( $base );
     }
-    // Block direct web access and directory listing
     $root = trailingslashit( $upload['basedir'] ) . 'qrrs-private';
     if ( ! file_exists( $root . '/.htaccess' ) ) {
         file_put_contents( $root . '/.htaccess', "Deny from all\n" );
@@ -54,7 +53,7 @@ function qrrs_purchase_bill_dir( $restaurant_id ) {
  */
 function qrrs_purchase_store_bill( $restaurant_id ) {
     if ( empty( $_FILES['bill_file'] ) || UPLOAD_ERR_NO_FILE === (int) $_FILES['bill_file']['error'] ) {
-        return null; // no file given
+        return null;
     }
     $file = $_FILES['bill_file'];
     if ( UPLOAD_ERR_OK !== (int) $file['error'] ) {
@@ -95,10 +94,6 @@ function qrrs_purchase_redirect( $status ) {
 
 /**
  * Handles the Stock In / Purchase form.
- * Expected POST:
- *   supplier_id, invoice_no, invoice_date, notes,
- *   item_id[], qty[], unit_cost[]   (one entry per line; empty rows are skipped)
- *   bill_file                       (optional file, required above threshold)
  */
 function qrrs_purchase_handle_save( $restaurant_id ) {
     global $wpdb;
@@ -111,16 +106,16 @@ function qrrs_purchase_handle_save( $restaurant_id ) {
         wp_die( 'Security check failed' );
     }
 
-    // 1) Supplier
     $supplier_id = intval( $_POST['supplier_id'] ?? 0 );
     $supplier    = $wpdb->get_row( $wpdb->prepare(
-        "SELECT id, status FROM $sup_table WHERE id = %d AND restaurant_id = %d", $supplier_id, $restaurant_id
+        "SELECT id, status FROM $sup_table WHERE id = %d AND restaurant_id = %d",
+        $supplier_id,
+        $restaurant_id
     ) );
     if ( ! $supplier || 'active' !== $supplier->status ) {
         qrrs_purchase_redirect( 'purchase_supplier_invalid' );
     }
 
-    // 2) Invoice number and date
     $invoice_no = sanitize_text_field( wp_unslash( $_POST['invoice_no'] ?? '' ) );
     if ( '' === trim( $invoice_no ) || strlen( $invoice_no ) > 100 ) {
         qrrs_purchase_redirect( 'purchase_invoice_required' );
@@ -132,16 +127,17 @@ function qrrs_purchase_handle_save( $restaurant_id ) {
 
     $dup = $wpdb->get_var( $wpdb->prepare(
         "SELECT id FROM $p_table WHERE restaurant_id = %d AND supplier_id = %d AND invoice_no = %s",
-        $restaurant_id, $supplier_id, $invoice_no
+        $restaurant_id,
+        $supplier_id,
+        $invoice_no
     ) );
     if ( $dup ) {
         qrrs_purchase_redirect( 'purchase_duplicate_invoice' );
     }
 
-    // 3) Item lines
-    $item_ids  = isset( $_POST['item_id'] ) && is_array( $_POST['item_id'] ) ? $_POST['item_id'] : [];
-    $qtys      = isset( $_POST['qty'] ) && is_array( $_POST['qty'] ) ? $_POST['qty'] : [];
-    $costs     = isset( $_POST['unit_cost'] ) && is_array( $_POST['unit_cost'] ) ? $_POST['unit_cost'] : [];
+    $item_ids = isset( $_POST['item_id'] ) && is_array( $_POST['item_id'] ) ? $_POST['item_id'] : [];
+    $qtys     = isset( $_POST['qty'] ) && is_array( $_POST['qty'] ) ? $_POST['qty'] : [];
+    $costs    = isset( $_POST['unit_cost'] ) && is_array( $_POST['unit_cost'] ) ? $_POST['unit_cost'] : [];
 
     $lines = [];
     foreach ( $item_ids as $i => $raw_id ) {
@@ -149,18 +145,21 @@ function qrrs_purchase_handle_save( $restaurant_id ) {
         $qty     = floatval( $qtys[ $i ] ?? 0 );
         $cost    = floatval( $costs[ $i ] ?? 0 );
         if ( 0 === $item_id && $qty <= 0 ) {
-            continue; // empty row
+            continue;
         }
         if ( $item_id <= 0 || $qty <= 0 || $cost < 0 ) {
             qrrs_purchase_redirect( 'purchase_line_invalid' );
         }
-        $lines[] = [ 'item_id' => $item_id, 'qty' => round( $qty, 4 ), 'cost' => round( $cost, 2 ) ];
+        $lines[] = [
+            'item_id' => $item_id,
+            'qty'     => round( $qty, 4 ),
+            'cost'    => round( $cost, 2 ),
+        ];
     }
     if ( empty( $lines ) ) {
         qrrs_purchase_redirect( 'purchase_no_items' );
     }
 
-    // Every item must belong to this restaurant and be active
     $ids_sql = implode( ',', array_unique( array_map( fn( $l ) => $l['item_id'], $lines ) ) );
     $valid   = $wpdb->get_col( $wpdb->prepare(
         "SELECT id FROM $item_table WHERE restaurant_id = %d AND status = 'active' AND id IN ($ids_sql)",
@@ -181,7 +180,6 @@ function qrrs_purchase_handle_save( $restaurant_id ) {
     unset( $l );
     $total = round( $total, 2 );
 
-    // 4) Bill attachment rules
     $settings  = qrrs_purchase_get_settings( $restaurant_id );
     $threshold = floatval( $settings['attachment_threshold'] );
     $bill      = qrrs_purchase_store_bill( $restaurant_id );
@@ -193,7 +191,6 @@ function qrrs_purchase_handle_save( $restaurant_id ) {
         qrrs_purchase_redirect( 'bill_required' );
     }
 
-    // 5) Save everything in one transaction
     $wpdb->query( 'START TRANSACTION' );
     $fail = function ( $status ) use ( $wpdb, $bill ) {
         $wpdb->query( 'ROLLBACK' );
@@ -257,7 +254,6 @@ function qrrs_purchase_handle_save( $restaurant_id ) {
 
 /**
  * Serves a stored bill to a logged-in manager of the same restaurant.
- * URL: admin-post.php?action=qrrs_download_bill&id=PURCHASE_ID&_wpnonce=...
  */
 add_action( 'admin_post_qrrs_download_bill', function () {
     global $wpdb;
@@ -269,9 +265,10 @@ add_action( 'admin_post_qrrs_download_bill', function () {
         wp_die( 'Security check failed' );
     }
     $restaurant_id = qrrs_inventory_get_active_restaurant_id();
-    $row = $wpdb->get_row( $wpdb->prepare(
+    $row           = $wpdb->get_row( $wpdb->prepare(
         "SELECT bill_file, bill_original_name FROM {$wpdb->prefix}qrrs_purchases WHERE id = %d AND restaurant_id = %d",
-        $id, $restaurant_id
+        $id,
+        $restaurant_id
     ) );
     if ( ! $row || '' === $row->bill_file ) {
         wp_die( 'Bill not found' );
@@ -309,6 +306,7 @@ function qrrs_purchase_handle_settings( $restaurant_id ) {
 function qrrs_purchase_status_messages() {
     return [
         'purchase_saved'             => [ 'ok',  'Purchase saved and stock updated.' ],
+        'purchase_settings_saved'    => [ 'ok',  'Purchase settings saved.' ],
         'purchase_supplier_invalid'  => [ 'err', 'Please select an active supplier.' ],
         'purchase_invoice_required'  => [ 'err', 'Invoice number is required.' ],
         'purchase_duplicate_invoice' => [ 'err', 'This invoice number already exists for this supplier.' ],
@@ -327,17 +325,8 @@ function qrrs_purchase_status_messages() {
 function qrrs_purchase_render_form( $restaurant_id, $can_manage ) {
     global $wpdb;
 
-    $msgs = qrrs_purchase_status_messages();
-    $pst  = isset( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : '';
-    if ( isset( $msgs[ $pst ] ) ) {
-        [ $kind, $text ] = $msgs[ $pst ];
-        $bg = 'ok' === $kind ? '#dcfce7' : '#fee2e2';
-        $fg = 'ok' === $kind ? '#166534' : '#991b1b';
-        echo '<div style="background:' . $bg . '; color:' . $fg . '; padding:10px 14px; border-radius:6px; margin-bottom:12px;">' . esc_html( $text ) . '</div>';
-    }
-
     if ( ! $can_manage ) {
-        echo '<div class="qrrs-card" style="padding:20px;">You do not have access to Stock In.</div>';
+        echo '<div class="qrrs-inv-empty-state"><h3>You do not have access to Stock In.</h3></div>';
         return;
     }
 
@@ -357,142 +346,232 @@ function qrrs_purchase_render_form( $restaurant_id, $can_manage ) {
     $threshold  = floatval( qrrs_purchase_get_settings( $restaurant_id )['attachment_threshold'] );
     $action_url = add_query_arg( [ 'tab' => 'inventory', 'inv_section' => 'stock-in' ], home_url( '/restaurant-dashboard/' ) );
 
-    // Item options (with default cost and unit) reused for every line
     $item_options = '<option value="">Select item</option>';
     foreach ( $items as $it ) {
-        $label = $it->item_name . ( $it->unit_code ? ' (' . $it->unit_code . ')' : '' );
+        $label        = $it->item_name . ( $it->unit_code ? ' (' . $it->unit_code . ')' : '' );
         $item_options .= '<option value="' . intval( $it->id ) . '" data-cost="' . esc_attr( $it->cost_per_unit ) . '">' . esc_html( $label ) . '</option>';
     }
     ?>
-    <div class="qrrs-card" style="padding:20px;">
-        <h3 style="margin-top:0;">Stock In / Purchase</h3>
-        <p style="color:#64748b; font-size:13px; margin-top:-6px;">One bill can contain many items. Add all lines, then save once.</p>
+    
+
+    <div class="qrrs-inv-card qrrs-pur-box">
+        <div class="qrrs-pur-head">
+            <div>
+                <h3 class="qrrs-inv-section-title" style="margin:0;">Stock In / Purchase Entry</h3>
+                <p class="qrrs-pur-sub">Record a supplier invoice and update raw material stock in one go.</p>
+            </div>
+        </div>
 
         <?php if ( empty( $suppliers ) ) : ?>
-            <div style="background:#fef3c7; color:#92400e; padding:10px 14px; border-radius:6px;">No active supplier yet. Add one in the Suppliers tab first.</div>
+            <div class="qrrs-inv-empty-state">
+                <h3>No Active Supplier Found</h3>
+                <p class="qrrs-inv-muted">Add an active supplier in the Suppliers section before recording a purchase.</p>
+            </div>
         <?php elseif ( empty( $items ) ) : ?>
-            <div style="background:#fef3c7; color:#92400e; padding:10px 14px; border-radius:6px;">No active raw material yet. Add items in the Raw Materials tab first.</div>
+            <div class="qrrs-inv-empty-state">
+                <h3>No Active Raw Material Found</h3>
+                <p class="qrrs-inv-muted">Add raw materials in the Raw Materials section before recording a purchase.</p>
+            </div>
         <?php else : ?>
-        <form method="post" action="<?php echo esc_url( $action_url ); ?>" enctype="multipart/form-data" id="qrrs-purchase-form">
-            <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
-            <input type="hidden" name="qrrs_inventory_action" value="save_purchase">
-
-            <div class="qrrs-form-grid">
-                <div class="qrrs-input-group">
-                    <label>Supplier *</label>
-                    <select name="supplier_id" required>
-                        <option value="">Select supplier</option>
-                        <?php foreach ( $suppliers as $sp ) : ?>
-                            <option value="<?php echo intval( $sp->id ); ?>"><?php echo esc_html( $sp->supplier_name ); ?></option>
-                        <?php endforeach; ?>
-                    </select>
+            <div class="qrrs-pur-meta-strip">
+                <div class="qrrs-pur-stat">
+                    <span class="qrrs-pur-stat-label">Active Lines</span>
+                    <span class="qrrs-pur-stat-val" id="qrrs-pur-line-count">0</span>
                 </div>
-                <div class="qrrs-input-group">
-                    <label>Invoice / Bill No *</label>
-                    <input type="text" name="invoice_no" maxlength="100" required placeholder="e.g. INV-2026-0041">
+                <div class="qrrs-pur-stat">
+                    <span class="qrrs-pur-stat-label">Estimated Bill Total</span>
+                    <span class="qrrs-pur-stat-val">৳<span id="qrrs-pur-top-total">0.00</span></span>
                 </div>
-                <div class="qrrs-input-group">
-                    <label>Invoice Date</label>
-                    <input type="date" name="invoice_date" value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>">
-                </div>
-                <div class="qrrs-input-group">
-                    <label>Bill Attachment</label>
-                    <input type="file" name="bill_file" accept=".jpg,.jpeg,.png,.pdf">
-                    <small style="color:#64748b;">
-                        JPG, PNG or PDF, max 5 MB. <?php echo $threshold > 0 ? 'Required when total is above ৳' . esc_html( number_format( $threshold, 2 ) ) . '.' : ''; ?>
-                    </small>
+                <div class="qrrs-pur-stat">
+                    <span class="qrrs-pur-stat-label">Bill Rule</span>
+                    <?php if ( $threshold > 0 ) : ?>
+                        <span class="qrrs-pur-bill-status is-opt" id="qrrs-pur-bill-badge">
+                            Optional up to ৳<?php echo esc_html( number_format( $threshold, 2 ) ); ?>
+                        </span>
+                    <?php else : ?>
+                        <span class="qrrs-pur-bill-status is-req" id="qrrs-pur-bill-badge">
+                            Bill Required Above ৳0.00
+                        </span>
+                    <?php endif; ?>
                 </div>
             </div>
 
-            <div class="qrrs-input-group" style="margin-top:10px;">
-                <label>Notes</label>
-                <input type="text" name="notes" maxlength="255" placeholder="Optional">
-            </div>
+            <form method="post" action="<?php echo esc_url( $action_url ); ?>" enctype="multipart/form-data" id="qrrs-purchase-form">
+                <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
+                <input type="hidden" name="qrrs_inventory_action" value="save_purchase">
 
-            <h4 style="margin:22px 0 8px;">Items in this bill</h4>
-            <table class="qrrs-table" style="width:100%; border-collapse:collapse;" id="qrrs-purchase-lines">
-                <thead>
-                    <tr style="background:#f1f5f9; text-align:left;">
-                        <th style="padding:8px;">Item</th>
-                        <th style="padding:8px; width:130px;">Quantity</th>
-                        <th style="padding:8px; width:150px;">Unit Cost (৳)</th>
-                        <th style="padding:8px; width:140px;">Line Total</th>
-                        <th style="width:50px;"></th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-                <tfoot>
-                    <tr>
-                        <td colspan="3" style="text-align:right; padding:10px; font-weight:bold;">Bill Total</td>
-                        <td style="padding:10px; font-weight:bold;" id="qrrs-purchase-total">0.00</td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-            </table>
+                <div class="qrrs-inv-form-grid">
+                    <div class="qrrs-inv-field">
+                        <label class="qrrs-inv-label" for="qrrs_pur_supplier">Supplier *</label>
+                        <select id="qrrs_pur_supplier" name="supplier_id" required class="qrrs-inv-select">
+                            <option value="">Select supplier</option>
+                            <?php foreach ( $suppliers as $sp ) : ?>
+                                <option value="<?php echo intval( $sp->id ); ?>"><?php echo esc_html( $sp->supplier_name ); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
 
-            <div style="margin-top:10px; display:flex; gap:10px;">
-                <button type="button" class="button" id="qrrs-add-line">+ Add item line</button>
-            </div>
+                    <div class="qrrs-inv-field">
+                        <label class="qrrs-inv-label" for="qrrs_pur_invoice">Invoice / Bill No *</label>
+                        <input id="qrrs_pur_invoice" type="text" name="invoice_no" maxlength="100" required placeholder="e.g. INV-2026-0041" class="qrrs-inv-input">
+                    </div>
 
-            <div style="margin-top:20px;">
-                <button type="submit" class="qrrs-btn-save">Save Purchase</button>
-            </div>
-        </form>
+                    <div class="qrrs-inv-field">
+                        <label class="qrrs-inv-label" for="qrrs_pur_date">Invoice Date</label>
+                        <input id="qrrs_pur_date" type="date" name="invoice_date" value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" class="qrrs-inv-input">
+                    </div>
 
-        <template id="qrrs-line-template">
-            <tr>
-                <td style="padding:6px;"><select name="item_id[]" class="qrrs-line-item" style="width:100%;"><?php echo $item_options; ?></select></td>
-                <td style="padding:6px;"><input type="number" name="qty[]" step="0.0001" min="0" class="qrrs-line-qty" style="width:100%;"></td>
-                <td style="padding:6px;"><input type="number" name="unit_cost[]" step="0.01" min="0" class="qrrs-line-cost" style="width:100%;"></td>
-                <td style="padding:6px;" class="qrrs-line-total">0.00</td>
-                <td style="padding:6px;"><button type="button" class="qrrs-line-remove" title="Remove line" style="color:#dc2626; background:none; border:none; cursor:pointer; font-size:16px;">✕</button></td>
-            </tr>
-        </template>
+                    <div class="qrrs-inv-field">
+                        <label class="qrrs-inv-label" for="qrrs_pur_bill">Bill Attachment</label>
+                        <input id="qrrs_pur_bill" type="file" name="bill_file" accept=".jpg,.jpeg,.png,.pdf" class="qrrs-inv-input">
+                        <span class="qrrs-pur-sub">
+                            JPG, PNG or PDF · Max 5 MB<?php echo $threshold > 0 ? ' · Mandatory above ৳' . esc_html( number_format( $threshold, 2 ) ) : ''; ?>
+                        </span>
+                    </div>
 
-        <script>
-        (function () {
-            var form   = document.getElementById('qrrs-purchase-form');
-            if (!form) return;
-            var tbody  = document.querySelector('#qrrs-purchase-lines tbody');
-            var tpl    = document.getElementById('qrrs-line-template');
-            var totalE = document.getElementById('qrrs-purchase-total');
+                    <div class="qrrs-inv-field is-full">
+                        <label class="qrrs-inv-label" for="qrrs_pur_notes">Notes</label>
+                        <input id="qrrs_pur_notes" type="text" name="notes" maxlength="255" placeholder="Optional delivery or payment note" class="qrrs-inv-input">
+                    </div>
+                </div>
 
-            function recalc() {
-                var grand = 0;
-                tbody.querySelectorAll('tr').forEach(function (tr) {
-                    var q = parseFloat(tr.querySelector('.qrrs-line-qty').value) || 0;
-                    var c = parseFloat(tr.querySelector('.qrrs-line-cost').value) || 0;
-                    var t = Math.round(q * c * 100) / 100;
-                    tr.querySelector('.qrrs-line-total').textContent = t.toFixed(2);
-                    grand += t;
-                });
-                totalE.textContent = (Math.round(grand * 100) / 100).toFixed(2);
-            }
+                <div style="margin-top:20px;">
+                    <h4 class="qrrs-inv-section-title" style="margin-bottom:10px;">Items in This Bill</h4>
+                    <div class="qrrs-inv-table-scroll">
+                        <table class="qrrs-inv-table" id="qrrs-purchase-lines">
+                            <thead>
+                                <tr>
+                                    <th>Raw Material</th>
+                                    <th style="width:140px;">Quantity</th>
+                                    <th style="width:160px;">Unit Cost (৳)</th>
+                                    <th style="width:150px;">Line Total (৳)</th>
+                                    <th style="width:64px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3" style="text-align:right; font-weight:800;">Bill Total</td>
+                                    <td style="font-weight:800;">৳<span id="qrrs-purchase-total">0.00</span></td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
 
-            function addLine() {
-                var node = tpl.content.cloneNode(true);
-                tbody.appendChild(node);
-                var tr = tbody.lastElementChild;
-                tr.querySelector('.qrrs-line-item').addEventListener('change', function (e) {
-                    var opt  = e.target.options[e.target.selectedIndex];
-                    var cost = tr.querySelector('.qrrs-line-cost');
-                    if (opt && opt.dataset.cost && !cost.value) { cost.value = opt.dataset.cost; }
+                <div class="qrrs-pur-foot-bar">
+                    <button type="button" class="qrrs-inv-btn qrrs-inv-btn--secondary qrrs-inv-btn--sm" id="qrrs-add-line">
+                        <span class="material-icons-outlined">add</span>
+                        <span>Add Item Line</span>
+                    </button>
+
+                    <button type="submit" class="qrrs-inv-btn">
+                        <span class="material-icons-outlined">check_circle</span>
+                        <span>Save Purchase</span>
+                    </button>
+                </div>
+            </form>
+
+            <template id="qrrs-line-template">
+                <tr>
+                    <td><select name="item_id[]" class="qrrs-inv-select qrrs-line-item"><?php echo $item_options; ?></select></td>
+                    <td><input type="number" name="qty[]" step="0.0001" min="0" placeholder="0.00" class="qrrs-inv-input qrrs-line-qty"></td>
+                    <td><input type="number" name="unit_cost[]" step="0.01" min="0" placeholder="0.00" class="qrrs-inv-input qrrs-line-cost"></td>
+                    <td><strong class="qrrs-line-total">0.00</strong></td>
+                    <td>
+                        <button type="button" class="qrrs-inv-btn qrrs-inv-btn--danger qrrs-inv-btn--sm qrrs-line-remove" title="Remove line">&times;</button>
+                    </td>
+                </tr>
+            </template>
+
+            <script>
+            (function () {
+                var form = document.getElementById('qrrs-purchase-form');
+                if (!form) return;
+
+                var tbody      = document.querySelector('#qrrs-purchase-lines tbody');
+                var tpl        = document.getElementById('qrrs-line-template');
+                var totalE     = document.getElementById('qrrs-purchase-total');
+                var topTotalE  = document.getElementById('qrrs-pur-top-total');
+                var lineCountE = document.getElementById('qrrs-pur-line-count');
+                var billBadge  = document.getElementById('qrrs-pur-bill-badge');
+                var threshold  = <?php echo wp_json_encode( $threshold ); ?>;
+
+                function recalc() {
+                    var grand = 0;
+                    var activeLines = 0;
+
+                    tbody.querySelectorAll('tr').forEach(function (tr) {
+                        var itemVal = tr.querySelector('.qrrs-line-item').value;
+                        var q = parseFloat(tr.querySelector('.qrrs-line-qty').value) || 0;
+                        var c = parseFloat(tr.querySelector('.qrrs-line-cost').value) || 0;
+                        var t = Math.round(q * c * 100) / 100;
+
+                        tr.querySelector('.qrrs-line-total').textContent = t.toFixed(2);
+                        grand += t;
+
+                        if (itemVal || q > 0) {
+                            activeLines++;
+                        }
+                    });
+
+                    var grandFixed = (Math.round(grand * 100) / 100).toFixed(2);
+                    if (totalE) totalE.textContent = grandFixed;
+                    if (topTotalE) topTotalE.textContent = grandFixed;
+                    if (lineCountE) lineCountE.textContent = String(activeLines);
+
+                    if (billBadge && threshold > 0) {
+                        if (grand > threshold) {
+                            billBadge.classList.remove('is-opt');
+                            billBadge.classList.add('is-req');
+                            billBadge.textContent = 'Bill Required (Over ৳' + threshold.toFixed(2) + ')';
+                        } else {
+                            billBadge.classList.remove('is-req');
+                            billBadge.classList.add('is-opt');
+                            billBadge.textContent = 'Optional up to ৳' + threshold.toFixed(2);
+                        }
+                    }
+                }
+
+                function addLine() {
+                    var node = tpl.content.cloneNode(true);
+                    tbody.appendChild(node);
+                    var tr = tbody.lastElementChild;
+
+                    tr.querySelector('.qrrs-line-item').addEventListener('change', function (e) {
+                        var opt  = e.target.options[e.target.selectedIndex];
+                        var cost = tr.querySelector('.qrrs-line-cost');
+                        if (opt && opt.dataset.cost && !cost.value) {
+                            cost.value = opt.dataset.cost;
+                        }
+                        recalc();
+                    });
+
+                    tr.querySelectorAll('.qrrs-line-qty, .qrrs-line-cost').forEach(function (el) {
+                        el.addEventListener('input', recalc);
+                    });
+
+                    tr.querySelector('.qrrs-line-remove').addEventListener('click', function () {
+                        if (tbody.rows.length > 1) {
+                            tr.remove();
+                        } else {
+                            tr.querySelector('.qrrs-line-item').value = '';
+                            tr.querySelector('.qrrs-line-qty').value  = '';
+                            tr.querySelector('.qrrs-line-cost').value = '';
+                        }
+                        recalc();
+                    });
+
                     recalc();
-                });
-                tr.querySelectorAll('.qrrs-line-qty, .qrrs-line-cost').forEach(function (el) {
-                    el.addEventListener('input', recalc);
-                });
-                tr.querySelector('.qrrs-line-remove').addEventListener('click', function () {
-                    if (tbody.rows.length > 1) { tr.remove(); } else { tr.querySelector('.qrrs-line-item').value = ''; tr.querySelector('.qrrs-line-qty').value = ''; tr.querySelector('.qrrs-line-cost').value = ''; }
-                    recalc();
-                });
-                recalc();
-            }
+                }
 
-            document.getElementById('qrrs-add-line').addEventListener('click', addLine);
-            for (var i = 0; i < 3; i++) { addLine(); }
-        })();
-        </script>
+                document.getElementById('qrrs-add-line').addEventListener('click', addLine);
+                for (var i = 0; i < 3; i++) {
+                    addLine();
+                }
+            })();
+            </script>
         <?php endif; ?>
     </div>
     <?php
