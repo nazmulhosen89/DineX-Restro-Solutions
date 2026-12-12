@@ -236,5 +236,42 @@ function qrrs_supplier_render( $restaurant_id, $can_manage ) {
             </table>
         </div>
     </div>
-    <?php
+
+    <?php if ( $can_manage ) : ?>
+    <script>
+    (function () {
+        if (window.__qrrsModalBound) return;
+        window.__qrrsModalBound = true;
+
+        document.addEventListener('click', function (e) {
+            var openBtn = e.target.closest('[data-qrrs-open-modal]');
+            if (openBtn) {
+                var modal = document.getElementById(openBtn.getAttribute('data-qrrs-open-modal'));
+                if (modal) {
+                    modal.classList.add('is-open');
+                    modal.setAttribute('aria-hidden', 'false');
+                }
+                return;
+            }
+
+            if (e.target.closest('[data-qrrs-close-modal]') || (e.target.classList && e.target.classList.contains('qrrs-inv-modal-backdrop'))) {
+                var backdrop = e.target.closest('.qrrs-inv-modal-backdrop') || e.target;
+                if (backdrop && backdrop.classList) {
+                    backdrop.classList.remove('is-open');
+                    backdrop.setAttribute('aria-hidden', 'true');
+                }
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.qrrs-inv-modal-backdrop.is-open').forEach(function (modal) {
+                    modal.classList.remove('is-open');
+                    modal.setAttribute('aria-hidden', 'true');
+                });
+            }
+        });
+    })();
+    </script>
+    <?php endif;
 }
