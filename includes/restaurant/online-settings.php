@@ -213,7 +213,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
     }
     $areas    = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_delivery_areas WHERE restaurant_id = %d ORDER BY area_name ASC", $rid ) );
     $areas    = is_array( $areas ) ? $areas : [];
-    $base     = add_query_arg( [ 'tab' => 'online-settings' ], home_url( '/restaurant-dashboard/' ) );
+    $base     = add_query_arg( [ 'tab' => 'settings', 'set' => 'online' ], home_url( '/restaurant-dashboard/' ) );
     $otp_mode = function_exists( 'qrrs_otp_mode' ) ? qrrs_otp_mode( $rid ) : 'off';
 
     $active_svc_count  = count( array_filter( $services ) );
@@ -330,7 +330,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                         <input type="checkbox" name="online_enabled" value="1" <?php checked( $is_online ); ?>>
                     </label>
 
-                    <div style="margin-top:14px;">
+                    <div class="qrrs-od-mt14">
                         <span class="qrrs-od-field"><label>Mobile verification (OTP)</label></span>
                         <input type="hidden" name="otp_mode" id="qrrs_otp_mode_input" value="<?php echo esc_attr( $otp_mode ); ?>">
                         <div class="qrrs-od-seg" id="qrrs-od-otp-seg">
@@ -350,7 +350,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                         $pub_url = add_query_arg( 't', $r->online_token, home_url( '/online-order/' ) );
                         $qr_src  = 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=' . rawurlencode( $pub_url );
                         ?>
-                        <div style="margin-top:16px;">
+                        <div class="qrrs-od-mt16">
                             <span class="qrrs-od-field"><label>Delivery &amp; take-away link</label></span>
                             <div class="qrrs-od-link-box">
                                 <code id="qrrs-od-pub-link"><?php echo esc_html( $pub_url ); ?></code>
@@ -363,7 +363,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                                 <div class="qrrs-od-qr-txt">
                                     <p>Print this QR and place it on tables or at the counter. Customers scan it to order online.</p>
                                     <a href="<?php echo esc_url( $qr_src ); ?>" target="_blank" rel="noopener" download class="qrrs-od-btn">
-                                        <span class="material-icons-outlined" style="font-size:16px;">download</span>
+                                        <span class="material-icons-outlined qrrs-od-icon16">download</span>
                                         <span>Download QR</span>
                                     </a>
                                 </div>
@@ -409,7 +409,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                     </div>
                 </section>
 
-                <div class="qrrs-od-span2" style="display:flex; justify-content:flex-end;">
+                <div class="qrrs-od-span2 qrrs-od-end">
                     <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">Save online &amp; services</button>
                 </div>
             </div>
@@ -468,7 +468,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                                     <button type="button" class="qrrs-od-btn qrrs-od-area-toggle-st" data-next-status="<?php echo esc_attr( $next_st ); ?>">
                                         <?php echo esc_html( $next_label ); ?>
                                     </button>
-                                    <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary" style="height:34px; padding:0 14px; font-size:12.5px;">Done</button>
+                                    <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary qrrs-od-btn-sm">Done</button>
                                 </div>
                             </form>
 
@@ -512,12 +512,12 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                             <p>Whole-restaurant QR. Customers order, get a token number and pay at the counter.</p>
                         </div>
                     </div>
-                    <div class="qrrs-od-qr-row" style="margin-top:0;">
+                    <div class="qrrs-od-qr-row qrrs-od-m0">
                         <img src="<?php echo esc_url( $self_qr ); ?>" alt="Self-service QR" class="qrrs-od-qr-img">
                         <div class="qrrs-od-qr-txt">
                             <p>Place one QR at the entrance or on the counter.</p>
                             <a href="<?php echo esc_url( $self_qr ); ?>" target="_blank" rel="noopener" download class="qrrs-od-btn">
-                                <span class="material-icons-outlined" style="font-size:16px;">download</span>
+                                <span class="material-icons-outlined qrrs-od-icon16">download</span>
                                 <span>Download QR</span>
                             </a>
                         </div>
