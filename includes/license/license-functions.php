@@ -5,6 +5,16 @@ define( 'QRRS_LICENSE_OPTION_TYPE', 'qrrs_license_type' );
 define( 'QRRS_LICENSE_OPTION_KEY', 'qrrs_license_key' );
 define( 'QRRS_LICENSE_OPTION_STATUS', 'qrrs_license_status' );
 
+$lic_css_rel = 'assets/css/license-pro.css';
+if ( defined( 'QRRS_PLUGIN_DIR' ) && defined( 'QRRS_PLUGIN_URL' ) && file_exists( QRRS_PLUGIN_DIR . $lic_css_rel ) ) {
+    wp_enqueue_style(
+        'qrrs-license-pro',
+        QRRS_PLUGIN_URL . $lic_css_rel,
+        [],
+        filemtime( QRRS_PLUGIN_DIR . $lic_css_rel )
+    );
+}
+
 function qrrs_get_license_type() {
     $type = get_option( QRRS_LICENSE_OPTION_TYPE, 'free' );
     return in_array( $type, [ 'free', 'pro' ], true ) ? $type : 'free';
@@ -88,7 +98,7 @@ function qrrs_free_limit_reached( $limit_key, $restaurant_id = 0 ) {
     }
 
     $limits = qrrs_get_plan_limits();
-    $limit = isset( $limits[ $limit_key ] ) ? intval( $limits[ $limit_key ] ) : -1;
+    $limit  = isset( $limits[ $limit_key ] ) ? intval( $limits[ $limit_key ] ) : -1;
 
     if ( $limit < 0 ) {
         return false;
@@ -107,10 +117,10 @@ function qrrs_free_limit_reached( $limit_key, $restaurant_id = 0 ) {
 
 function qrrs_render_upgrade_notice( $feature_label = 'This feature' ) {
     ?>
-    <div class="qrrs-upgrade-lock" style="background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; padding:18px; border-radius:10px; margin:15px 0;">
-        <h3 style="margin:0 0 8px; color:#9a3412;"><?php echo esc_html( $feature_label ); ?> is available in Pro</h3>
-        <p style="margin:0 0 12px;">Free version keeps this option visible so restaurants can see what is available. Upgrade once to unlock the full system.</p>
-        <a href="<?php echo esc_url( home_url( '/restaurant-dashboard/?tab=license' ) ); ?>" class="qrrs-btn-save" style="display:inline-block; text-decoration:none; background:#f97316; color:#fff; padding:10px 14px; border-radius:7px; font-weight:700;">Upgrade to Pro</a>
+    <div class="qrrs-upgrade-lock">
+        <h3><?php echo esc_html( $feature_label ); ?> is available in Pro</h3>
+        <p>Free version keeps this option visible so restaurants can see what is available. Upgrade once to unlock the full system.</p>
+        <a href="<?php echo esc_url( home_url( '/restaurant-dashboard/?tab=license' ) ); ?>" class="qrrs-upgrade-btn">Upgrade to Pro</a>
     </div>
     <?php
 }
@@ -129,9 +139,9 @@ function qrrs_free_report_ajax_guard( $report_label ) {
 }
 
 function qrrs_generate_local_pro_key( $email = '' ) {
-    $domain = preg_replace( '/^www\./', '', sanitize_text_field( $_SERVER['HTTP_HOST'] ?? home_url() ) );
+    $domain  = preg_replace( '/^www\./', '', sanitize_text_field( $_SERVER['HTTP_HOST'] ?? home_url() ) );
     $payload = $domain . '|' . sanitize_email( $email ) . '|lifetime';
-    $hash = hash_hmac( 'sha256', $payload, wp_salt( 'auth' ) );
+    $hash    = hash_hmac( 'sha256', $payload, wp_salt( 'auth' ) );
     return base64_encode( $payload . '|' . $hash );
 }
 
@@ -147,7 +157,7 @@ function qrrs_verify_local_pro_key( $key ) {
     }
 
     [ $domain, $email, $license_type, $hash ] = $parts;
-    $expected = hash_hmac( 'sha256', $domain . '|' . $email . '|' . $license_type, wp_salt( 'auth' ) );
+    $expected       = hash_hmac( 'sha256', $domain . '|' . $email . '|' . $license_type, wp_salt( 'auth' ) );
     $current_domain = preg_replace( '/^www\./', '', sanitize_text_field( $_SERVER['HTTP_HOST'] ?? '' ) );
 
     return $license_type === 'lifetime' && hash_equals( $expected, $hash ) && strcasecmp( $domain, $current_domain ) === 0;
@@ -186,77 +196,112 @@ function qrrs_handle_license_post() {
 }
 
 function qrrs_render_license_page() {
+    global $wpdb;
     qrrs_handle_license_post();
-    $is_pro = qrrs_is_pro();
-    $demo_key = qrrs_generate_local_pro_key( wp_get_current_user()->user_email );
+    $is_pro      = qrrs_is_pro();
+    $res_count   = qrrs_count_restaurants();
+    $staff_count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}qrrs_staff WHERE status = 'active'" );
+    $demo_key    = qrrs_generate_local_pro_key( wp_get_current_user()->user_email );
     ?>
-    <div class="qrrs-card" style="background:#fff; padding:25px; border-radius:12px; border:1px solid #e2e8f0; box-shadow:0 4px 6px -1px rgba(0, 0, 0, 0.05);">
-        
-        <!-- Header with Status Badge -->
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:15px; border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
-            <div style="display:flex; align-items:center; gap:10px;">
-                <span class="material-icons-outlined" style="color:#2563eb; font-size:24px;">verified</span>
-                <h2 style="margin:0; font-size:18px; color:#1e293b; font-weight:700;">DineX Restro License</h2>
-            </div>
+    <div class="lic-pro-wrap" id="lic-pro-app">
+        <div class="lic-head">
             <div>
-                <span style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:20px; font-size:12px; font-weight:700; background:<?php echo $is_pro ? '#dcfce7; color:#166534; border:1px solid #bbf7d0;' : '#f1f5f9; color:#475569; border:1px solid #cbd5e1;'; ?>">
-                    <span style="width:7px; height:7px; border-radius:50%; background:<?php echo $is_pro ? '#22c55e' : '#64748b'; ?>;"></span>
-                    Status: <?php echo $is_pro ? 'Pro Active' : 'Free Version'; ?>
-                </span>
+                <h2>DineX Restro License</h2>
+                <p>Free is limited but usable. Pro is a one-time lifetime unlock for the full restaurant automation system.</p>
+            </div>
+            <span class="lic-status-badge <?php echo $is_pro ? 'pro' : 'free'; ?>">
+                <span class="lic-dot"></span>
+                Status: <?php echo $is_pro ? 'Pro Active' : 'Free Version'; ?>
+            </span>
+        </div>
+
+        <div class="lic-stats">
+            <div class="lic-stat">
+                <b><?php echo $is_pro ? 'Unlimited' : '1'; ?></b>
+                <span>Restaurant limit (<?php echo intval( $res_count ); ?> active)</span>
+            </div>
+            <div class="lic-stat">
+                <b><?php echo $is_pro ? 'Unlimited' : '1 / role'; ?></b>
+                <span>Staff limit (<?php echo intval( $staff_count ); ?> active)</span>
+            </div>
+            <div class="lic-stat">
+                <b><?php echo $is_pro ? 'Full Access' : 'Last 30 days'; ?></b>
+                <span>Reports &amp; modules</span>
             </div>
         </div>
 
-        <p style="color:#64748b; font-size:13px; margin:0 0 20px; line-height:1.5;">
-            Free is limited but usable. Pro is a one-time lifetime unlock for the full restaurant automation system.
-        </p>
-
-        <!-- Plan Comparison Cards -->
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:15px; margin-bottom:20px;">
-            <!-- Free Plan Card -->
-            <div style="border:1px solid #e2e8f0; border-radius:10px; padding:18px; background:#f8fafc; display:flex; flex-direction:column; justify-content:space-between;">
-                <div>
-                    <h3 style="margin:0 0 10px; font-size:15px; color:#334155; font-weight:700;">Free Plan</h3>
-                    <ul style="margin:0; padding-left:16px; color:#64748b; font-size:13px; line-height:1.6;">
-                        <li>1 restaurant</li>
-                        <li>1 manager, 1 waiter, 1 kitchen user</li>
-                        <li>Sales report only, last 30 days</li>
-                        <li>No inventory, recipe, delivery</li>
-                    </ul>
-                </div>
+        <div class="lic-plans">
+            <div class="lic-plan-card">
+                <h3>Free Plan</h3>
+                <ul>
+                    <li>1 restaurant</li>
+                    <li>1 manager, 1 waiter, 1 kitchen user</li>
+                    <li>Sales report only, last 30 days</li>
+                    <li>No inventory, recipe, delivery</li>
+                </ul>
             </div>
 
-            <!-- Pro Plan Card -->
-            <div style="border:1px solid #fed7aa; border-radius:10px; padding:18px; background:linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); display:flex; flex-direction:column; justify-content:space-between;">
-                <div>
-                    <h3 style="margin:0 0 10px; font-size:15px; color:#c2410c; font-weight:700;">🚀 Pro Lifetime</h3>
-                    <ul style="margin:0; padding-left:16px; color:#9a3412; font-size:13px; line-height:1.6;">
-                        <li>Multi restaurant support</li>
-                        <li>Unlimited staff members</li>
-                        <li>Inventory, recipe, wastage & full reports</li>
-                        <li>One-time payment, lifetime access</li>
-                    </ul>
-                </div>
+            <div class="lic-plan-card pro-card">
+                <h3>🚀 Pro Lifetime</h3>
+                <ul>
+                    <li>Multi restaurant support</li>
+                    <li>Unlimited staff members</li>
+                    <li>Inventory, recipe, wastage &amp; full reports</li>
+                    <li>One-time payment, lifetime access</li>
+                </ul>
             </div>
         </div>
 
-        <!-- License Activation Form -->
-        <form method="post" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:20px;">
+        <form method="post" class="lic-form-card">
             <?php wp_nonce_field( 'qrrs_pro_license_action', 'qrrs_pro_license_nonce' ); ?>
-            <label style="font-weight:600; font-size:13px; color:#475569; display:block; margin-bottom:8px;">Pro License Key</label>
-            <input type="text" name="qrrs_pro_license_key" value="<?php echo esc_attr( get_option( QRRS_LICENSE_OPTION_KEY, '' ) ); ?>" placeholder="Enter your license key here..." style="width:100%; height:42px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff; box-sizing:border-box;">
-            
-            <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; align-items:center;">
-                <button type="submit" name="qrrs_activate_pro_license" class="qrrs-btn-save" style="height:40px; padding:0 20px; background:#2563eb; color:#fff; border:none; border-radius:8px; font-weight:600; cursor:pointer;">Activate Pro</button>
-                <button type="submit" name="qrrs_switch_free_license" class="button" style="height:40px; padding:0 16px; background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; border-radius:8px; font-weight:600; cursor:pointer;">Switch to Free</button>
+            <label class="lic-label" for="qrrs_pro_license_key">Pro License Key</label>
+            <input type="text" id="qrrs_pro_license_key" name="qrrs_pro_license_key" class="lic-input" value="<?php echo esc_attr( get_option( QRRS_LICENSE_OPTION_KEY, '' ) ); ?>" placeholder="Enter your license key here...">
+
+            <div class="lic-actions">
+                <button type="submit" name="qrrs_activate_pro_license" class="lic-btn-blue">Activate Pro</button>
+                <button type="submit" name="qrrs_switch_free_license" class="lic-btn-ghost">Switch to Free</button>
             </div>
         </form>
 
-        <!-- Local Test Key Box -->
-        <div style="margin-top:15px; padding:15px; background:#fff; border:1px dashed #cbd5e1; border-radius:8px;">
-            <span style="font-size:12px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Local test key (for trial/development):</span>
-            <code style="display:block; white-space:nowrap; overflow-x:auto; padding:6px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; font-size:11px; color:#0f172a;"><?php echo esc_html( $demo_key ); ?></code>
-            <small style="color:#64748b; font-size:11px; display:block; margin-top:6px;">For production, this should be generated by your purchase/license server after payment.</small>
+        <div class="lic-dev-box">
+            <span class="lic-dev-label">Local test key (for trial/development):</span>
+            <code class="lic-dev-code"><?php echo esc_html( $demo_key ); ?></code>
+            <small class="lic-dev-note">For production, this should be generated by your purchase/license server after payment.</small>
         </div>
     </div>
+
+    <script>
+    jQuery(function($){
+        function parseRgbBrightness(colorStr) {
+            if (!colorStr || colorStr === "transparent" || colorStr === "rgba(0, 0, 0, 0)") return null;
+            var m = colorStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/i);
+            if (!m) return null;
+            if (m[4] !== undefined && parseFloat(m[4]) === 0) return null;
+            return (parseInt(m[1], 10) * 299 + parseInt(m[2], 10) * 587 + parseInt(m[3], 10) * 114) / 1000;
+        }
+
+        function detectDarkMode() {
+            var app = document.getElementById("lic-pro-app");
+            var cur = app ? app.parentElement : document.body;
+            while (cur) {
+                var cls = (cur.className && typeof cur.className === "string") ? cur.className.toLowerCase() : "";
+                var dTheme = (cur.getAttribute && (cur.getAttribute("data-theme") || cur.getAttribute("data-mode") || "")).toLowerCase();
+                if (dTheme === "dark" || /\b(dark-mode|qrrs-dark|qrrs-theme-dark|theme-dark|dark)\b/.test(cls)) return true;
+                if (dTheme === "light" || /\b(light-mode|qrrs-light|qrrs-theme-light|theme-light|light)\b/.test(cls)) return false;
+                var b = parseRgbBrightness(window.getComputedStyle(cur).backgroundColor);
+                if (b !== null) return b < 120;
+                cur = cur.parentElement;
+            }
+            return false;
+        }
+
+        function syncLicTheme() {
+            $("#lic-pro-app").toggleClass("is-dark-theme", detectDarkMode());
+        }
+        syncLicTheme();
+        $(window).on("load", syncLicTheme);
+        $(document).on("click", function(){ setTimeout(syncLicTheme, 60); });
+    });
+    </script>
     <?php
 }

@@ -399,6 +399,34 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             ['qrrs-dashboard-pro'],
             (string) @filemtime( QRRS_PATH . 'assets/css/roles-settings-pro.css' ) ?: '1'
         );
+         // Services Settings: responsive, light and dark
+        wp_enqueue_style(
+            'qrrs-services-settings-pro',
+            QRRS_URL . 'assets/css/services-settings-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/services-settings-pro.css' ) ?: '1'
+        );
+         // Setup Wizard: responsive, light and dark
+        wp_enqueue_style(
+            'qrrs-setup-wizard-pro',
+            QRRS_URL . 'assets/css/setup-wizard-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/setup-wizard-pro.css' ) ?: '1'
+        );
+         // Menu Import: responsive, light and dark
+        wp_enqueue_style(
+            'qrrs-menu-import-pro',
+            QRRS_URL . 'assets/css/menu-import-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/menu-import-pro.css' ) ?: '1'
+        );
+         // License Function: responsive, light and dark
+        wp_enqueue_style(
+            'qrrs-license-pro',
+            QRRS_URL . 'assets/css/license-pro.css',
+            ['qrrs-dashboard-pro'],
+            (string) @filemtime( QRRS_PATH . 'assets/css/license-pro.css' ) ?: '1'
+        );
          // Online Delivery Settings: responsive, light and dark
         wp_enqueue_style(
             'qrrs-online-delivery-pro',

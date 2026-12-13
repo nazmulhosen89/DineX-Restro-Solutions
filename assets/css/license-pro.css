@@ -1,0 +1,320 @@
+/* DineX Restro License Pro Stylesheet (Light & Dark Mode) */
+
+.lic-pro-wrap {
+    --lic-bg: #eef2f6;
+    --lic-surface: #ffffff;
+    --lic-surface-2: #f8fafc;
+    --lic-border: #e2e8f0;
+    --lic-border-strong: #cbd5e1;
+    --lic-text: #0f172a;
+    --lic-muted: #64748b;
+    --lic-accent: #ea580c;
+    --lic-accent-soft: rgba(234, 88, 12, 0.11);
+    --lic-ok: #16a34a;
+    --lic-ok-soft: rgba(22, 163, 74, 0.14);
+    --lic-bad: #dc2626;
+    --lic-bad-soft: rgba(220, 38, 38, 0.12);
+    --lic-blue: #2563eb;
+    --lic-blue-soft: rgba(37, 99, 235, 0.12);
+    --lic-radius: 16px;
+    --lic-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 920px;
+    color: var(--lic-text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.lic-pro-wrap.is-dark-theme {
+    --lic-bg: #090d16;
+    --lic-surface: #111827;
+    --lic-surface-2: #1e293b;
+    --lic-border: rgba(255, 255, 255, 0.10);
+    --lic-border-strong: rgba(255, 255, 255, 0.18);
+    --lic-text: #f8fafc;
+    --lic-muted: #94a3b8;
+    --lic-accent: #f97316;
+    --lic-accent-soft: rgba(249, 115, 22, 0.15);
+    --lic-blue: #60a5fa;
+    --lic-blue-soft: rgba(59, 130, 246, 0.16);
+    --lic-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.lic-pro-wrap *,
+.lic-pro-wrap *::before,
+.lic-pro-wrap *::after {
+    box-sizing: border-box;
+}
+
+/* Header */
+.lic-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--lic-border);
+}
+
+.lic-head h2 {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--lic-text);
+}
+
+.lic-head p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--lic-muted);
+}
+
+.lic-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.lic-status-badge.pro {
+    background: var(--lic-ok-soft);
+    color: var(--lic-ok);
+    border: 1px solid rgba(22, 163, 74, 0.28);
+}
+
+.lic-status-badge.free {
+    background: var(--lic-surface-2);
+    color: var(--lic-muted);
+    border: 1px solid var(--lic-border-strong);
+}
+
+.lic-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* Usage Stats */
+.lic-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+@media (max-width: 640px) {
+    .lic-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.lic-stat {
+    background: var(--lic-surface);
+    border: 1px solid var(--lic-border);
+    border-radius: var(--lic-radius);
+    padding: 16px 20px;
+    box-shadow: var(--lic-shadow);
+}
+
+.lic-stat b {
+    display: block;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--lic-text);
+    line-height: 1.2;
+}
+
+.lic-stat span {
+    font-size: 12.5px;
+    color: var(--lic-muted);
+    margin-top: 2px;
+    display: block;
+}
+
+/* Plan Comparison Grid */
+.lic-plans {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 680px) {
+    .lic-plans {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.lic-plan-card {
+    background: var(--lic-surface);
+    border: 1px solid var(--lic-border);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: var(--lic-shadow);
+}
+
+.lic-plan-card.pro-card {
+    border-color: rgba(234, 88, 12, 0.35);
+    background: linear-gradient(135deg, var(--lic-surface) 0%, var(--lic-accent-soft) 100%);
+}
+
+.lic-plan-card h3 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--lic-text);
+}
+
+.lic-plan-card.pro-card h3 {
+    color: var(--lic-accent);
+}
+
+.lic-plan-card ul {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--lic-muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* Activation Form Card */
+.lic-form-card {
+    background: var(--lic-surface);
+    border: 1px solid var(--lic-border);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: var(--lic-shadow);
+}
+
+.lic-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--lic-text);
+    margin-bottom: 8px;
+}
+
+.lic-input {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--lic-border-strong);
+    border-radius: 10px;
+    font-size: 13.5px;
+    background: var(--lic-surface-2);
+    color: var(--lic-text);
+}
+
+.lic-input:focus {
+    outline: none;
+    border-color: var(--lic-accent);
+    box-shadow: 0 0 0 3px var(--lic-accent-soft);
+}
+
+.lic-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.lic-btn-blue {
+    height: 40px;
+    padding: 0 20px;
+    background: var(--lic-blue);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.lic-btn-ghost {
+    height: 40px;
+    padding: 0 16px;
+    background: var(--lic-surface-2);
+    color: var(--lic-text);
+    border: 1px solid var(--lic-border-strong);
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* Local Test Key Box */
+.lic-dev-box {
+    background: var(--lic-surface);
+    border: 1px dashed var(--lic-border-strong);
+    border-radius: 14px;
+    padding: 16px 18px;
+}
+
+.lic-dev-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--lic-text);
+    margin-bottom: 6px;
+}
+
+.lic-dev-code {
+    display: block;
+    white-space: nowrap;
+    overflow-x: auto;
+    padding: 8px 12px;
+    background: var(--lic-surface-2);
+    border: 1px solid var(--lic-border);
+    border-radius: 8px;
+    font-size: 11.5px;
+    color: var(--lic-text);
+}
+
+.lic-dev-note {
+    display: block;
+    color: var(--lic-muted);
+    font-size: 11.5px;
+    margin-top: 8px;
+}
+
+/* Upgrade Notice Lock */
+.qrrs-upgrade-lock {
+    background: var(--lic-accent-soft);
+    border: 1px solid rgba(234, 88, 12, 0.35);
+    color: var(--lic-text);
+    padding: 18px 20px;
+    border-radius: 16px;
+    margin: 14px 0;
+}
+
+.qrrs-upgrade-lock h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--lic-accent);
+}
+
+.qrrs-upgrade-lock p {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--lic-muted);
+}
+
+.qrrs-upgrade-btn {
+    display: inline-block;
+    text-decoration: none;
+    background: var(--lic-accent);
+    color: #ffffff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+}

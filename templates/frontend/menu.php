@@ -1,5 +1,4 @@
 <?php
-
 ?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?>>
@@ -7,43 +6,14 @@
     <meta charset="<?php bloginfo( 'charset' ); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
     <?php wp_head(); ?>
+    <link rel="stylesheet" href="<?php echo esc_url( plugin_dir_url( __FILE__ ) . 'assets/css/frontend.css?ver=1.3.0' ); ?>">
     <style>
         header, footer, .site-header, .site-footer, #masthead, #colophon, #wpadminbar, .nav-menu {
             display: none !important;
         }
-
-        .success-icon {
-            animation: scaleIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        @keyframes scaleIn {
-            0% { transform: scale(0); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-        #successPopup .v-modal-content {
-            border-top: 5px solid #22c55e;
-        }
-
-        @keyframes fadeSlideUp {
-            0% { transform: translateY(30px); opacity: 0; }
-            100% { transform: translateY(0); opacity: 1; }
-        }
-        .occupied-card {
-            animation: fadeSlideUp 0.5s ease forwards;
-        }
-        .occupied-icon {
-            animation: scaleIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.1s both;
-        }
-        @keyframes pulse-ring {
-            0%   { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(249,115,22,0.4); }
-            70%  { transform: scale(1);   box-shadow: 0 0 0 15px rgba(249,115,22,0); }
-            100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(249,115,22,0); }
-        }
-        .pulse-orange {
-            animation: pulse-ring 2s infinite;
-        }
     </style>
 </head>
-<body <?php body_class(); ?>>
+<body <?php body_class( 'qrm-body' ); ?>>
 
 <?php
 global $wpdb;
@@ -52,33 +22,36 @@ $cat_table   = $wpdb->prefix . 'qrrs_categories';
 $items_table = $wpdb->prefix . 'qrrs_items';
 $res_table   = $wpdb->prefix . 'qrrs_restaurants';
 
-$token = isset($_GET['token']) ? sanitize_text_field($_GET['token']) : '';
-$current_table = $wpdb->get_row($wpdb->prepare(
-    "SELECT * FROM $table_db WHERE qr_token = %s", trim($token)
-));
+$token = isset( $_GET['token'] ) ? sanitize_text_field( wp_unslash( $_GET['token'] ) ) : '';
+$current_table = $wpdb->get_row( $wpdb->prepare(
+    "SELECT * FROM $table_db WHERE qr_token = %s",
+    trim( $token )
+) );
 
-if (!$current_table) {
-    echo "<div style='display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; text-align:center; padding:30px; background:#f8fafc;'>
-            <svg width='70' height='70' viewBox='0 0 24 24' fill='none' stroke='#ef4444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>
-                <circle cx='12' cy='12' r='10'/><line x1='15' y1='9' x2='9' y2='15'/><line x1='9' y1='9' x2='15' y2='15'/>
-            </svg>
-            <h3 style='margin:20px 0 10px; color:#1e293b;'>Invalid QR Code</h3>
-            <p style='color:#64748b;'>Please scan a valid QR code.</p>
-          </div>";
+if ( ! $current_table ) {
+    ?>
+    <div class="qrm-center-screen">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+        </svg>
+        <h3 style="margin:14px 0 6px; color:#1e293b;">Invalid QR Code</h3>
+        <p style="color:#64748b; margin:0;">Please scan a valid QR code.</p>
+    </div>
+    <?php
     wp_footer();
     echo "</body></html>";
     return;
 }
 
-$res_id   = $current_table->restaurant_id;
-$res_info = $wpdb->get_row($wpdb->prepare("SELECT * FROM $res_table WHERE id = %d", $res_id));
-$db_tax   = $res_info->tax_percent ?? 0;
-$db_sc    = $res_info->service_charge_percent ?? 0;
+$res_id   = intval( $current_table->restaurant_id );
+$res_info = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $res_table WHERE id = %d", $res_id ) );
+$db_tax   = floatval( $res_info->tax_percent ?? 0 );
+$db_sc    = floatval( $res_info->service_charge_percent ?? 0 );
 
-$today_start = current_time('Y-m-d 00:00:00');
-$today_end   = current_time('Y-m-d 23:59:59');
+$today_start = current_time( 'Y-m-d 00:00:00' );
+$today_end   = current_time( 'Y-m-d 23:59:59' );
 
-$active_order = $wpdb->get_row($wpdb->prepare("
+$active_order = $wpdb->get_row( $wpdb->prepare( "
     SELECT 
         o.id, 
         o.created_at, 
@@ -94,28 +67,14 @@ $active_order = $wpdb->get_row($wpdb->prepare("
       AND o.created_at BETWEEN %s AND %s
     GROUP BY o.id
     LIMIT 1
-", $res_id, $current_table->table_name, $today_start, $today_end));
+", $res_id, $current_table->table_name, $today_start, $today_end ) );
 
-if ($active_order) {
-    $time_ago   = human_time_diff( qrrs_local_ts( $active_order->created_at ), current_time('timestamp'));
-    $staff_name = !empty($active_order->waiter_name) ? $active_order->waiter_name : 'Staff';
-    $item_count = intval($active_order->item_count);
+if ( $active_order ) {
+    $time_ago = human_time_diff( qrrs_local_ts( $active_order->created_at ), current_time( 'timestamp' ) );
     ?>
-    <div style="
-        display:flex; flex-direction:column; align-items:center; justify-content:center;
-        min-height:100vh; padding:30px 20px; text-align:center;
-        background: linear-gradient(135deg, #fff7ed 0%, #f8fafc 60%, #fef3c7 100%);
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    ">
-        <!-- Animated Icon -->
-        <div class="occupied-icon" style="
-            width:100px; height:100px; background:#fff;
-            border-radius:50%; display:flex; align-items:center; justify-content:center;
-            box-shadow: 0 8px 30px rgba(249,115,22,0.2);
-            margin-bottom:25px;
-        " class="pulse-orange">
-            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" 
-                 stroke="#f97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <div class="qrm-center-screen">
+        <div class="qrm-occupied-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                 <circle cx="9" cy="7" r="4"/>
                 <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
@@ -123,80 +82,27 @@ if ($active_order) {
             </svg>
         </div>
 
-        <!-- Main Card -->
-        <div class="occupied-card" style="
-            background:#fff; border-radius:20px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
-            padding:30px 25px; width:100%; max-width:340px;
-        ">
-            <!-- Status Badge -->
-            <div style="
-                display:inline-flex; align-items:center; gap:6px;
-                background:#fff7ed; border:1px solid #fed7aa;
-                color:#c2410c; border-radius:20px;
-                padding:5px 14px; font-size:12px; font-weight:700;
-                margin-bottom:18px; text-transform:uppercase; letter-spacing:0.5px;
-            ">
-                <span style="width:7px; height:7px; background:#f97316; border-radius:50%; 
-                             display:inline-block; animation:pulse-ring 2s infinite;"></span>
-                Occupied
-            </div>
-
-            <h2 style="margin:0 0 6px; color:#1e293b; font-size:22px; font-weight:800;">
-                <?php echo esc_html($current_table->table_name); ?>
+        <div class="qrm-occupied-card">
+            <div class="qrm-status-pill">Occupied</div>
+            <h2 style="margin:0 0 4px; color:#1e293b; font-size:20px; font-weight:700;">
+                <?php echo esc_html( $current_table->table_name ); ?>
             </h2>
-            <p style="color:#94a3b8; font-size:14px; margin:0 0 22px;">
-                <?php echo esc_html($res_info->restaurant_name ?? ''); ?>
+            <p style="color:#64748b; font-size:13.5px; margin:0 0 16px;">
+                <?php echo esc_html( $res_info->restaurant_name ?? '' ); ?>
             </p>
 
-            <!-- Info Rows -->
-            <div style="border-top:1px solid #f1f5f9; padding-top:18px;">
-                <!-- <div style="
-                    display:flex; justify-content:space-between; align-items:center;
-                    padding:10px 14px; background:#f8fafc; border-radius:10px; margin-bottom:8px;
-                ">
-                    <span style="color:#64748b; font-size:13px; display:flex; align-items:center; gap:6px;">
-                        👤 Staff
-                    </span>
-                    <span style="font-weight:700; font-size:13px; color:#1e293b;">
-                        <?php echo esc_html($staff_name); ?>
-                    </span>
-                </div>
-                <div style="
-                    display:flex; justify-content:space-between; align-items:center;
-                    padding:10px 14px; background:#f8fafc; border-radius:10px; margin-bottom:8px;
-                ">
-                    <span style="color:#64748b; font-size:13px;">🛒 Items Ordered</span>
-                    <span style="font-weight:700; font-size:13px; color:#1e293b;">
-                        <?php echo $item_count; ?> items
-                    </span>
-                </div> -->
-                <div style="
-                    display:flex; justify-content:space-between; align-items:center;
-                    padding:10px 14px; background:#f8fafc; border-radius:10px;
-                ">
-                    <span style="color:#64748b; font-size:13px;">🕐 Order Placed</span>
-                    <span style="font-weight:700; font-size:13px; color:#1e293b;">
-                        <?php echo $time_ago; ?> ago
-                    </span>
-                </div>
+            <div class="qrm-info-row">
+                <span style="color:#64748b; font-size:12.5px;">Order Placed</span>
+                <span style="font-weight:700; font-size:12.5px; color:#1e293b;">
+                    <?php echo esc_html( $time_ago ); ?> ago
+                </span>
             </div>
 
-            <!-- Help Text -->
-            <div style="
-                margin-top:22px; padding:14px;
-                background: linear-gradient(135deg, #fff7ed, #fef9c3);
-                border-radius:12px; border:1px solid #fed7aa;
-                color:#92400e; font-size:13px; font-weight:600; line-height:1.5;
-            ">
-                🙏 An order is already active on this table.<br>
-                <span style="font-weight:400; color:#b45309;">Please call a waiter for assistance.</span>
+            <div class="qrm-help-box">
+                An order is already active on this table.<br>
+                <span style="font-weight:400;">Please call a waiter for assistance.</span>
             </div>
         </div>
-
-        <p style="margin-top:25px; font-size:11px; color:#cbd5e1; letter-spacing:0.5px;">
-            Powered by QR Restaurant System
-        </p>
     </div>
     <?php
     wp_footer();
@@ -204,115 +110,119 @@ if ($active_order) {
     return;
 }
 
-$categories = $wpdb->get_results($wpdb->prepare(
-    "SELECT * FROM $cat_table WHERE restaurant_id = %d ORDER BY id ASC", $res_id
-));
-$items = $wpdb->get_results($wpdb->prepare(
-    "SELECT * FROM $items_table WHERE restaurant_id = %d", $res_id
-));
+$categories = $wpdb->get_results( $wpdb->prepare(
+    "SELECT * FROM $cat_table WHERE restaurant_id = %d ORDER BY id ASC",
+    $res_id
+) );
+$items = $wpdb->get_results( $wpdb->prepare(
+    "SELECT * FROM $items_table WHERE restaurant_id = %d",
+    $res_id
+) );
 ?>
 
-<div class="menu-wrapper">
+<div class="menu-wrapper" id="qrm-app">
     <!-- Left Sidebar: Categories -->
     <div class="sidebar-left">
-        <div class="cat-item active" data-cat="all">🏠<h4>ALL</h4></div>
-        <?php foreach($categories as $cat): 
+        <div class="cat-item active" data-cat="all">
+            <span style="font-size:18px; line-height:1;">🍽️</span>
+            <h4>ALL</h4>
+        </div>
+        <?php foreach ( $categories as $cat ) :
             $c_name = $cat->category_name ?? $cat->name ?? 'Category';
             $c_img  = $cat->image_url ?? $cat->image ?? '';
-        ?>
-            <div class="cat-item" data-cat="<?php echo $cat->id; ?>">
-                <img src="<?php echo esc_url($c_img); ?>" class="cat-icon" 
-                     onerror="this.src='https://via.placeholder.com/50'">
-                <h4><?php echo esc_html($c_name); ?></h4>
+            ?>
+            <div class="cat-item" data-cat="<?php echo intval( $cat->id ); ?>">
+                <img src="<?php echo esc_url( $c_img ); ?>" alt="<?php echo esc_attr( $c_name ); ?>" class="cat-icon"
+                     onerror="this.src='https://via.placeholder.com/34?text=C'">
+                <h4><?php echo esc_html( $c_name ); ?></h4>
             </div>
         <?php endforeach; ?>
     </div>
 
-    <!-- Main Content: Items -->
+    <!-- Main Content: Items Grid -->
     <div class="main-content">
         <div class="table-sticky-header">
             <div>
-                <div style="font-weight:bold; color:#1e293b;">
-                    <?php echo esc_html($current_table->table_name); ?>
-                </div>
-                <div style="font-size:12px; color:#64748b;">
-                    <?php echo esc_html($res_info->restaurant_name ?? ''); ?>
-                </div>
+                <div class="qrm-table-title"><?php echo esc_html( $current_table->table_name ); ?></div>
+                <div class="qrm-res-sub"><?php echo esc_html( $res_info->restaurant_name ?? '' ); ?></div>
             </div>
         </div>
 
         <div class="item-grid">
-            <?php foreach($items as $item): 
-                $i_name   = $item->item_name ?? $item->name ?? 'Item';
-                $i_img    = $item->image_url ?? $item->item_image ?? '';
-                $i_price  = $item->price ?? 0;
-                $i_cat    = $item->category_id ?? 0;
-                $is_avail = isset($item->is_available) ? intval($item->is_available) : 1;
+            <?php foreach ( $items as $item ) :
+                $i_name      = $item->item_name ?? $item->name ?? 'Item';
+                $i_img       = $item->image_url ?? $item->item_image ?? '';
+                $i_cat       = intval( $item->category_id ?? 0 );
+                $is_avail    = isset( $item->is_available ) ? intval( $item->is_available ) : 1;
                 $item_offers = function_exists( 'qrrs_best_offer_for_item' ) ? [
                     'offer'          => qrrs_best_offer_for_item( $res_id, (int) $item->id, (float) $item->price ),
                     'buyget'         => qrrs_buyget_for_item( $res_id, (int) $item->id ),
                     'variant_offers' => qrrs_variant_offers_for_item( $res_id, (int) $item->id ),
                     'offer_names'    => qrrs_offer_names_for_item( $res_id, (int) $item->id ),
                 ] : [];
-                $item_json = json_encode( array_merge( (array) $item, $item_offers ) );
-                $__base = (float) $item->price; $__op = $__base; $__o = $item_offers['offer'] ?? null;
+                $item_json   = wp_json_encode( array_merge( (array) $item, $item_offers ) );
+                $__base      = (float) $item->price;
+                $__op        = $__base;
+                $__o         = $item_offers['offer'] ?? null;
                 if ( $__o && 'buyget' !== $__o['type'] ) {
                     $__op = ( 'percent' === $__o['type'] ) ? round( $__base * ( 1 - $__o['amount'] / 100 ), 2 ) : round( max( 0, $__base - $__o['amount'] ), 2 );
                 }
-            ?>
-            <div class="item-card <?php echo ($is_avail === 0) ? 'out-of-stock' : ''; ?>" 
-                 id="card-<?php echo $item->id; ?>" 
-                 data-cat-id="<?php echo $i_cat; ?>"
-                 onclick='<?php echo ($is_avail === 1) ? "prepareItem($item_json)" : ""; ?>'>
-                
-                <div class="item-qty-badge" id="badge-<?php echo $item->id; ?>">0</div>
-                <img src="<?php echo esc_url($i_img); ?>" class="item-img" 
-                     onerror="this.src='https://via.placeholder.com/300x150?text=Food'">
-                
-                <div style="padding:15px;">
-                    <h4 style="margin:0 0 10px 0; font-size:15px; color:#334155; height:40px; overflow:hidden;">
-                        <?php echo esc_html($i_name); ?>
-                    </h4>
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="font-weight:700; color:var(--primary); font-size:16px;">
-                            <?php if ( $__op < $__base ) : ?>
-                        <s style="color:#94a3b8; font-size:12px; margin-right:6px;"><?php echo number_format( $__base, 2 ); ?>৳</s>
-                        <b style="color:#dc2626;"><?php echo number_format( $__op, 2 ); ?>৳</b>
-                    <?php else : ?><?php echo number_format( $__base, 2 ); ?>৳<?php endif; ?>
-                    <?php foreach ( ( $item_offers['offer_names'] ?? [] ) as $__n ) : if ( $__o && $__n === $__o['name'] ) continue; ?>
-                        <span style="display:block; margin-top:4px; background:#fef3c7; color:#92400e; font-size:10px; font-weight:800; padding:2px 6px; border-radius:5px; width:max-content;"><?php echo esc_html( $__n ); ?></span>
-                    <?php endforeach; ?>
-                        </span>
-                        <div id="action-<?php echo $item->id; ?>" onclick="event.stopPropagation();">
-                            <?php if($is_avail === 0): ?>
-                                <span style="color:#ef4444; font-size:11px; font-weight:bold;">N/A</span>
-                            <?php else: ?>
-                                <div class="card-controls" id="controls-<?php echo $item->id; ?>">
-                                    <button class="qty-btn" onclick="updateQty(<?php echo $item->id; ?>, -1); event.stopPropagation();">-</button>
-                                    <span class="q-text" style="font-weight:bold; margin:0 5px;">0</span>
-                                    <button class="qty-btn" onclick="updateQty(<?php echo $item->id; ?>, 1); event.stopPropagation();">+</button>
-                                </div>
-                            <?php endif; ?>
+                ?>
+                <div class="item-card <?php echo ( 0 === $is_avail ) ? 'out-of-stock' : ''; ?>"
+                     id="card-<?php echo intval( $item->id ); ?>"
+                     data-cat-id="<?php echo $i_cat; ?>"
+                     data-avail="<?php echo $is_avail; ?>"
+                     data-item="<?php echo esc_attr( $item_json ); ?>">
+
+                    <div class="item-qty-badge" id="badge-<?php echo intval( $item->id ); ?>">0</div>
+                    <img src="<?php echo esc_url( $i_img ); ?>" alt="<?php echo esc_attr( $i_name ); ?>" class="item-img"
+                         onerror="this.src='https://via.placeholder.com/240x112/f1f5f9/64748b?text=Food'">
+
+                    <div class="qrm-card-body">
+                        <h4 class="qrm-card-title"><?php echo esc_html( $i_name ); ?></h4>
+                        <div class="qrm-card-foot">
+                            <div class="qrm-price-wrap">
+                                <?php if ( $__op < $__base ) : ?>
+                                    <span class="qrm-old-price"><?php echo esc_html( number_format( $__base, 2 ) ); ?>৳</span>
+                                    <span class="qrm-offer-price"><?php echo esc_html( number_format( $__op, 2 ) ); ?>৳</span>
+                                <?php else : ?>
+                                    <span><?php echo esc_html( number_format( $__base, 2 ) ); ?>৳</span>
+                                <?php endif; ?>
+                                <?php foreach ( ( $item_offers['offer_names'] ?? [] ) as $__n ) :
+                                    if ( $__o && $__n === $__o['name'] ) continue;
+                                    ?>
+                                    <span class="qrm-offer-tag"><?php echo esc_html( $__n ); ?></span>
+                                <?php endforeach; ?>
+                            </div>
+
+                            <div class="qrm-action-slot" id="action-<?php echo intval( $item->id ); ?>">
+                                <?php if ( 0 === $is_avail ) : ?>
+                                    <span style="color:#dc2626; font-size:10.5px; font-weight:700;">N/A</span>
+                                <?php else : ?>
+                                    <div class="card-controls" id="controls-<?php echo intval( $item->id ); ?>">
+                                        <button type="button" class="qty-btn qrm-step-btn" data-id="<?php echo intval( $item->id ); ?>" data-delta="-1">-</button>
+                                        <span class="q-text">0</span>
+                                        <button type="button" class="qty-btn qrm-step-btn" data-id="<?php echo intval( $item->id ); ?>" data-delta="1">+</button>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
             <?php endforeach; ?>
         </div>
     </div>
 
-    <!-- Right Sidebar: Cart -->
+    <!-- Right Sidebar: Order Details -->
     <div class="sidebar-right">
-        <div style="padding:20px; border-bottom:1px solid #f1f5f9;">
-            <div style="font-weight:bold; font-size:20px; color:#1e293b;">Order Details</div>
-        </div>
-        <div id="cart-list" style="flex:1; overflow-y:auto; padding:15px;"></div>
-        <div id="cart-summary" style="padding:20px; background:#f8fafc; border-top:1px solid #e2e8f0;"></div>
+        <div class="qrm-cart-head">Order Details</div>
+        <div id="cart-list" class="qrm-cart-list"></div>
+        <div id="cart-summary" class="qrm-cart-summary"></div>
     </div>
 </div>
 
 <!-- Mobile Floating Button -->
-<div id="mobile-order-btn" class="floating-order-btn" onclick="showOrderPreview()">
+<div id="mobile-order-btn" class="floating-order-btn">
     <div>
         <span class="count-tag" id="mobile-count">0 Items</span>
         <span>View Order</span>
@@ -327,17 +237,17 @@ $items = $wpdb->get_results($wpdb->prepare(
 
 <!-- Success Popup -->
 <div id="successPopup" class="v-modal" style="display:none; z-index:9999;">
-    <div class="v-modal-content" style="text-align:center; padding:40px 20px;">
+    <div class="v-modal-content" style="text-align:center; padding:32px 20px;">
         <div class="success-icon">
-            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#22c55e" 
+            <svg width="68" height="68" viewBox="0 0 24 24" fill="none" stroke="#16a34a"
                  stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                 <polyline points="22 4 12 14.01 9 11.01"/>
             </svg>
         </div>
-        <h2 style="margin:20px 0 10px; color:#1e293b;">Thank You!</h2>
-        <p style="color:#64748b; font-size:16px;">Your order is waiting for restaurant confirmation.</p>
-        <p style="margin-top:15px; font-size:13px; color:#94a3b8;">
+        <h2 style="margin:14px 0 6px; color:#1e293b;">Thank You!</h2>
+        <p style="color:#64748b; font-size:14px; margin:0;">Your order is waiting for restaurant confirmation.</p>
+        <p style="margin-top:12px; font-size:12.5px; color:#94a3b8;">
             Redirecting to home in <span id="timer">3</span> seconds...
         </p>
     </div>
@@ -345,18 +255,26 @@ $items = $wpdb->get_results($wpdb->prepare(
 
 <script>
 const qrrs_vars = {
-    ajax_url: '<?php echo admin_url('admin-ajax.php'); ?>',
-    nonce: '<?php echo wp_create_nonce("qr_order_nonce"); ?>'
+    ajax_url: '<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>',
+    nonce: '<?php echo esc_js( wp_create_nonce( 'qr_order_nonce' ) ); ?>'
 };
 
-const TAX_RATE = <?php echo floatval($db_tax); ?>;
-const SC_RATE  = <?php echo floatval($db_sc); ?>;
+const TAX_RATE = <?php echo floatval( $db_tax ); ?>;
+const SC_RATE  = <?php echo floatval( $db_sc ); ?>;
 let cart = [];
 
 let tqPending = null;
 let tqOptionCache = {};
 
-function tqEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function tqEsc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[c]));
+}
 
 function tqParseLegacy(item) {
     let raw = item.variants || item.variants_json || "";
@@ -369,7 +287,11 @@ function tqParseLegacy(item) {
 
 function tqFetchOptions(itemId) {
     if (tqOptionCache[itemId]) return Promise.resolve(tqOptionCache[itemId]);
-    const body = new URLSearchParams({ action: 'qrrs_get_item_options', restaurant_id: <?php echo intval($res_id); ?>, item_id: itemId });
+    const body = new URLSearchParams({
+        action: 'qrrs_get_item_options',
+        restaurant_id: <?php echo intval( $res_id ); ?>,
+        item_id: itemId
+    });
     return fetch(qrrs_vars.ajax_url, { method: 'POST', body: body })
         .then(r => r.json())
         .then(j => {
@@ -393,34 +315,35 @@ function prepareItem(item) {
 }
 
 function tqRenderOptions(item, groups, legacy) {
-    let html = `<h3 style="margin:0 0 12px 0;">${tqEsc(item.item_name || item.name)}</h3>`;
+    let html = `<h3 style="margin:0 0 10px 0; color:#1e293b;">${tqEsc(item.item_name || item.name)}</h3>`;
     groups.forEach(g => {
-        html += `<p style="font-weight:700; margin:14px 0 6px;">${tqEsc(g.name)}${g.type === 'size' && g.required ? ' <span style="color:#dc2626;">*</span>' : ''}</p>`;
+        html += `<p style="font-weight:700; margin:12px 0 6px; font-size:13px;">${tqEsc(g.name)}${g.type === 'size' && g.required ? ' <span style="color:#dc2626;">*</span>' : ''}</p>`;
         if (g.type === 'size') {
             if (!g.required) {
-                html += `<label style="display:flex; align-items:center; gap:12px; padding:12px; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:8px; cursor:pointer;"><input type="radio" name="tq_size_${g.id}" value="0" checked data-price="0" data-name=""><span>None</span></label>`;
+                html += `<label class="qrm-opt-row"><input type="radio" name="tq_size_${g.id}" value="0" checked data-price="0" data-name=""><span>None</span></label>`;
             }
             g.values.forEach(v => {
-                html += `<label style="display:flex; align-items:center; gap:12px; padding:12px; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:8px; cursor:pointer;"><input type="radio" class="tq_size" name="tq_size_${g.id}" value="${v.id}" data-price="${v.price}" data-name="${tqEsc(v.name)}"><span style="font-weight:500;">${tqEsc(v.name)}</span><span style="margin-left:auto; font-weight:700;">${Number(v.price).toFixed(2)}৳</span></label>`;
+                html += `<label class="qrm-opt-row"><input type="radio" class="tq_size" name="tq_size_${g.id}" value="${tqEsc(v.id)}" data-price="${tqEsc(v.price)}" data-name="${tqEsc(v.name)}"><span style="font-weight:600;">${tqEsc(v.name)}</span><span style="margin-left:auto; font-weight:700; color:#f97316;">${Number(v.price).toFixed(2)}৳</span></label>`;
             });
         } else {
             g.values.forEach(v => {
-                html += `<label style="display:flex; align-items:center; gap:12px; padding:12px; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:10px; cursor:pointer;"><input type="checkbox" class="v_opt_cb" value="${tqEsc(v.name)}" data-price="${v.price}" data-name="${tqEsc(v.name)}" style="width:18px; height:18px;"><span style="font-weight:500;">${tqEsc(v.name)}</span><span style="margin-left:auto; color:#64748b;">+${Number(v.price).toFixed(2)}৳</span></label>`;
+                html += `<label class="qrm-opt-row"><input type="checkbox" class="v_opt_cb" value="${tqEsc(v.name)}" data-price="${tqEsc(v.price)}" data-name="${tqEsc(v.name)}" style="width:16px; height:16px;"><span style="font-weight:600;">${tqEsc(v.name)}</span><span style="margin-left:auto; color:#64748b;">+${Number(v.price).toFixed(2)}৳</span></label>`;
             });
         }
     });
     if (legacy.length) {
-        html += `<p style="font-weight:700; margin:14px 0 6px;">Extras</p>`;
+        html += `<p style="font-weight:700; margin:12px 0 6px; font-size:13px;">Extras</p>`;
         legacy.forEach(v => {
-            html += `<label style="display:flex; align-items:center; gap:12px; padding:12px; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:10px; cursor:pointer;"><input type="checkbox" class="v_opt_cb" value="${tqEsc(v)}" data-price="0" data-name="${tqEsc(v)}" style="width:18px; height:18px;"><span style="font-weight:500;">${tqEsc(v)}</span></label>`;
+            html += `<label class="qrm-opt-row"><input type="checkbox" class="v_opt_cb" value="${tqEsc(v)}" data-price="0" data-name="${tqEsc(v)}" style="width:16px; height:16px;"><span style="font-weight:600;">${tqEsc(v)}</span></label>`;
         });
     }
-    html += `<p id="tq_total" style="font-weight:700; text-align:right; margin:12px 0;"></p>`;
-    html += `<button onclick="confirmAdd()" style="width:100%; background:var(--primary); color:#fff; border:none; padding:15px; border-radius:12px; font-weight:bold; cursor:pointer; font-size:16px;">Add to Order</button>`;
-    html += `<button onclick="closeM()" style="width:100%; background:none; border:none; margin-top:10px; color:#94a3b8; cursor:pointer;">Cancel</button>`;
+    html += `<p id="tq_total" style="font-weight:800; text-align:right; margin:10px 0; color:#f97316;"></p>`;
+    html += `<button type="button" id="tqConfirmAddBtn" class="qrm-primary-btn" style="margin-top:4px;">Add to Order</button>`;
+    html += `<button type="button" class="qrm-ghost-btn qrm-close-modal-btn">Cancel</button>`;
     document.getElementById('vBody').innerHTML = html;
     document.getElementById('vModal').style.display = 'flex';
     document.querySelectorAll('#vBody input').forEach(el => el.addEventListener('change', tqUpdateTotal));
+    document.getElementById('tqConfirmAddBtn').addEventListener('click', confirmAdd);
     tqUpdateTotal();
 }
 
@@ -430,10 +353,13 @@ function tqSelection() {
     let price = hasRequiredSize ? 0 : parseFloat(tqPending.price);
     let sizeIds = [], sizeNames = [], addons = [];
     document.querySelectorAll('input.tq_size:checked').forEach(el => {
-        sizeIds.push(el.value); sizeNames.push(el.dataset.name); price += parseFloat(el.dataset.price || 0);
+        sizeIds.push(el.value);
+        sizeNames.push(el.dataset.name);
+        price += parseFloat(el.dataset.price || 0);
     });
     document.querySelectorAll('.v_opt_cb:checked').forEach(el => {
-        addons.push(el.dataset.name || el.value); price += parseFloat(el.dataset.price || 0);
+        addons.push(el.dataset.name || el.value);
+        price += parseFloat(el.dataset.price || 0);
     });
     return { sizeIds, sizeNames, addons, price };
 }
@@ -448,7 +374,8 @@ function confirmAdd() {
     const groups = tqOptionCache[tqPending.id] || [];
     for (const g of groups) {
         if (g.type === 'size' && g.required && !document.querySelector(`input[name="tq_size_${g.id}"]:checked`)) {
-            alert('Please choose: ' + g.name); return;
+            alert('Please choose: ' + g.name);
+            return;
         }
     }
     const sel = tqSelection();
@@ -461,6 +388,7 @@ function linePriceT(base, o) {
     if (o.type === 'percent') return Math.max(0, Math.round(base * (1 - o.amount / 100) * 100) / 100);
     return Math.max(0, Math.round((base - o.amount) * 100) / 100);
 }
+
 function pickOfferT(item, sizeIds, base) {
     let best = item.offer || null;
     const disc = (o, p) => !o ? 0 : (o.type === 'buyget' ? 0 : (o.type === 'percent' ? p * o.amount / 100 : Math.min(o.amount, p)));
@@ -473,7 +401,7 @@ function pickOfferT(item, sizeIds, base) {
     });
     return best;
 }
-// Buy X get Y: free units are separate lines at price 0, kept in step with the paid lines
+
 function syncFree() {
     cart = cart.filter(x => !x.auto_free);
     const extra = [];
@@ -481,19 +409,31 @@ function syncFree() {
         if (!x.buyget || !x.buyget.amount || !x.buyget.get_qty) return;
         const n = Math.floor(x.qty / x.buyget.amount) * x.buyget.get_qty;
         if (n <= 0) return;
-        extra.push({ key: 'free|' + x.key, id: x.buyget.free_item_id, name: 'Free: ' + x.buyget.free_name + ' (' + x.buyget.name + ')',
-                     price: 0, base: 0, qty: n, variants: [], size_ids: [], offer: null, buyget: null, auto_free: true, tax_free: 0 });
+        extra.push({
+            key: 'free|' + x.key,
+            id: x.buyget.free_item_id,
+            name: 'Free: ' + x.buyget.free_name + ' (' + x.buyget.name + ')',
+            price: 0,
+            base: 0,
+            qty: n,
+            variants: [],
+            size_ids: [],
+            offer: null,
+            buyget: null,
+            auto_free: true,
+            tax_free: 0
+        });
     });
     cart = cart.concat(extra);
 }
 
 function addToCart(item, variants, sizeIds = [], sizeNames = [], unitPrice = null) {
     const base = (unitPrice === null) ? parseFloat(item.price) : unitPrice;
-const o = pickOfferT(item, sizeIds, base);
-const price = linePriceT(base, o);
+    const o = pickOfferT(item, sizeIds, base);
+    const price = linePriceT(base, o);
     const label = sizeNames.join(' + ');
     const key = item.id + '|' + sizeIds.join(',') + '|' + variants.join(',');
-    let exist = cart.find(x => x.key === key);
+    let exist = cart.find(x => x.key === key && !x.auto_free);
     if (exist) {
         exist.qty++;
     } else {
@@ -501,21 +441,24 @@ const price = linePriceT(base, o);
             key: key,
             id: item.id,
             name: (item.item_name || item.name) + (label ? ' (' + label + ')' : ''),
-            price: price, base: base, offer: o, buyget: item.buyget || null,
+            price: price,
+            base: base,
+            offer: o,
+            buyget: item.buyget || null,
             variants: variants,
             size_ids: sizeIds,
             qty: 1,
-            tax_free: parseInt(item.is_tax_free || 0)
+            tax_free: parseInt(item.is_tax_free || 0, 10)
         });
     }
     render();
 }
 
 function updateQty(id, delta) {
-    // Card +/- changes the most recently added line of this item.
-    // To add another size or add-on combination, tap the item card to open its options.
     let itemIdx = -1;
-    cart.forEach((x, i) => { if (x.id == id) itemIdx = i; });
+    cart.forEach((x, i) => {
+        if (String(x.id) === String(id) && !x.auto_free) itemIdx = i;
+    });
     if (itemIdx > -1) {
         cart[itemIdx].qty += delta;
         if (cart[itemIdx].qty <= 0) cart.splice(itemIdx, 1);
@@ -543,52 +486,50 @@ function render() {
         totalItemsCount += i.qty;
         if (i.tax_free === 0) taxable += total;
 
-        let b    = document.getElementById('badge-' + i.id);
+        let b = document.getElementById('badge-' + i.id);
         let ctrl = document.getElementById('controls-' + i.id);
         let card = document.getElementById('card-' + i.id);
 
-        if (b)    { b.innerText = i.qty; b.style.display = 'flex'; }
+        if (b) { b.innerText = i.qty; b.style.display = 'flex'; }
         if (ctrl) { ctrl.style.display = 'flex'; ctrl.querySelector('.q-text').innerText = i.qty; }
         if (card) card.classList.add('selected');
 
-        html += `<div style="display:flex; justify-content:space-between; margin-bottom:15px; padding-bottom:10px; border-bottom:1px solid #f1f5f9;">
+        html += `<div class="qrm-cart-item">
                     <div>
-                        <div style="font-weight:600; font-size:14px; color:#1e293b;">${i.name}</div>
-                        <div style="font-size:12px; color:#64748b;">
-                            ${i.qty} x ${i.price.toFixed(2)}৳ 
-                            ${i.variants.length ? '<br>[' + i.variants.join(', ') + ']' : ''}
+                        <div style="font-weight:600; font-size:12.5px; color:#1e293b;">${tqEsc(i.name)}</div>
+                        <div style="font-size:11px; color:#64748b; margin-top:2px;">
+                            ${tqEsc(i.qty)} × ${Number(i.price).toFixed(2)}৳
+                            ${i.variants.length ? '<br><span style="color:#94a3b8;">(' + tqEsc(i.variants.join(', ')) + ')</span>' : ''}
                         </div>
                     </div>
-                    <div style="font-weight:700; color:#1e293b;">${total.toFixed(2)}৳</div>
+                    <div style="font-weight:700; font-size:12.5px; color:#1e293b; white-space:nowrap;">${total.toFixed(2)}৳</div>
                  </div>`;
     });
 
     document.getElementById('cart-list').innerHTML = cart.length
         ? html
-        : '<div style="text-align:center; color:#94a3b8; margin-top:50px;">Your cart is empty</div>';
+        : '<div style="text-align:center; color:#94a3b8; font-size:13px; margin-top:50px;">No items selected</div>';
 
-    let vat   = taxable * (TAX_RATE / 100);
-    let sc    = sub * (SC_RATE / 100);
+    let vat = taxable * (TAX_RATE / 100);
+    let sc = sub * (SC_RATE / 100);
     let grand = sub + vat + sc;
 
     if (cart.length > 0) {
         document.getElementById('cart-summary').innerHTML = `
-            <div style="display:flex; justify-content:space-between; font-size:14px; color:#64748b; margin-bottom:5px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#64748b; margin-bottom:5px;">
                 <span>Subtotal</span><span>${sub.toFixed(2)}৳</span>
             </div>
-            <div style="display:flex; justify-content:space-between; font-size:14px; color:#64748b; margin-bottom:5px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#64748b; margin-bottom:5px;">
                 <span>VAT (${TAX_RATE}%)</span><span>${vat.toFixed(2)}৳</span>
             </div>
-            <div style="display:flex; justify-content:space-between; font-size:14px; color:#64748b; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#64748b; margin-bottom:8px;">
                 <span>S. Charge (${SC_RATE}%)</span><span>${sc.toFixed(2)}৳</span>
             </div>
             <div class="total-box" style="display:flex; justify-content:space-between;">
                 <span>Total</span><span>${grand.toFixed(2)}৳</span>
             </div>
-            <button style="width:100%; background:var(--primary); color:#fff; border:none; padding:16px; border-radius:14px; font-weight:bold; margin-top:20px; cursor:pointer; font-size:16px;" 
-                    onclick="showOrderPreview()">
-                PLACE ORDER
-            </button>`;
+            <button type="button" class="qrm-primary-btn" id="qrmDesktopPlaceBtn">PLACE ORDER</button>`;
+        document.getElementById('qrmDesktopPlaceBtn').addEventListener('click', showOrderPreview);
     } else {
         document.getElementById('cart-summary').innerHTML = '';
     }
@@ -615,79 +556,82 @@ function showOrderPreview() {
         let total = i.price * i.qty;
         sub += total;
         if (i.tax_free === 0) taxable += total;
-        itemsHtml += `<div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:14px; border-bottom:1px solid #f1f5f9; padding-bottom:5px;">
-                        <span>${i.qty}x ${i.name} 
-                            ${i.variants.length ? '<br><small style="color:#64748b;">(' + i.variants.join(', ') + ')</small>' : ''}
+        itemsHtml += `<div style="display:flex; justify-content:space-between; margin-bottom:7px; font-size:12.5px; border-bottom:1px solid #e2e8f0; padding-bottom:5px;">
+                        <span>${tqEsc(i.qty)}× ${tqEsc(i.name)}
+                            ${i.variants.length ? '<br><small style="color:#64748b;">(' + tqEsc(i.variants.join(', ')) + ')</small>' : ''}
                         </span>
-                        <span style="font-weight:600;">${total.toFixed(2)}৳</span>
+                        <span style="font-weight:700;">${total.toFixed(2)}৳</span>
                       </div>`;
     });
 
-    let vat   = taxable * (TAX_RATE / 100);
-    let sc    = sub * (SC_RATE / 100);
+    let vat = taxable * (TAX_RATE / 100);
+    let sc = sub * (SC_RATE / 100);
     let grand = sub + vat + sc;
 
     let previewHtml = `
-        <div style="text-align:center; margin-bottom:20px;">
-            <span style="background:var(--primary); color:#fff; padding:4px 12px; border-radius:20px; font-size:11px; font-weight:bold;">
+        <div style="text-align:center; margin-bottom:14px;">
+            <span style="background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700;">
                 CONFIRM ORDER
             </span>
-            <h2 style="margin:10px 0 0 0; color:#1e293b;">
-                <?php echo esc_html($current_table->table_name); ?>
+            <h2 style="margin:8px 0 0 0; color:#1e293b; font-size:20px;">
+                <?php echo esc_js( $current_table->table_name ); ?>
             </h2>
         </div>
-        <div style="max-height:200px; overflow-y:auto; margin-bottom:15px; padding:10px; border:1px solid #f1f5f9; border-radius:10px;">
+        <div style="max-height:180px; overflow-y:auto; margin-bottom:12px; padding:10px; border:1px solid #e2e8f0; border-radius:8px; background:#f9fafb;">
             ${itemsHtml}
         </div>
-        <div style="background:#f8fafc; padding:15px; border-radius:12px; border:1px solid #e2e8f0;">
-            <div style="display:flex; justify-content:space-between; font-size:14px; color:#64748b; margin-bottom:5px;">
+        <div style="background:#f9fafb; padding:12px; border-radius:10px; border:1px solid #e2e8f0;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#64748b; margin-bottom:4px;">
                 <span>Subtotal:</span><span>${sub.toFixed(2)}৳</span>
             </div>
-            <div style="display:flex; justify-content:space-between; font-size:14px; color:#64748b; margin-bottom:5px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#64748b; margin-bottom:4px;">
                 <span>VAT (${TAX_RATE}%):</span><span>${vat.toFixed(2)}৳</span>
             </div>
-            <div style="display:flex; justify-content:space-between; font-size:14px; color:#64748b; margin-bottom:5px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#64748b; margin-bottom:6px;">
                 <span>S. Charge (${SC_RATE}%):</span><span>${sc.toFixed(2)}৳</span>
             </div>
-            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:18px; border-top:1px dashed #cbd5e1; padding-top:10px; margin-top:10px; color:#1e293b;">
+            <div style="display:flex; justify-content:space-between; font-weight:800; font-size:15.5px; border-top:1px dashed #cbd5e1; padding-top:8px; margin-top:6px;">
                 <span>Grand Total:</span>
-                <span style="color:var(--primary);">${grand.toFixed(2)}৳</span>
+                <span style="color:#f97316;">${grand.toFixed(2)}৳</span>
             </div>
         </div>
-        <div style="margin-top:14px; display:grid; gap:8px;">
-            <input id="tqName" type="text" maxlength="100" placeholder="Your name (optional)" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:10px; font-size:15px;">
-            <input id="tqPhone" type="tel" maxlength="20" placeholder="Mobile number (optional)" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:10px; font-size:15px;">
-            <div id="tqErr" style="color:#dc2626; font-size:13px; min-height:16px;"></div>
+        <div style="margin-top:10px; display:grid; gap:7px;">
+            <input id="tqName" class="qrm-modal-input" type="text" maxlength="100" placeholder="Your name (optional)">
+            <input id="tqPhone" class="qrm-modal-input" type="tel" maxlength="20" placeholder="Mobile number (optional)">
+            <div id="tqErr" style="color:#dc2626; font-size:12px; min-height:15px;"></div>
         </div>
-        <button id="finalConfirmBtn" onclick="processFinalOrder(${grand})" 
-                style="width:100%; background:#22c55e; color:#fff; border:none; padding:15px; border-radius:12px; font-weight:bold; margin-top:15px; cursor:pointer; font-size:16px;">
-            CONFIRM & SEND
-        </button>
-        <button onclick="closeM()" 
-                style="width:100%; background:none; border:none; margin-top:10px; color:#94a3b8; cursor:pointer;">
-            Keep Ordering
-        </button>`;
+        <button type="button" id="finalConfirmBtn" class="qrm-confirm-btn">CONFIRM &amp; SEND</button>
+        <button type="button" class="qrm-ghost-btn qrm-close-modal-btn">Keep Ordering</button>`;
 
     document.getElementById('vBody').innerHTML = previewHtml;
     document.getElementById('vModal').style.display = 'flex';
+    document.getElementById('finalConfirmBtn').addEventListener('click', function() {
+        processFinalOrder(grand);
+    });
 }
 
 function processFinalOrder(grandTotal) {
-    const custName  = (document.getElementById('tqName') ? document.getElementById('tqName').value : '').trim();
+    const custName = (document.getElementById('tqName') ? document.getElementById('tqName').value : '').trim();
     const custPhone = (document.getElementById('tqPhone') ? document.getElementById('tqPhone').value : '').replace(/\D/g, '');
     const errEl = document.getElementById('tqErr');
-    if (custName.length === 1) { if (errEl) errEl.textContent = 'Please enter a full name, or leave it empty.'; return; }
-    if (custPhone !== '' && !/^\d{8,15}$/.test(custPhone)) { if (errEl) errEl.textContent = 'Please enter a valid mobile number, or leave it empty.'; return; }
+    if (custName.length === 1) {
+        if (errEl) errEl.textContent = 'Please enter a full name, or leave it empty.';
+        return;
+    }
+    if (custPhone !== '' && !/^\d{8,15}$/.test(custPhone)) {
+        if (errEl) errEl.textContent = 'Please enter a valid mobile number, or leave it empty.';
+        return;
+    }
     if (errEl) errEl.textContent = '';
 
     const btn = document.getElementById('finalConfirmBtn');
     btn.disabled = true;
     btn.innerText = 'Processing...';
 
-    let sub     = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+    let sub = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
     let taxable = cart.filter(i => i.tax_free === 0).reduce((sum, i) => sum + (i.price * i.qty), 0);
-    let vatVal  = taxable * (TAX_RATE / 100);
-    let scVal   = sub * (SC_RATE / 100);
+    let vatVal = taxable * (TAX_RATE / 100);
+    let scVal = sub * (SC_RATE / 100);
 
     let processedCart = cart.filter(i => !i.auto_free).map(item => ({
         id: item.id,
@@ -703,8 +647,8 @@ function processFinalOrder(grandTotal) {
         type: 'POST',
         data: {
             action: 'place_qr_order',
-            restaurant_id: <?php echo intval($res_id); ?>,
-            table_id: <?php echo intval($current_table->id); ?>,
+            restaurant_id: <?php echo intval( $res_id ); ?>,
+            table_id: <?php echo intval( $current_table->id ); ?>,
             order_type: 'dine_in',
             order_source: 'qr',
             customer_name: custName,
@@ -719,17 +663,16 @@ function processFinalOrder(grandTotal) {
         success: function(response) {
             if (response.success) {
                 closeM();
-
                 document.getElementById('successPopup').style.display = 'flex';
 
                 let timeLeft = 3;
-                let timerEl  = document.getElementById('timer');
+                let timerEl = document.getElementById('timer');
                 let countdown = setInterval(function() {
                     timeLeft--;
                     timerEl.innerText = timeLeft;
                     if (timeLeft <= 0) {
                         clearInterval(countdown);
-                        window.location.href = "<?php echo home_url(); ?>";
+                        window.location.href = "<?php echo esc_url( home_url() ); ?>";
                     }
                 }, 1000);
             } else {
@@ -746,7 +689,33 @@ function processFinalOrder(grandTotal) {
     });
 }
 
-function closeM() { document.getElementById('vModal').style.display = 'none'; }
+function closeM() {
+    document.getElementById('vModal').style.display = 'none';
+}
+
+document.addEventListener('click', function(e) {
+    const stepBtn = e.target.closest('.qrm-step-btn');
+    if (stepBtn) {
+        e.stopPropagation();
+        updateQty(stepBtn.dataset.id, parseInt(stepBtn.dataset.delta, 10));
+        return;
+    }
+
+    if (e.target.closest('.qrm-close-modal-btn') || e.target.id === 'vModal') {
+        closeM();
+        return;
+    }
+
+    const card = e.target.closest('.item-card');
+    if (card && card.dataset.avail === '1') {
+        try {
+            const parsed = JSON.parse(card.dataset.item || '{}');
+            if (parsed && parsed.id) prepareItem(parsed);
+        } catch (err) {}
+    }
+});
+
+document.getElementById('mobile-order-btn').addEventListener('click', showOrderPreview);
 
 document.querySelectorAll('.cat-item').forEach(el => {
     el.onclick = function() {
@@ -754,10 +723,13 @@ document.querySelectorAll('.cat-item').forEach(el => {
         this.classList.add('active');
         let cat = this.dataset.cat;
         document.querySelectorAll('.item-card').forEach(c => {
-            c.style.display = (cat === 'all' || c.dataset.catId === cat) ? 'block' : 'none';
+            c.style.display = (cat === 'all' || c.dataset.catId === cat) ? 'flex' : 'none';
         });
     };
 });
+
+window.addEventListener('resize', render);
+render();
 </script>
 
 <?php wp_footer(); ?>

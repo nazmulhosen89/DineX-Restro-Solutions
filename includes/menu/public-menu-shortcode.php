@@ -9,7 +9,7 @@ function qrrs_render_public_menu( $atts ) {
     $restaurant_id = intval( $atts['restaurant_id'] );
 
     if ( ! $restaurant_id ) {
-        return '<p style="color:red; text-align:center;">Please provide a valid restaurant_id.</p>';
+        return '<p class="qrrs-menu-msg qrrs-menu-msg--error">Please provide a valid restaurant_id.</p>';
     }
 
     global $wpdb;
@@ -26,7 +26,7 @@ function qrrs_render_public_menu( $atts ) {
     ) );
 
     if ( empty( $items ) ) {
-        return '<p style="color:#666; text-align:center; padding:50px;">No menu items found for this restaurant.</p>';
+        return '<p class="qrrs-menu-msg qrrs-menu-msg--empty">No menu items found for this restaurant.</p>';
     }
 
     $grouped = [];
@@ -70,7 +70,7 @@ function qrrs_render_public_menu( $atts ) {
                     <?php if ( ! empty( $item->item_image ) ) : ?>
                         <img src="<?php echo esc_url( $item->item_image ); ?>" alt="<?php echo esc_attr( $item->item_name ); ?>">
                     <?php else : ?>
-                        <div style="display:flex; height:100%; align-items:center; justify-content:center; font-size:40px; background:#252525;">🍽️</div>
+                        <div class="qrrs-menu-placeholder">🍽️</div>
                     <?php endif; ?>
                 </div>
 

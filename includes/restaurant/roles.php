@@ -482,7 +482,7 @@ function qrrs_roles_render( $restaurant_id ) {
                     <div class="rl-card-foot">
                         <button type="button" class="rl-edit-btn rl-open-edit" data-role-key="<?php echo esc_attr( $r['key'] ); ?>">Edit</button>
 
-                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="rl-quick-toggle-form" style="margin:0;">
+                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="rl-quick-toggle-form rl-m0">
                             <input type="hidden" name="action" value="qrrs_role_save">
                             <input type="hidden" name="restaurant_id" value="<?php echo intval( $rid ); ?>">
                             <input type="hidden" name="role_key" value="<?php echo esc_attr( $r['key'] ); ?>">
@@ -566,7 +566,7 @@ function qrrs_roles_render( $restaurant_id ) {
 
                 <div>
                     <div class="rl-sec-head">
-                        <div class="rl-sec-label" style="margin:0;">Menus this role can open</div>
+                        <div class="rl-sec-label rl-m0">Menus this role can open</div>
                         <button type="button" class="rl-link-btn" id="rl-select-all-menus">Select all</button>
                     </div>
                     <div class="rl-menu-grid" id="rl-drawer-menus">
