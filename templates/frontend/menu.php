@@ -142,6 +142,9 @@ $items = $wpdb->get_results( $wpdb->prepare(
     <!-- Main Content: Items Grid -->
     <div class="main-content">
         <div class="table-sticky-header">
+            <?php if ( ! empty( $res_info->restaurant_logo ) ) : ?>
+                <img src="<?php echo esc_url( $res_info->restaurant_logo ); ?>" alt="<?php echo esc_attr( $res_info->restaurant_name ?? '' ); ?>" class="qrm-logo">
+            <?php endif; ?>
             <div>
                 <div class="qrm-table-title"><?php echo esc_html( $current_table->table_name ); ?></div>
                 <div class="qrm-res-sub"><?php echo esc_html( $res_info->restaurant_name ?? '' ); ?></div>
