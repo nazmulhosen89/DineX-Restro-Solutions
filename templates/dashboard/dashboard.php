@@ -143,7 +143,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                 <select onchange="location.href='?<?php echo $nav_qs; ?>&set_res=' + this.value" style="padding: 8px; border-radius: 6px; border: 1px solid #ddd; font-size: 13px; background: #fff; cursor: pointer;">
                     <option value="">-- Switch Restaurant --</option>
                     <?php 
-                    $all_res = $wpdb->get_results("SELECT id, restaurant_name FROM {$wpdb->prefix}qrrs_restaurants");
+                    $all_res = $wpdb->get_results("SELECT id, restaurant_name FROM {$wpdb->prefix}qrrs_restaurants WHERE status = 'active' ORDER BY restaurant_name ASC");
                     foreach ( $all_res as $res ) {
                         echo '<option value="'. $res->id .'" '. selected($active_res_id, $res->id, false) .'>'. esc_html($res->restaurant_name) .'</option>';
                     }
@@ -218,7 +218,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                         <p>Please select a restaurant to manage its data.</p>
                         <div class="res-selection-grid" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin-top: 30px; width: 100%;">';
                         
-                        $restaurants = $wpdb->get_results("SELECT id, restaurant_name, restaurant_logo FROM {$wpdb->prefix}qrrs_restaurants");
+                        $restaurants = $wpdb->get_results("SELECT id, restaurant_name, restaurant_logo FROM {$wpdb->prefix}qrrs_restaurants WHERE status = 'active' ORDER BY restaurant_name ASC");
                         
                         foreach ($restaurants as $res) {
                             $logo_src = !empty($res->restaurant_logo) ? $res->restaurant_logo : $default_img_url;
@@ -231,12 +231,20 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                 echo '</div></div>';
             } else {
                 if ( ! empty( $is_settings ) ) {
-                    echo '<div style="display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px;">';
+                    // icons for each settings section (shown before the label)
+                    $set_icons = [
+                        'restaurants' => '🏪', 'staff' => '👥', 'online' => '🛵', 'offers' => '🎁',
+                        'roles' => '🔐', 'services' => '🛎️', 'setup' => '⚙️', 'menu-import' => '📥', 'license' => '🪪',
+                    ];
+                    echo '<nav class="qrrs-set-tabs" aria-label="Settings sections">';
                     foreach ( $settings_sections as $key => $info ) {
-                        $on = ( $key === $settings_sub );
-                        echo '<a href="' . esc_url( add_query_arg( [ 'tab' => 'settings', 'set' => $key ], home_url( '/restaurant-dashboard/' ) ) ) . '" style="padding:9px 16px; border-radius:8px; text-decoration:none; font-weight:600; font-size:14px; border:1px solid ' . ( $on ? '#2563eb' : '#cbd5e1' ) . '; background:' . ( $on ? '#eff6ff' : '#fff' ) . '; color:' . ( $on ? '#1d4ed8' : '#334155' ) . ';">' . esc_html( $info[0] ) . '</a>';
+                        $on   = ( $key === $settings_sub );
+                        $href = add_query_arg( [ 'tab' => 'settings', 'set' => $key ], home_url( '/restaurant-dashboard/' ) );
+                        echo '<a href="' . esc_url( $href ) . '" class="qrrs-set-tab' . ( $on ? ' is-active' : '' ) . '"' . ( $on ? ' aria-current="page"' : '' ) . '>'
+                            . '<span class="qrrs-set-tab-ico" aria-hidden="true">' . esc_html( $set_icons[ $key ] ?? '•' ) . '</span>'
+                            . '<span class="qrrs-set-tab-txt">' . esc_html( $info[0] ) . '</span></a>';
                     }
-                    echo '</div>';
+                    echo '</nav>';
                 }
 
                 if ( function_exists( 'qrrs_tab_allowed' ) && ! qrrs_tab_allowed( $current_tab ) ) { $current_tab = 'denied'; }
