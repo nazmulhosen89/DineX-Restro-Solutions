@@ -885,3 +885,97 @@ html body #waiter-terminal-ultra:not([data-theme="light"]) .live-status {
     font-size: 17px; font-weight: 800; color: var(--wt-text);
 }
 #waiter-terminal-ultra .wt-att-body > div { margin-bottom: 12px; max-width: 100% !important; }
+
+
+.wt-pf-frame{
+    /* margin: 0 auto; */
+    width: 50%;
+    height: 70dvh;
+    align-items: center;
+    content: center;
+    justify-content: center;
+    padding: 30px;
+    border-radius: 12px;
+    background: var(--wt-surface);
+}
+.wt-pf-frame .qrrs-pf-grid{
+    padding: 30px;
+}
+
+
+
+/* ==========================================================================
+   WAITER PANEL: the classes that replace the page's old inline styles.
+   Paste at the END of waiter-pro.css (the same look as before, now in CSS).
+   ========================================================================== */
+.wt-s-01 { color:#90EE90; font-weight:bold; text-transform:uppercase; }
+.wt-s-02 { position:relative; }
+.wt-s-03 { border:0; border-top:1px solid rgba(255,255,255,0.05); margin:5px 0; }
+.wt-s-04 { font-size: 9px; opacity: 0.6; }
+.wt-s-05 { color:var(--wt-cyan); font-weight:bold; }
+.wt-s-06 { font-size:9px; opacity:0.8; margin-top:2px; }
+.wt-s-07 { background:#22c55e; color:#fff; font-size:9px; padding:2px 6px; border-radius:4px; margin-left:5px; }
+.wt-s-08 { text-align:right }
+.wt-s-09 { font-size:9px; opacity:0.7; }
+.wt-s-10 { font-size:11px; }
+.wt-s-11 { display:flex; align-items:center; gap:5px; }
+.wt-s-12 { background:#22c55e; color:#fff; }
+.wt-s-13 { color:#dc2626; border-color:#fecaca; }
+.wt-s-14 { background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+.wt-s-15 { text-align:center; color: #94a3b8; font-size: 12px; padding: 5px; width:100%; }
+.wt-s-16 { width:100%; text-align:center; color: #38bdf8; font-size: 12px; padding-bottom: 10px; }
+.wt-s-17 { font-size:28px;margin-bottom:8px; }
+.wt-s-18 { color:#94a3b8; }
+.wt-s-19 { display:block;font-size:11px;opacity:.5;margin-top:4px; }
+.wt-s-20 { display:inline-block; margin-top: 6px; padding: 2px 6px; font-size: 10px; background: #fee2e2; color: #ef4444; border-radius: 4px; font-weight: bold; }
+.wt-s-21 { display:inline-block; margin-top: 6px; padding: 2px 6px; font-size: 10px; background: #dcfce7; color: #22c55e; border-radius: 4px; font-weight: bold; }
+.wt-s-22 { grid-column:1/-1;text-align:center;padding:40px;opacity:.5; }
+.wt-s-23 { display:flex;align-items:center;gap:12px; }
+.wt-s-24 { font-size:22px; }
+.wt-s-25 { grid-column:1/-1;text-align:center;padding:60px;opacity:.5; }
+.wt-s-26 { text-align:center;color:#94a3b8;margin-top:40px;font-size:13px; }
+.wt-s-27 { color:red;padding:20px;grid-column:1/-1; }
+.wt-s-28 { '+(qty>0?'display:flex':'')+' }
+.wt-s-29 { font-size:0 }
+.wt-s-30 { display:flex;align-items:center;gap:6px; }
+.wt-s-31 { text-decoration:line-through;color:#94a3b8;font-size:12px; }
+.wt-s-32 { color:#dc2626; }
+.wt-s-33 { background:#fef3c7;color:#92400e;font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px; }
+.wt-s-34 { margin:0 0 15px 0; }
+.wt-s-35 { font-weight:700;margin:12px 0 6px; }
+.wt-s-36 { display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;cursor:pointer; }
+.wt-s-37 { display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;cursor:pointer; }
+.wt-s-38 { font-weight:500; }
+.wt-s-39 { margin-left:auto;text-align:right; }
+.wt-s-40 { text-decoration:line-through;color:#94a3b8;font-size:12px;margin-right:6px; }
+.wt-s-41 { font-weight:800;color:#dc2626; }
+.wt-s-42 { font-weight:700; }
+.wt-s-43 { display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px;cursor:pointer; }
+.wt-s-44 { width:20px;height:20px;accent-color:var(--primary); }
+.wt-s-45 { margin-left:auto;color:#64748b; }
+.wt-s-46 { font-weight:700;text-align:right;margin:12px 0; }
+.wt-s-47 { width:100%;background:var(--primary);color:#fff;border:none;padding:15px;border-radius:12px;font-weight:bold;margin-top:10px;cursor:pointer; }
+.wt-s-48 { width:100%;background:none;border:none;margin-top:8px;color:#94a3b8;cursor:pointer; }
+.wt-s-49 { text-decoration:line-through;color:#94a3b8;font-size:14px;margin-right:8px; }
+.wt-s-50 { color:#dc2626;font-size:18px;font-weight:800; }
+.wt-s-51 { text-align:right; }
+.wt-s-52 { display:flex;gap:6px;justify-content:flex-end;margin-top:4px; }
+.wt-s-53 { width:26px;height:26px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer; }
+.wt-s-54 { font-size:10px;color:#94a3b8;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px; }
+.wt-s-55 { opacity:0.55; }
+.wt-s-56 { '+(isAdd?'color:#8b5cf6;':'')+' }
+.wt-s-57 { border-top:2px dashed #e2e8f0;margin:10px 0; }
+.wt-s-58 { font-size:10px;color:#8b5cf6;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px; }
+.wt-s-59 { background:#8b5cf6; }
+.wt-s-60 { background:'+btnColor+'; }
+.wt-s-61 { display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px;border-bottom:1px solid #f1f5f9;padding-bottom:5px; }
+.wt-s-62 { font-weight:600; }
+.wt-s-63 { margin:0 0 15px 0;border-bottom:2px solid var(--primary);padding-bottom:10px; }
+.wt-s-64 { max-height:260px;overflow-y:auto;margin-bottom:15px; }
+.wt-s-65 { background:#f8fafc;padding:14px;border-radius:10px; }
+.wt-s-66 { display:flex;justify-content:space-between;font-size:13px; }
+.wt-s-67 { display:flex;justify-content:space-between;font-weight:bold;font-size:18px;margin-top:8px;color:var(--primary); }
+.wt-s-68 { margin-top:14px;display:grid;gap:8px; }
+.wt-s-69 { font-size:12px;color:#64748b; }
+.wt-s-70 { padding:10px;border:1px solid #cbd5e1;border-radius:10px; }
+.wt-s-71 { width:100%;background:#22c55e;color:#fff;border:none;padding:14px;border-radius:12px;font-weight:bold;margin-top:14px;cursor:pointer;font-size:15px; }
