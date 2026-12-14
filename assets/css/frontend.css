@@ -842,3 +842,226 @@
     .qrrs-set-tab, .qrrs-set-tab-ico { transition: none !important; }
     .qrrs-set-tab:hover, .qrrs-set-tab:hover .qrrs-set-tab-ico { transform: none; }
 }
+
+
+/* ==========================================================================
+   PROFILE (dashboard): your photo, your details, your NID and your password.
+   Colours come from the dashboard tokens (--dx-*), so it follows the theme
+   button in light and dark. Four screen sizes:
+     general        below 576px  phone: one column, the photo card on top
+     min-width 576  large phone: two fields per row
+     min-width 768  tablet: the NID images side by side
+     min-width 992  desktop: photo card on the left, form on the right
+   ========================================================================== */
+
+/* ---------- colours: a full light palette, and a full dark palette ---------- */
+.qrrs-pf-wrap {
+    --pf-bg: #f4f6fb;
+    --pf-surface: #ffffff;
+    --pf-surface-2: #f1f5f9;
+    --pf-border: #e2e8f0;
+    --pf-border-strong: #cbd5e1;
+    --pf-text: #0f172a;
+    --pf-muted: #64748b;
+    --pf-accent: #ea580c;
+    --pf-accent-soft: rgba(234, 88, 12, .12);
+    --pf-shadow: 0 8px 22px rgba(15, 23, 42, .08);
+    background: var(--pf-bg);
+    border-radius: 20px;
+}
+:root[data-theme="dark"] .qrrs-pf-wrap,
+[data-theme="dark"] .qrrs-pf-wrap,
+.qrrs-pf-wrap.is-dark {
+    --pf-bg: #0b0f17;
+    --pf-surface: #141a26;
+    --pf-surface-2: #1b2331;
+    --pf-border: rgba(255, 255, 255, .10);
+    --pf-border-strong: rgba(255, 255, 255, .18);
+    --pf-text: #f8fafc;
+    --pf-muted: #94a3b8;
+    --pf-accent: #f97316;
+    --pf-accent-soft: rgba(249, 115, 22, .16);
+    --pf-shadow: 0 12px 28px -14px rgba(0, 0, 0, .75);
+}
+
+
+.qrrs-pf-wrap { background: var(--pf-bg); border-radius: 20px; color: var(--pf-text); font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.qrrs-pf-form { margin: 0; }
+
+.qrrs-pf-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
+/* ---------- the side card (photo, role, restaurant) ---------- */
+.qrrs-pf-side {
+    background: var(--pf-surface); border: 1px solid var(--pf-border); border-radius: 20px;
+    padding: 22px 18px; text-align: center; box-shadow: var(--pf-shadow);
+    display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0;
+}
+.qrrs-pf-photo-box {
+    width: 136px; height: 136px; border-radius: 50%; padding: 4px; position: relative;
+    background: conic-gradient(from 200deg, var(--pf-accent), #f59e0b, var(--pf-accent));
+    box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--pf-accent) 60%, transparent);
+}
+.qrrs-pf-photo, .qrrs-pf-initial {
+    width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: flex; align-items: center; justify-content: center;
+    border: 4px solid var(--pf-surface); background: var(--pf-surface-2);
+}
+.qrrs-pf-initial { font-size: 48px; font-weight: 900; color: var(--pf-accent); }
+.qrrs-pf-badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.qrrs-pf-pill {
+    display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    letter-spacing: .04em; text-transform: uppercase; color: #fff;
+    background: linear-gradient(135deg, var(--pf-accent), color-mix(in srgb, var(--pf-accent) 70%, #f59e0b));
+}
+.qrrs-pf-chip {
+    display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    color: var(--pf-muted); background: var(--pf-surface-2); border: 1px solid var(--pf-border);
+}
+
+/* ---------- the main form card ---------- */
+.qrrs-pf-main {
+    background: var(--pf-surface); border: 1px solid var(--pf-border); border-radius: 20px;
+    padding: 22px 20px; box-shadow: var(--pf-shadow); min-width: 0;
+}
+.qrrs-pf-head h3 { margin: 0; font-size: 18px; font-weight: 800; color: var(--pf-text); }
+.qrrs-pf-head p { margin: 4px 0 0; font-size: 13px; color: var(--pf-muted); }
+.qrrs-pf-section-title {
+    margin: 26px 0 12px; padding-top: 18px; border-top: 1px dashed var(--pf-border);
+    font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--pf-accent);
+}
+.qrrs-pf-hint, .qrrs-pf-hint-block { font-size: 12px; color: var(--pf-muted); font-weight: 500; }
+.qrrs-pf-hint-block { margin: -4px 0 12px; }
+
+.qrrs-pf-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+.qrrs-pf-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.qrrs-pf-field--full { grid-column: 1 / -1; }
+.qrrs-pf-label { font-size: 12.5px; font-weight: 700; color: var(--pf-text); }
+.qrrs-pf-input {
+    width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 12px; box-sizing: border-box;
+    border: 1px solid var(--pf-border-strong); background: var(--pf-surface-2); color: var(--pf-text); font-size: 14.5px;
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.qrrs-pf-input:hover { border-color: color-mix(in srgb, var(--pf-accent) 50%, var(--pf-border-strong)); }
+.qrrs-pf-input:focus { outline: none; border-color: var(--pf-accent); box-shadow: 0 0 0 3px var(--pf-accent-soft); }
+.qrrs-pf-input.is-readonly { background: var(--pf-surface-2); color: var(--pf-muted); cursor: not-allowed; }
+.qrrs-pf-textarea { resize: vertical; min-height: 84px; }
+
+/* ---------- the NID cards ---------- */
+.qrrs-pf-nid-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.qrrs-pf-nid {
+    border: 1px dashed var(--pf-border-strong); border-radius: 16px; padding: 14px; background: var(--pf-surface-2);
+    display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.qrrs-pf-nid-label { font-size: 12.5px; font-weight: 800; color: var(--pf-text); }
+.qrrs-pf-nid-thumb {
+    width: 100%; aspect-ratio: 1.6 / 1; border-radius: 12px; overflow: hidden; background: var(--pf-bg);
+    border: 1px solid var(--pf-border); display: flex; align-items: center; justify-content: center;
+}
+.qrrs-pf-nid-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qrrs-pf-nid-thumb span { font-size: 12.5px; color: var(--pf-muted); }
+.qrrs-pf-nid-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.qrrs-pf-link { font-size: 12.5px; font-weight: 700; color: var(--pf-accent); text-decoration: none; }
+.qrrs-pf-link:hover { text-decoration: underline; }
+
+/* ---------- buttons ---------- */
+.qrrs-pf-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 18px;
+    border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; border: 1px solid transparent;
+    transition: transform .15s ease, filter .15s ease, border-color .15s ease, color .15s ease, background-color .15s ease;
+}
+.qrrs-pf-btn:active { transform: scale(.97); }
+.qrrs-pf-btn:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
+.qrrs-pf-btn--ghost { width: 100%; color: var(--pf-text); background: var(--pf-surface); border-color: var(--pf-border-strong); }
+.qrrs-pf-btn--ghost:hover { border-color: var(--pf-accent); color: var(--pf-accent); }
+.qrrs-pf-nid-actions .qrrs-pf-btn--ghost { width: auto; min-height: 36px; font-size: 13px; padding: 0 14px; }
+.qrrs-pf-btn--primary {
+    color: #fff; background: linear-gradient(135deg, var(--pf-accent), color-mix(in srgb, var(--pf-accent) 70%, #f59e0b));
+    box-shadow: 0 12px 24px -14px var(--pf-accent);
+}
+.qrrs-pf-btn--primary:hover { filter: brightness(1.06); }
+.qrrs-pf-actions { display: flex; justify-content: flex-end; margin-top: 22px; }
+.qrrs-pf-actions .qrrs-pf-btn { width: 100%; }
+
+/* ---------- messages ---------- */
+.qrrs-pf-msg {
+    padding: 12px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 700; margin-bottom: 14px;
+    border: 1px solid transparent; animation: qrrsPfIn .3s ease both;
+}
+.qrrs-pf-msg--ok { color: #15803d; background: rgba(22, 163, 74, .12); border-color: rgba(22, 163, 74, .3); }
+.qrrs-pf-msg--error { color: #b91c1c; background: rgba(220, 38, 38, .10); border-color: rgba(220, 38, 38, .3); }
+.is-hidden { display: none !important; }
+
+@keyframes qrrsPfIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ==========================================================================
+   SCREEN SIZES
+   ========================================================================== */
+
+/* 576px and up: two fields per row */
+@media (min-width: 576px) {
+    .qrrs-pf-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qrrs-pf-row .qrrs-pf-field--full { grid-column: 1 / -1; }
+    .qrrs-pf-side { flex-direction: row; text-align: left; flex-wrap: wrap; justify-content: flex-start; }
+    .qrrs-pf-badges { justify-content: flex-start; }
+    .qrrs-pf-actions .qrrs-pf-btn { width: auto; min-width: 180px; }
+}
+
+/* 768px and up: tablet: the NID images side by side */
+@media (min-width: 768px) {
+    .qrrs-pf-nid-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qrrs-pf-main { padding: 26px 28px; }
+}
+
+/* 992px and up: desktop: side card on the left, form on the right */
+@media (min-width: 992px) {
+    .qrrs-pf-grid { grid-template-columns: 260px minmax(0, 1fr); align-items: start; gap: 22px; }
+    .qrrs-pf-side { position: sticky; top: 16px; flex-direction: column; align-items: center; text-align: center; padding: 26px 20px; }
+    .qrrs-pf-badges { justify-content: center; }
+    .qrrs-pf-photo-box { width: 160px; height: 160px; }
+    .qrrs-pf-initial { font-size: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .qrrs-pf-msg, .qrrs-pf-btn, .qrrs-pf-input { animation: none !important; transition: none !important; }
+}
+
+/* ==========================================================================
+   FIXES: no sideways scrollbar, the photo buttons look like buttons, and the
+   picked file is hidden behind its button.
+   ========================================================================== */
+.qrrs-pf-wrap { max-width: 100%; overflow-x: hidden; }
+.qrrs-pf-wrap *, .qrrs-pf-wrap *::before, .qrrs-pf-wrap *::after { box-sizing: border-box; }
+.qrrs-pf-wrap .qrrs-pf-grid > *, .qrrs-pf-wrap .qrrs-pf-row > *, .qrrs-pf-wrap .qrrs-pf-nid-row > * { min-width: 0; max-width: 100%; }
+.qrrs-pf-wrap .qrrs-pf-input, .qrrs-pf-wrap img { max-width: 100%; }
+.qrrs-pf-pick { cursor: pointer; text-align: center; }
+.qrrs-pf-pick:hover { border-color: var(--pf-accent); color: var(--pf-accent); }
+.qrrs-pf-file { display: none !important; }
+
+/* ==========================================================================
+   LAYOUT FIX: the page stays in its own box, the headings sit above the form,
+   and the NID pictures are a small, even size.
+   ========================================================================== */
+.qrrs-pf-wrap, .qrrs-pf-form, .qrrs-pf-grid, .qrrs-pf-main, .qrrs-pf-side { display: block; width: 100%; }
+.qrrs-pf-grid { display: grid; }
+.qrrs-pf-main { position: relative; }
+.qrrs-pf-head { display: block; position: relative; margin-bottom: 18px; }
+.qrrs-pf-head h3 { position: static; margin: 0 0 4px; }
+.qrrs-pf-head p { position: static; margin: 0; }
+.qrrs-pf-row { position: relative; margin-top: 0; }
+
+.qrrs-pf-nid-thumb {
+    position: relative; width: 100%; height: 140px; max-height: 140px; aspect-ratio: auto;
+    border-radius: 12px; overflow: hidden; background: var(--pf-bg);
+    border: 1px solid var(--pf-border); display: flex; align-items: center; justify-content: center;
+}
+.qrrs-pf-nid-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: cover; display: block; }
+.qrrs-pf-nid-thumb img.is-hidden { display: none !important; }
+.qrrs-pf-nid-empty { font-size: 12.5px; color: var(--pf-muted); }
+.qrrs-pf-nid-empty.is-hidden { display: none !important; }
+.qrrs-pf-nid-row, .qrrs-pf-nid { max-width: 100%; }
+
+@media (min-width: 768px) {
+    .qrrs-pf-nid-thumb { height: 150px; max-height: 150px; }
+}
+@media (min-width: 992px) {
+    .qrrs-pf-nid-thumb { height: 160px; max-height: 160px; }
+}
