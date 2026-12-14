@@ -121,7 +121,7 @@ $has_item_type = in_array('item_type', $item_cols);
         <div class="h-left">
             <div class="app-icon">W</div>
             <div class="brand-info">
-                <h1>Waiter Terminal for <span style="color:#90EE90; font-weight:bold; text-transform:uppercase;"><?php echo esc_html( function_exists( 'qrrs_restaurant_name' ) ? qrrs_restaurant_name( $user_res_id ) : '' ); ?></span> </h1>
+                <h1>Waiter Terminal for <span class="wt-s-01"><?php echo esc_html( function_exists( 'qrrs_restaurant_name' ) ? qrrs_restaurant_name( $user_res_id ) : '' ); ?></span> </h1>
                 <div class="live-status"><span class="dot"></span> System Online</div>
             </div>
         </div>
@@ -129,7 +129,7 @@ $has_item_type = in_array('item_type', $item_cols);
             <div id="sound-btn" onclick="enableSound()" class="sound-toggle off" title="Click to enable sound">🔇</div>
             <div class="clock" id="live-clock">00:00:00</div>
 
-            <div class="kitchen-user-nav" style="position:relative;">
+            <div class="kitchen-user-nav wt-s-02">
                 <div class="user-chip-premium" onclick="jQuery('#user-dropdown').toggle();">
                     <div class="u-avatar-premium">
                         <?php echo strtoupper(substr($current_user->display_name, 0, 1)); ?>
@@ -148,7 +148,7 @@ $has_item_type = in_array('item_type', $item_cols);
                     <a href="?tab=profile"><span>👤</span> Profile Settings</a>
                     <a href="#" id="wt-open-att"><span>🕒</span> Attendance</a>
                     <a href="?tab=terminal"><span>📊</span> My Performance</a>
-                    <hr style="border:0; border-top:1px solid rgba(255,255,255,0.05); margin:5px 0;">
+                    <hr class="wt-s-03">
                     <a href="<?php echo wp_logout_url(home_url('/restaurant-login/')); ?>" class="logout-link">
                         <span>👋</span> Logout
                     </a>
@@ -157,7 +157,7 @@ $has_item_type = in_array('item_type', $item_cols);
         </div>
     </div>
 <?php if ( $current_tab == 'profile' ): ?>
-        <div style="max-width: 800px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 12px; color: #333;">
+        <div class="wt-pf-frame">
             <?php 
             $profile_path = QRRS_PATH . 'includes/user/profile.php';
             if ( file_exists( $profile_path ) ) include $profile_path;
@@ -207,11 +207,11 @@ $has_item_type = in_array('item_type', $item_cols);
                 <div class="floor-table <?php echo $is_inactive ? 'is-inactive' : ($is_occupied ? 'is-busy' : 'is-free'); ?>" <?php echo $is_inactive ? 'style="opacity:.45;"' : ''; ?>
                     <?php if (!$is_occupied && !$is_inactive) echo 'onclick="openPopup(\'new\',null,\''.esc_js($table->table_name).'\')"'; ?>>
                     <div class="table-name"><?php echo esc_html($table->table_name); ?></div>
-                        <div style="font-size: 9px; opacity: 0.6;">🪑 Cap: <?php echo intval($table->capacity); ?></div>
+                        <div class="wt-s-04">🪑 Cap: <?php echo intval($table->capacity); ?></div>
 
                         <?php if ($is_occupied): ?>
-                            <div class="table-status" style="color:var(--wt-cyan); font-weight:bold;"><?php echo ucfirst($table->order_status); ?></div>
-                            <div class="table-user" style="font-size:9px; opacity:0.8; margin-top:2px;">👤 <?php echo esc_html($user_label); ?></div>
+                            <div class="table-status wt-s-05"><?php echo ucfirst($table->order_status); ?></div>
+                            <div class="table-user wt-s-06">👤 <?php echo esc_html($user_label); ?></div>
                         <?php else: ?>
                             <div class="table-status"><?php echo $is_inactive ? 'Inactive' : 'Vacant'; ?></div>
                             <div class="add-mark">+</div>
@@ -271,14 +271,14 @@ $has_item_type = in_array('item_type', $item_cols);
                         $current_local_time = $local_now->getTimestamp(); // Database object timestamp integration
                         if (($current_local_time - $order_time) < 300): 
                         ?>
-                            <span class="new-tag-pulse" style="background:#22c55e; color:#fff; font-size:9px; padding:2px 6px; border-radius:4px; margin-left:5px;">NEW</span>
+                            <span class="new-tag-pulse wt-s-07">NEW</span>
                         <?php endif; ?>
                     </span>
-                    <div style="text-align:right">
+                    <div class="wt-s-08">
                         <span class="task-id">#ORD-<?php echo $order_id; ?></span><br>
-                        <span style="font-size:9px; opacity:0.7;">👤 <?php echo $order->waiter_id == 0 ? 'Customer (QR)' : esc_html($order->waiter_name); ?></span>
+                        <span class="wt-s-09">👤 <?php echo $order->waiter_id == 0 ? 'Customer (QR)' : esc_html($order->waiter_name); ?></span>
                         <?php $__due = function_exists( 'qrrs_ready_due_ts_by_id' ) ? qrrs_ready_due_ts_by_id( $order_id ) : 0; if ( $__due ) : ?>
-                        <br><span class="qrrs-cd" data-due="<?php echo intval( $__due ); ?>" data-now="<?php echo time(); ?>" style="font-size:11px;"></span>
+                        <br><span class="qrrs-cd" data-due="<?php echo intval( $__due ); ?>" data-now="<?php echo time(); ?>" class="wt-s-10"></span>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -301,7 +301,7 @@ $has_item_type = in_array('item_type', $item_cols);
                     ?>
                         <div class="t-row <?php echo $is_done ? 'item-done' : ''; ?>">
                             <span><?php echo esc_html($it->item_name); ?></span>
-                            <div style="display:flex; align-items:center; gap:5px;">
+                            <div class="wt-s-11">
                                 <?php if ($is_done): ?>
                                     <span class="item-done-badge">✓</span>
                                 <?php endif; ?>
@@ -318,7 +318,7 @@ $has_item_type = in_array('item_type', $item_cols);
                             ?>
                                 <div class="t-row t-row-add <?php echo $is_done ? 'item-done' : ''; ?>">
                                     <span><?php echo esc_html($it->item_name); ?></span>
-                                    <div style="display:flex; align-items:center; gap:5px;">
+                                    <div class="wt-s-11">
                                         <?php if ($is_done): ?>
                                             <span class="item-done-badge">✓</span>
                                         <?php endif; ?>
@@ -332,18 +332,18 @@ $has_item_type = in_array('item_type', $item_cols);
 
                 <div class="task-footer">
                     <?php if ( $status === 'awaiting_verification' ) : ?>
-                        <button class="btn-action" style="background:#22c55e; color:#fff;" onclick="reviewWaiterQrOrder(<?php echo $order_id; ?>, 'approve')">✓ ACCEPT QR ORDER</button>
-                        <button class="btn-sm" style="color:#dc2626; border-color:#fecaca;" onclick="reviewWaiterQrOrder(<?php echo $order_id; ?>, 'cancel')">Cancel</button>
+                        <button class="btn-action wt-s-12" onclick="reviewWaiterQrOrder(<?php echo $order_id; ?>, 'approve')">✓ ACCEPT QR ORDER</button>
+                        <button class="btn-sm wt-s-13" onclick="reviewWaiterQrOrder(<?php echo $order_id; ?>, 'cancel')">Cancel</button>
                     <?php elseif ( $status === 'pending' ) : ?>
-                        <button class="btn-edit-order" 
-                            style="background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);"
+                        <button class="btn-edit-order wt-s-14" 
+                           
                             onclick="handleEditClick(<?php echo $order_id; ?>, '<?php echo esc_js($order->table_name); ?>', '<?php echo $status; ?>', <?php echo $order->waiter_id; ?>)">
                             ✏️ Edit Order
                         </button>
-                        <div class="pending-status-notice" style="text-align:center; color: #94a3b8; font-size: 12px; padding: 5px; width:100%;">⏳ Waiting for Kitchen...</div>
+                        <div class="pending-status-notice wt-s-15">⏳ Waiting for Kitchen...</div>
                     
                     <?php elseif ($status === 'processing'): ?>
-                        <div class="kitchen-loader" style="width:100%; text-align:center; color: #38bdf8; font-size: 12px; padding-bottom: 10px;">👨‍🍳 Cooking in progress...</div>
+                        <div class="kitchen-loader wt-s-16">👨‍🍳 Cooking in progress...</div>
                     
                     <?php elseif ($status === 'ready'): ?>
                         <button class="btn-action deliver pulse-btn" onclick="changeStatus(<?php echo $order_id; ?>, 'served')">🚀 SERVED NOW</button>
@@ -392,20 +392,20 @@ $has_item_type = in_array('item_type', $item_cols);
                             $style_attr = ($is_occupied || $is_inactive) ? 'style="opacity: 0.55; cursor: not-allowed; border: 1px dashed #ef4444;"' : 'style="cursor: pointer;"';
                     ?>
                     <div class="<?php echo $box_class; ?>" <?php echo $style_attr; ?> <?php echo $onclick_attr; ?>>
-                        <div style="font-size:28px;margin-bottom:8px;">🪑</div>
-                        <strong><?php echo esc_html($t->table_name); ?></strong><?php if ($is_inactive) echo ' <small style="color:#94a3b8;">(Inactive)</small>'; ?>
-                        <span style="display:block;font-size:11px;opacity:.5;margin-top:4px;">Capacity: <?php echo intval($t->capacity); ?></span>
+                        <div class="wt-s-17">🪑</div>
+                        <strong><?php echo esc_html($t->table_name); ?></strong><?php if ($is_inactive) echo ' <small class="wt-s-18">(Inactive)</small>'; ?>
+                        <span class="wt-s-19">Capacity: <?php echo intval($t->capacity); ?></span>
                         
                         <?php if ($is_occupied): ?>
-                            <span style="display:inline-block; margin-top: 6px; padding: 2px 6px; font-size: 10px; background: #fee2e2; color: #ef4444; border-radius: 4px; font-weight: bold;">Occupied</span>
+                            <span class="wt-s-20">Occupied</span>
                         <?php else: ?>
-                            <span style="display:inline-block; margin-top: 6px; padding: 2px 6px; font-size: 10px; background: #dcfce7; color: #22c55e; border-radius: 4px; font-weight: bold;">Available</span>
+                            <span class="wt-s-21">Available</span>
                         <?php endif; ?>
                     </div>
                     <?php 
                         endforeach;
                     else:
-                        echo '<div style="grid-column:1/-1;text-align:center;padding:40px;opacity:.5;">No tables found right now.</div>';
+                        echo '<div class="wt-s-22">No tables found right now.</div>';
                     endif; 
                     ?>
                 </div>
@@ -414,7 +414,7 @@ $has_item_type = in_array('item_type', $item_cols);
             <div id="popup-step-2" style="display:none;height:100%;">
                 <div class="order-interface">
                     <div class="order-topbar">
-                        <div style="display:flex;align-items:center;gap:12px;">
+                        <div class="wt-s-23">
                             <button id="topbar-back-btn" onclick="goBackToStep1()" class="back-btn" style="display:none;">← Change Table</button>
                             <div class="table-pill" id="topbar-pill">Table: --</div>
                             <span id="topbar-mode-badge" class="mode-badge"></span>
@@ -424,18 +424,18 @@ $has_item_type = in_array('item_type', $item_cols);
                     <div class="menu-layout">
                         <div class="cat-sidebar" id="cat-sidebar">
                             <div class="cat-item-w active" onclick="filterCat('all',this)">
-                                <div style="font-size:22px;">🏠</div><h4>ALL</h4>
+                                <div class="wt-s-24">🏠</div><h4>ALL</h4>
                             </div>
                         </div>
                         <div class="items-area">
                             <div class="item-grid-w" id="waiter-menu-list">
-                                <div style="grid-column:1/-1;text-align:center;padding:60px;opacity:.5;">Loading Menu...</div>
+                                <div class="wt-s-25">Loading Menu...</div>
                             </div>
                         </div>
                         <div class="cart-sidebar">
                             <div class="cart-title" id="cart-title">Order Details</div>
                             <div class="cart-list-w" id="waiter-cart-items">
-                                <div style="text-align:center;color:#94a3b8;margin-top:40px;font-size:13px;">Your cart is empty</div>
+                                <div class="wt-s-26">Your cart is empty</div>
                             </div>
                             <div class="cart-summary-w" id="waiter-cart-summary"></div>
                         </div>
@@ -649,15 +649,15 @@ $has_item_type = in_array('item_type', $item_cols);
                     
                     vacantGridHtml += `
                     <div class="v-table-box" onclick="selectTable('${name}')">
-                        <div style="font-size:28px;margin-bottom:8px;">🪑</div>
+                        <div class="wt-s-17">🪑</div>
                         <strong>${name}</strong>
-                        <span style="display:block;font-size:11px;opacity:.5;margin-top:4px;">${cap}</span>
+                        <span class="wt-s-19">${cap}</span>
                     </div>`;
                 }
             });
 
             if (!foundVacant) {
-                vacantGridHtml = '<div style="grid-column:1/-1;text-align:center;padding:40px;opacity:.5;">No vacant tables right now.</div>';
+                vacantGridHtml = '<div class="wt-s-22">No vacant tables right now.</div>';
             }
 
             $('#popup-step-1 .v-table-grid-premium').html(vacantGridHtml);
@@ -735,7 +735,7 @@ $has_item_type = in_array('item_type', $item_cols);
     };
 
     function loadMenu(cb) {
-        $('#waiter-menu-list').html('<div style="grid-column:1/-1;text-align:center;padding:60px;opacity:.5;">Loading...</div>');
+        $('#waiter-menu-list').html('<div class="wt-s-25">Loading...</div>');
         $.post(qrrs_vars.ajax_url, {
             action:'qrrs_get_waiter_menu', restaurant_id:RES_ID, security:qrrs_vars.qr_nonce
         }, function(res) {
@@ -744,7 +744,7 @@ $has_item_type = in_array('item_type', $item_cols);
                 allItems      = res.data.items      || [];
                 if (cb) cb(); else renderMenuItems(allItems);
             } else {
-                $('#waiter-menu-list').html('<div style="color:red;padding:20px;grid-column:1/-1;">'+res.data+'</div>');
+                $('#waiter-menu-list').html('<div class="wt-s-27">'+res.data+'</div>');
             }
         });
     }
@@ -754,12 +754,12 @@ $has_item_type = in_array('item_type', $item_cols);
     }
 
     function renderCategorySidebar(cats) {
-        var html = '<div class="cat-item-w active" onclick="filterCat(\'all\',this)"><div style="font-size:22px;">🏠</div><h4>ALL</h4></div>';
+        var html = '<div class="cat-item-w active" onclick="filterCat(\'all\',this)"><div class="wt-s-24">🏠</div><h4>ALL</h4></div>';
         cats.forEach(function(c){
             var name = c.category_name || c.name || '';
             var img  = c.image_url || c.image || '';
             html += '<div class="cat-item-w" onclick="filterCat(\''+c.id+'\',this)">'
-                  + (img ? '<img src="'+img+'" class="cat-icon-w" onerror="this.src=\'https://via.placeholder.com/42\'">' : '<div style="font-size:22px;">🍽️</div>')
+                  + (img ? '<img src="'+img+'" class="cat-icon-w" onerror="this.src=\'https://via.placeholder.com/42\'">' : '<div class="wt-s-24">🍽️</div>')
                   + '<h4>'+name+'</h4></div>';
         });
         $('#cat-sidebar').html(html);
@@ -772,7 +772,7 @@ $has_item_type = in_array('item_type', $item_cols);
     function renderMenuItems(items) {
         window._menuItems = items;
         if (!items||!items.length) {
-            $('#waiter-menu-list').html('<div style="grid-column:1/-1;text-align:center;padding:40px;opacity:.5;">No items.</div>');
+            $('#waiter-menu-list').html('<div class="wt-s-22">No items.</div>');
             return;
         }
         var html = '';
@@ -781,12 +781,12 @@ $has_item_type = in_array('item_type', $item_cols);
             var qty    = inCart ? inCart.qty : 0;
             var img    = item.image_url || '';
             html += '<div class="item-card-w '+(qty>0?'selected':'')+'" id="wcard-'+item.id+'" onclick="prepareItem('+idx+')">'
-                  +   '<div class="item-qty-badge-w" id="wbadge-'+item.id+'" style="'+(qty>0?'display:flex':'')+'">' + qty + '</div>'
-                  +   (img ? '<img src="'+img+'" class="item-img-w" style="font-size:0" onerror="this.outerHTML=\'<div class=item-img-w>🍽️</div>\'">' : '<div class="item-img-w">🍽️</div>')
+                  +   '<div class="item-qty-badge-w wt-s-28" id="wbadge-'+item.id+'">' + qty + '</div>'
+                  +   (img ? '<img src="'+img+'" class="item-img-w wt-s-29" onerror="this.outerHTML=\'<div class=item-img-w>🍽️</div>\'">' : '<div class="item-img-w">🍽️</div>')
                   +   '<div class="item-body-w"><h4>'+(item.item_name||'Item')+'</h4>'
                   +   '<div class="item-bottom-w">'
-                  +     (item.offer ? '<span style="display:flex;align-items:center;gap:6px;"><span style="text-decoration:line-through;color:#94a3b8;font-size:12px;">৳'+parseFloat(item.price).toFixed(2)+'</span><span class="item-price-w" style="color:#dc2626;">৳'+offerPrice(item,parseFloat(item.price)).toFixed(2)+'</span><span style="background:#fef3c7;color:#92400e;font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;">'+String(item.offer.name||'Offer').replace(/</g,'&lt;')+'</span></span>' : '<span class="item-price-w">৳'+parseFloat(item.price).toFixed(2)+'</span>'+(item.offer_names||[]).filter(function(n){ return !(item.offer && n === item.offer.name); }).map(function(n){ return ' <span style="background:#fef3c7;color:#92400e;font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;">'+String(n).replace(/</g,'&lt;')+'</span>'; }).join('')+((item.variant_offers&&item.variant_offers.length)?' <span style="background:#fef3c7;color:#92400e;font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;">'+String(item.variant_offers[0].name||'Offer').replace(/</g,'&lt;')+'</span>':''))
-                  +     '<div class="item-ctrl-w" id="wctrl-'+item.id+'" style="'+(qty>0?'display:flex':'')+'" onclick="event.stopPropagation();">'
+                  +     (item.offer ? '<span class="wt-s-30"><span class="wt-s-31">৳'+parseFloat(item.price).toFixed(2)+'</span><span class="item-price-w wt-s-32">৳'+offerPrice(item,parseFloat(item.price)).toFixed(2)+'</span><span class="wt-s-33">'+String(item.offer.name||'Offer').replace(/</g,'&lt;')+'</span></span>' : '<span class="item-price-w">৳'+parseFloat(item.price).toFixed(2)+'</span>'+(item.offer_names||[]).filter(function(n){ return !(item.offer && n === item.offer.name); }).map(function(n){ return ' <span class="wt-s-33">'+String(n).replace(/</g,'&lt;')+'</span>'; }).join('')+((item.variant_offers&&item.variant_offers.length)?' <span class="wt-s-33">'+String(item.variant_offers[0].name||'Offer').replace(/</g,'&lt;')+'</span>':''))
+                  +     '<div class="item-ctrl-w wt-s-28" id="wctrl-'+item.id+'" onclick="event.stopPropagation();">'
                   +       '<button class="qty-btn-w" onclick="changeQty('+item.id+',-1);event.stopPropagation();">−</button>'
                   +       '<span class="qty-num-w" id="wqnum-'+item.id+'">'+qty+'</span>'
                   +       '<button class="qty-btn-w" onclick="prepareItem('+idx+');event.stopPropagation();">+</button>'
@@ -825,31 +825,31 @@ $has_item_type = in_array('item_type', $item_cols);
     };
 
     function renderWaiterModal(item, groups, legacy) {
-        var html = '<h3 style="margin:0 0 15px 0;">'+wEsc(item.item_name)+'</h3>';
+        var html = '<h3 class="wt-s-34">'+wEsc(item.item_name)+'</h3>';
         groups.forEach(function(g){
-            html += '<p style="font-weight:700;margin:12px 0 6px;">'+wEsc(g.name)+(g.type==='size'&&g.required?' <span style="color:#dc2626;">*</span>':'')+'</p>';
+            html += '<p class="wt-s-35">'+wEsc(g.name)+(g.type==='size'&&g.required?' <span class="wt-s-32">*</span>':'')+'</p>';
             if (g.type === 'size') {
                 if (!g.required) {
-                    html += '<label style="display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;cursor:pointer;"><input type="radio" name="wsize_'+g.id+'" value="0" checked data-price="0" data-name=""><span>None</span></label>';
+                    html += '<label class="wt-s-36"><input type="radio" name="wsize_'+g.id+'" value="0" checked data-price="0" data-name=""><span>None</span></label>';
                 }
                 g.values.forEach(function(v){
-                    html += '<label style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;cursor:pointer;"><input type="radio" class="w_size_rb" name="wsize_'+g.id+'" value="'+v.id+'" data-price="'+v.price+'" data-name="'+wEsc(v.name)+'"><span style="font-weight:500;">'+wEsc(v.name)+'</span><span style="margin-left:auto;text-align:right;">'+(function(){ var op = pickOffer(item, [v.id], parseFloat(v.price)); var offp = offerPrice({ offer: op }, parseFloat(v.price)); return (op && offp < parseFloat(v.price)) ? '<span style="text-decoration:line-through;color:#94a3b8;font-size:12px;margin-right:6px;">'+Number(v.price).toFixed(2)+'৳</span><span style="font-weight:800;color:#dc2626;">'+offp.toFixed(2)+'৳</span>' : '<span style="font-weight:700;">'+Number(v.price).toFixed(2)+'৳</span>'; })()+'</span></label>';
+                    html += '<label class="wt-s-37"><input type="radio" class="w_size_rb" name="wsize_'+g.id+'" value="'+v.id+'" data-price="'+v.price+'" data-name="'+wEsc(v.name)+'"><span class="wt-s-38">'+wEsc(v.name)+'</span><span class="wt-s-39">'+(function(){ var op = pickOffer(item, [v.id], parseFloat(v.price)); var offp = offerPrice({ offer: op }, parseFloat(v.price)); return (op && offp < parseFloat(v.price)) ? '<span class="wt-s-40">'+Number(v.price).toFixed(2)+'৳</span><span class="wt-s-41">'+offp.toFixed(2)+'৳</span>' : '<span class="wt-s-42">'+Number(v.price).toFixed(2)+'৳</span>'; })()+'</span></label>';
                 });
             } else {
                 g.values.forEach(function(v){
-                    html += '<label style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px;cursor:pointer;"><input type="checkbox" class="v_opt_cb" value="'+wEsc(v.name)+'" data-price="'+v.price+'" data-name="'+wEsc(v.name)+'" style="width:20px;height:20px;accent-color:var(--primary);"><span style="font-weight:500;">'+wEsc(v.name)+'</span><span style="margin-left:auto;color:#64748b;">+'+Number(v.price).toFixed(2)+'৳</span></label>';
+                    html += '<label class="wt-s-43"><input type="checkbox" class="v_opt_cb wt-s-44" value="'+wEsc(v.name)+'" data-price="'+v.price+'" data-name="'+wEsc(v.name)+'"><span class="wt-s-38">'+wEsc(v.name)+'</span><span class="wt-s-45">+'+Number(v.price).toFixed(2)+'৳</span></label>';
                 });
             }
         });
         if (legacy.length) {
-            html += '<p style="font-weight:700;margin:12px 0 6px;">Extras</p>';
+            html += '<p class="wt-s-35">Extras</p>';
             legacy.forEach(function(v){
-                html += '<label style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px;cursor:pointer;"><input type="checkbox" class="v_opt_cb" value="'+wEsc(v)+'" data-price="0" data-name="'+wEsc(v)+'" style="width:20px;height:20px;accent-color:var(--primary);"><span style="font-weight:500;">'+wEsc(v)+'</span></label>';
+                html += '<label class="wt-s-43"><input type="checkbox" class="v_opt_cb wt-s-44" value="'+wEsc(v)+'" data-price="0" data-name="'+wEsc(v)+'"><span class="wt-s-38">'+wEsc(v)+'</span></label>';
             });
         }
-        html += '<p id="w_vtotal" style="font-weight:700;text-align:right;margin:12px 0;"></p>';
-        html += '<button onclick="confirmVariant()" style="width:100%;background:var(--primary);color:#fff;border:none;padding:15px;border-radius:12px;font-weight:bold;margin-top:10px;cursor:pointer;">Add to Order</button>';
-        html += '<button onclick="closeVariant()" style="width:100%;background:none;border:none;margin-top:8px;color:#94a3b8;cursor:pointer;">Maybe later</button>';
+        html += '<p id="w_vtotal" class="wt-s-46"></p>';
+        html += '<button onclick="confirmVariant()" class="wt-s-47">Add to Order</button>';
+        html += '<button onclick="closeVariant()" class="wt-s-48">Maybe later</button>';
         $('#variant-modal-body').html(html);
         $('#variant-modal').show();
         document.querySelectorAll('#variant-modal-body input').forEach(function(el){ el.addEventListener('change', wUpdateTotal); });
@@ -877,8 +877,8 @@ $has_item_type = in_array('item_type', $item_cols);
         var off = pickOffer(waiterPending.item, sel.sizeIds, sel.price);
         var offPrice = offerPrice({ offer: off }, sel.price);
         if (off && offPrice < sel.price) {
-            el.innerHTML = '<span style="text-decoration:line-through;color:#94a3b8;font-size:14px;margin-right:8px;">' + sel.price.toFixed(2) + '৳</span>'
-                + '<span style="color:#dc2626;font-size:18px;font-weight:800;">' + offPrice.toFixed(2) + '৳</span>';
+            el.innerHTML = '<span class="wt-s-49">' + sel.price.toFixed(2) + '৳</span>'
+                + '<span class="wt-s-50">' + offPrice.toFixed(2) + '৳</span>';
         } else {
             el.textContent = 'Total: ' + sel.price.toFixed(2) + '৳';
         }
@@ -980,7 +980,7 @@ $has_item_type = in_array('item_type', $item_cols);
     function renderCart() {
         syncFree();
         if (!cart.length) {
-            $('#waiter-cart-items').html('<div style="text-align:center;color:#94a3b8;margin-top:40px;font-size:13px;">Your cart is empty</div>');
+            $('#waiter-cart-items').html('<div class="wt-s-26">Your cart is empty</div>');
             $('#waiter-cart-summary').html(''); return;
         }
         var html='', sub=0, taxable=0;
@@ -989,10 +989,10 @@ $has_item_type = in_array('item_type', $item_cols);
             if (!i.tax_free) taxable+=total;
             html+='<div class="cart-row-w"><div><div class="cr-name">'+i.name+'</div>'
                 + '<div class="cr-sub">'+i.qty+' x ৳'+i.price.toFixed(2)+(i.variants.length?'<br>['+i.variants.join(', ')+']':'')+'</div></div>'
-                + '<div style="text-align:right;"><div class="cr-total">৳'+total.toFixed(2)+'</div>'
-                + '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px;">'
-                + '<button onclick="changeLine('+idx+',-1)" style="width:26px;height:26px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer;">−</button>'
-                + '<button onclick="changeLine('+idx+',1)" style="width:26px;height:26px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer;">+</button>'
+                + '<div class="wt-s-51"><div class="cr-total">৳'+total.toFixed(2)+'</div>'
+                + '<div class="wt-s-52">'
+                + '<button onclick="changeLine('+idx+',-1)" class="wt-s-53">−</button>'
+                + '<button onclick="changeLine('+idx+',1)" class="wt-s-53">+</button>'
                 + '</div></div></div>';
         });
         $('#waiter-cart-items').html(html);
@@ -1000,16 +1000,16 @@ $has_item_type = in_array('item_type', $item_cols);
         if (currentMode === 'add') {
             var existingHtml = '';
             if (existingItems && existingItems.length) {
-                existingHtml += '<div style="font-size:10px;color:#94a3b8;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">📋 Existing Items</div>';
+                existingHtml += '<div class="wt-s-54">📋 Existing Items</div>';
                 existingItems.forEach(function(i){
                     var isAdd = (i.item_type === 'additional');
-                    existingHtml += '<div class="cart-row-w" style="opacity:0.55;">'
-                        + '<div><div class="cr-name" style="'+(isAdd?'color:#8b5cf6;':'')+'">'+i.name+(isAdd?' <small>[+]</small>':'')+'</div>'
+                    existingHtml += '<div class="cart-row-w wt-s-55">'
+                        + '<div><div class="cr-name wt-s-56">'+i.name+(isAdd?' <small>[+]</small>':'')+'</div>'
                         + '<div class="cr-sub">'+i.qty+' x ৳'+parseFloat(i.price).toFixed(2)+'</div></div>'
                         + '<div class="cr-total">৳'+(i.price*i.qty).toFixed(2)+'</div></div>';
                 });
-                existingHtml += '<div style="border-top:2px dashed #e2e8f0;margin:10px 0;"></div>'
-                            + '<div style="font-size:10px;color:#8b5cf6;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">➕ New Items</div>';
+                existingHtml += '<div class="wt-s-57"></div>'
+                            + '<div class="wt-s-58">➕ New Items</div>';
             }
 
             $('#waiter-cart-items').html(existingHtml + html);
@@ -1025,7 +1025,7 @@ $has_item_type = in_array('item_type', $item_cols);
             + '<div class="sum-row"><span>VAT ('+TAX_RATE+'%)</span><span>৳'+addVat.toFixed(2)+'</span></div>'
             + '<div class="sum-row"><span>S. Charge ('+SC_RATE+'%)</span><span>৳'+addSc.toFixed(2)+'</span></div>'
             + '<div class="sum-total"><span>Total to Add</span><span>৳'+addGrand.toFixed(2)+'</span></div>'
-            + '<button class="place-order-btn" style="background:#8b5cf6;" onclick="submitOrder('+addGrand+','+sub+','+addVat+','+addSc+')">ADD TO ORDER ➕</button>'
+            + '<button class="place-order-btn wt-s-59" onclick="submitOrder('+addGrand+','+sub+','+addVat+','+addSc+')">ADD TO ORDER ➕</button>'
             );
             return;
         }
@@ -1038,7 +1038,7 @@ $has_item_type = in_array('item_type', $item_cols);
           + '<div class="sum-row"><span>VAT ('+TAX_RATE+'%)</span><span>৳'+vat.toFixed(2)+'</span></div>'
           + '<div class="sum-row"><span>S. Charge ('+SC_RATE+'%)</span><span>৳'+sc.toFixed(2)+'</span></div>'
           + '<div class="sum-total"><span>Total</span><span>৳'+grand.toFixed(2)+'</span></div>'
-          + '<button class="place-order-btn" style="background:'+btnColor+';" onclick="showConfirm('+grand+','+sub+','+vat+','+sc+')">'+btnLabel+'</button>'
+          + '<button class="place-order-btn wt-s-60" onclick="showConfirm('+grand+','+sub+','+vat+','+sc+')">'+btnLabel+'</button>'
         );
     }
 
@@ -1046,17 +1046,17 @@ $has_item_type = in_array('item_type', $item_cols);
         if (!cart.length) return;
         var label = currentMode==='edit' ? 'Save Changes' : 'Confirm Order';
         var itemsHtml='';
-        cart.forEach(function(i){ itemsHtml+='<div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px;border-bottom:1px solid #f1f5f9;padding-bottom:5px;"><span>'+i.qty+'x '+i.name+'</span><span style="font-weight:600;">৳'+(i.price*i.qty).toFixed(2)+'</span></div>'; });
-        var html='<h3 style="margin:0 0 15px 0;border-bottom:2px solid var(--primary);padding-bottom:10px;">'+label+'</h3>'
-               + '<div style="max-height:260px;overflow-y:auto;margin-bottom:15px;">'+itemsHtml+'</div>'
-               + '<div style="background:#f8fafc;padding:14px;border-radius:10px;">'
-               + '<div style="display:flex;justify-content:space-between;font-size:13px;"><span>Subtotal:</span><span>৳'+sub.toFixed(2)+'</span></div>'
-               + '<div style="display:flex;justify-content:space-between;font-size:13px;"><span>Tax & Charges:</span><span>৳'+(vat+sc).toFixed(2)+'</span></div>'
-               + '<div style="display:flex;justify-content:space-between;font-weight:bold;font-size:18px;margin-top:8px;color:var(--primary);"><span>Grand Total:</span><span>৳'+grand.toFixed(2)+'</span></div>'
+        cart.forEach(function(i){ itemsHtml+='<div class="wt-s-61"><span>'+i.qty+'x '+i.name+'</span><span class="wt-s-62">৳'+(i.price*i.qty).toFixed(2)+'</span></div>'; });
+        var html='<h3 class="wt-s-63">'+label+'</h3>'
+               + '<div class="wt-s-64">'+itemsHtml+'</div>'
+               + '<div class="wt-s-65">'
+               + '<div class="wt-s-66"><span>Subtotal:</span><span>৳'+sub.toFixed(2)+'</span></div>'
+               + '<div class="wt-s-66"><span>Tax & Charges:</span><span>৳'+(vat+sc).toFixed(2)+'</span></div>'
+               + '<div class="wt-s-67"><span>Grand Total:</span><span>৳'+grand.toFixed(2)+'</span></div>'
                + '</div>'
-               + '<div style="margin-top:14px;display:grid;gap:8px;"><div style="font-size:12px;color:#64748b;">Customer (optional, saved to CRM if mobile is given)</div><input id="wc_name" type="text" maxlength="100" placeholder="Customer name" style="padding:10px;border:1px solid #cbd5e1;border-radius:10px;"><input id="wc_phone" type="tel" maxlength="20" placeholder="Mobile number (01XXXXXXXXX)" style="padding:10px;border:1px solid #cbd5e1;border-radius:10px;"></div>'
-               + '<button id="finalBtn" onclick="submitOrder('+grand+','+sub+','+vat+','+sc+')" style="width:100%;background:#22c55e;color:#fff;border:none;padding:14px;border-radius:12px;font-weight:bold;margin-top:14px;cursor:pointer;font-size:15px;">CONFIRM</button>'
-               + '<button onclick="closeVariant()" style="width:100%;background:none;border:none;margin-top:8px;color:#94a3b8;cursor:pointer;">Cancel</button>';
+               + '<div class="wt-s-68"><div class="wt-s-69">Customer (optional, saved to CRM if mobile is given)</div><input id="wc_name" type="text" maxlength="100" placeholder="Customer name" class="wt-s-70"><input id="wc_phone" type="tel" maxlength="20" placeholder="Mobile number (01XXXXXXXXX)" class="wt-s-70"></div>'
+               + '<button id="finalBtn" onclick="submitOrder('+grand+','+sub+','+vat+','+sc+')" class="wt-s-71">CONFIRM</button>'
+               + '<button onclick="closeVariant()" class="wt-s-48">Cancel</button>';
         $('#variant-modal-body').html(html);
         $('#variant-modal').show();
     };
