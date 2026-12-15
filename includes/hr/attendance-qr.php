@@ -70,6 +70,7 @@ add_action( 'wp_ajax_qrrs_att_scan', function () {
 function qrrs_att_manager_qr_render( $restaurant_id ) {
     if ( ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) return;
     ?>
+    <script src="<?php echo esc_url( QRRS_URL . 'assets/vendor/qrcodejs/qrcode.min.js' ); ?>"></script>
     <div class="qrrs-hr-panel qrrs-hr-qr-box">
         <div>
             <div class="qrrs-hr-sec-title">Attendance QR</div>
@@ -94,23 +95,14 @@ function qrrs_att_manager_qr_render( $restaurant_id ) {
         var host = document.getElementById('att-qr-host'), info = document.getElementById('att-qr-info');
         function draw(text, done) {
             host.innerHTML = '';
-            if (window.QRCode && QRCode.toCanvas) {
-                var c = document.createElement('canvas');
-                host.appendChild(c);
-                QRCode.toCanvas(c, text, { width: 230, margin: 1 }, function (err) { done(err); });
-                return;
-            }
-            var img = new Image();
-            img.width = 230; img.height = 230;
-            img.onload = function () { done(null); };
-            img.onerror = function () { done('No QR picture could be loaded. Check the internet connection.'); };
-            img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=230x230&margin=1&data=' + encodeURIComponent(text);
-            host.appendChild(img);
+            if (!window.QRCode) { done('The local QR library is unavailable.'); return; }
+            new QRCode(host, { text: text, width: 230, height: 230, correctLevel: QRCode.CorrectLevel.M });
+            done(null);
         }
         function ensureLib(cb) {
             if (window.QRCode) { cb(); return; }
             var s = document.createElement('script');
-            s.src = 'https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js';
+            s.src = <?php echo wp_json_encode( QRRS_URL . 'assets/vendor/qrcodejs/qrcode.min.js' ); ?>;
             s.onload = cb; s.onerror = cb;
             document.head.appendChild(s);
         }
@@ -133,7 +125,6 @@ function qrrs_att_manager_qr_render( $restaurant_id ) {
         ensureLib(function () { load(); });
     })();
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
     <?php
 }
 
@@ -143,6 +134,7 @@ function qrrs_att_scanner_render( $restaurant_id ) {
     $me  = function_exists( 'qrrs_my_staff_row' ) ? qrrs_my_staff_row( $rid ) : null;
     if ( ! $me || ! function_exists( 'qrrs_attendance_enabled' ) || ! qrrs_attendance_enabled( $rid ) ) return;
     ?>
+    <script src="<?php echo esc_url( QRRS_URL . 'assets/vendor/jsqr/jsQR.min.js' ); ?>"></script>
     <div class="qrrs-hr-panel qrrs-hr-panel--narrow">
         <div class="qrrs-hr-sec-title">Scan the attendance QR</div>
         <div class="qrrs-hr-sec-sub">Point the camera at the QR on the counter screen.</div>
@@ -153,8 +145,6 @@ function qrrs_att_scanner_render( $restaurant_id ) {
         </div>
         <div id="att-scan-msg" class="qrrs-hr-scan-msg"></div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-    <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
     <script>
     (function () {
         var cfg = { ajax: <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, nonce: <?php echo wp_json_encode( wp_create_nonce( 'qr_order_nonce' ) ); ?> };

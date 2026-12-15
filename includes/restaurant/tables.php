@@ -49,7 +49,9 @@ if ( isset($_GET['action']) && $_GET['action'] == 'toggle_status' && isset($_GET
 $active_res_name = $wpdb->get_var($wpdb->prepare("SELECT restaurant_name FROM $res_db WHERE id = %d", $active_res_id));
 ?>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="<?php echo esc_url( QRRS_URL . 'assets/vendor/qrcodejs/qrcode.min.js' ); ?>"></script>
+
+
 
 <div class="qrrs-card">
     <div class="card-header">

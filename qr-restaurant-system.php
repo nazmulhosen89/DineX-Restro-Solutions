@@ -352,15 +352,15 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
         wp_enqueue_media();
         wp_enqueue_script('jquery');
 
-        // --- External Styles ---
-        wp_enqueue_style( 'bootstrap-css', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css', array(), '5.3.3' );
-        wp_enqueue_style( 'font-awesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css', array(), '6.5.1' );
-        wp_enqueue_style( 'flatpickr-css', 'https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css', array(), '4.6.13' );
+        // --- Bundled vendor styles (keep the app usable without a CDN connection) ---
+        wp_enqueue_style( 'bootstrap-css', QRRS_URL . 'assets/vendor/bootstrap/bootstrap.min.css', array(), '5.3.3' );
+        wp_enqueue_style( 'font-awesome', QRRS_URL . 'assets/vendor/fontawesome/css/all.min.css', array(), '6.5.1' );
+        wp_enqueue_style( 'flatpickr-css', QRRS_URL . 'assets/vendor/flatpickr/flatpickr.min.css', array(), '4.6.13' );
         wp_enqueue_style(
             'material-icons-outlined',
-            'https://fonts.googleapis.com/css2?family=Material+Icons+Outlined&display=block',
+            QRRS_URL . 'assets/vendor/material-icons/material-icons.css',
             array(),
-            null
+            '1'
         );
 
         // --- Custom Styles ---
@@ -558,10 +558,11 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
             (string) @filemtime( QRRS_PATH . 'assets/css/waiter-pro.css' ) ?: '1'
         );
 
-        // --- External Scripts ---
-        wp_enqueue_script( 'chart-js', 'https://cdn.jsdelivr.net/npm/chart.js', [], '4.4.2', true );
-        wp_enqueue_script( 'flatpickr-js', 'https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js', [], '4.6.13', true );
-        wp_enqueue_script( 'bootstrap-js', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js', array('jquery'), '5.3.3', true );
+        // --- Bundled vendor scripts ---
+        wp_enqueue_script( 'chart-js', QRRS_URL . 'assets/vendor/chartjs/chart.umd.min.js', [], '4.4.2', true );
+        wp_enqueue_script( 'flatpickr-js', QRRS_URL . 'assets/vendor/flatpickr/flatpickr.min.js', [], '4.6.13', true );
+        wp_enqueue_script( 'bootstrap-js', QRRS_URL . 'assets/vendor/bootstrap/bootstrap.bundle.min.js', array('jquery'), '5.3.3', true );
+        wp_enqueue_script( 'qrrs-qrcode', QRRS_URL . 'assets/vendor/qrcodejs/qrcode.min.js', [], '1.0.0', true );
 
         // --- Custom Scripts ---
         wp_enqueue_script(

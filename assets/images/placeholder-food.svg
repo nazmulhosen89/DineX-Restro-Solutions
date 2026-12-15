@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150" viewBox="0 0 300 150">
+  <rect width="300" height="150" rx="12" fill="#f1f5f9"/>
+  <circle cx="150" cy="74" r="42" fill="#fff" stroke="#cbd5e1" stroke-width="4"/>
+  <circle cx="150" cy="74" r="27" fill="#fed7aa"/>
+  <path d="M139 75c7-12 18-12 25 0-7 12-18 12-25 0Z" fill="#f97316"/>
+  <text x="150" y="137" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">Food image unavailable</text>
+</svg>

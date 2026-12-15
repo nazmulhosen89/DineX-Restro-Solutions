@@ -754,12 +754,13 @@ $has_item_type = in_array('item_type', $item_cols);
     }
 
     function renderCategorySidebar(cats) {
+        var placeholderCategory = <?php echo wp_json_encode( QRRS_URL . 'assets/images/placeholder-category.svg' ); ?>;
         var html = '<div class="cat-item-w active" onclick="filterCat(\'all\',this)"><div class="wt-s-24">🏠</div><h4>ALL</h4></div>';
         cats.forEach(function(c){
             var name = c.category_name || c.name || '';
             var img  = c.image_url || c.image || '';
             html += '<div class="cat-item-w" onclick="filterCat(\''+c.id+'\',this)">'
-                  + (img ? '<img src="'+img+'" class="cat-icon-w" onerror="this.src=\'https://via.placeholder.com/42\'">' : '<div class="wt-s-24">🍽️</div>')
+                  + (img ? '<img src="'+img+'" class="cat-icon-w" onerror="this.src=\''+placeholderCategory+'\'">' : '<div class="wt-s-24">🍽️</div>')
                   + '<h4>'+name+'</h4></div>';
         });
         $('#cat-sidebar').html(html);

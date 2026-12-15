@@ -1,6 +1,7 @@
 /* QRRS report export: Excel (SheetJS) and PDF (jsPDF + autotable), libraries loaded when needed */
 (function () {
     'use strict';
+    var vendorBase = new URL('../vendor/', document.currentScript.src).href;
     function loadScript(src, done) {
         if (document.querySelector('script[src="' + src + '"]')) { done(); return; }
         var s = document.createElement('script');
@@ -12,7 +13,7 @@
     window.qrrsExportExcel = function (tableId, filename) {
         var t = document.getElementById(tableId);
         if (!t) { alert('Nothing to export.'); return; }
-        loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', function () {
+        loadScript(vendorBase + 'xlsx/xlsx.full.min.js', function () {
             var wb = XLSX.utils.book_new();
             var ws = XLSX.utils.table_to_sheet(t);
             // the same footer lines as the PDF and the bill, below the table
@@ -32,8 +33,8 @@
     window.qrrsExportPDF = function (tableId, title, period, filename) {
         var t = document.getElementById(tableId);
         if (!t) { alert('Nothing to export.'); return; }
-        loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', function () {
-            loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js', function () {
+        loadScript(vendorBase + 'jspdf/jspdf.umd.min.js', function () {
+            loadScript(vendorBase + 'jspdf-autotable/jspdf.plugin.autotable.min.js', function () {
                 var jsPDF = window.jspdf.jsPDF;
                 var doc = new jsPDF({ orientation: 'portrait' });
                 var w = doc.internal.pageSize.getWidth();

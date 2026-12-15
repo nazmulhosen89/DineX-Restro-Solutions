@@ -168,7 +168,7 @@ function qrrs_rooms_page( $restaurant_id, $can_manage ) {
             <?php foreach ( $rooms as $room ) :
                 $active = 'active' === $room->status;
                 $url = $token ? add_query_arg( [ 't' => $token, 'rt' => $room->room_token ], home_url( '/online-order/' ) ) : '';
-                $qr  = $url ? 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=' . rawurlencode( $url ) : '';
+                $qr  = $url;
             ?>
                 <tr class="room-row" data-room="<?php echo esc_attr( $room->room_number ); ?>" data-qr="<?php echo esc_attr( $qr ); ?>" data-cat="<?php echo esc_attr( $room->room_category ); ?>" data-floor="<?php echo esc_attr( $room->floor ); ?>" style="border-top:1px solid #f1f5f9; font-size:14px;">
                     <td style="padding:16px 24px; font-weight:700; color:#1e293b;">Room <?php echo esc_html( $room->room_number ); ?></td>
@@ -211,10 +211,10 @@ function qrrs_rooms_page( $restaurant_id, $can_manage ) {
         function sheet(rows) {
             var w = window.open('', '_blank');
             var html = '<html><head><title>Room QR</title><style>body{font-family:sans-serif;margin:0;padding:16px} .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px} .card{border:2px solid #111;border-radius:12px;padding:14px;text-align:center;page-break-inside:avoid} .card img{width:100%;max-width:220px} .h{font-size:22px;font-weight:800;margin-top:6px} .s{font-size:13px;color:#444} @media print{.grid{grid-template-columns:repeat(2,1fr)}}</style></head><body><div class="grid">';
-            rows.forEach(function (r) {
-                html += '<div class="card"><div class="s">' + String(hotel).replace(/</g,'&lt;') + '</div><img src="' + r.qr + '"><div class="h">Room ' + r.room + '</div><div class="s">' + (r.cat ? r.cat + ' · ' : '') + (r.floor ? 'Floor ' + r.floor : '') + '</div><div class="s">Scan to order from your room</div></div>';
+            rows.forEach(function (r, i) {
+                html += '<div class="card"><div class="s">' + String(hotel).replace(/</g,'&lt;') + '</div><div id="room-qr-' + i + '"></div><div class="h">Room ' + r.room + '</div><div class="s">' + (r.cat ? r.cat + ' · ' : '') + (r.floor ? 'Floor ' + r.floor : '') + '</div><div class="s">Scan to order from your room</div></div>';
             });
-            html += '</div><script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>';
+            html += '</div><script src="<?php echo esc_url( QRRS_URL . 'assets/vendor/qrcodejs/qrcode.min.js' ); ?>"><\/script><script>window.onload=function(){var rows=' + JSON.stringify(rows) + ';rows.forEach(function(r,i){new QRCode(document.getElementById("room-qr-"+i),{text:r.qr,width:220,height:220});});setTimeout(function(){window.print();},500);};<\/script></body></html>';
             w.document.write(html); w.document.close();
         }
         function rowData(tr) { return { room: tr.dataset.room, qr: tr.dataset.qr, cat: tr.dataset.cat, floor: tr.dataset.floor }; }

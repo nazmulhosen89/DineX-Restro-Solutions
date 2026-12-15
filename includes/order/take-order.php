@@ -195,7 +195,7 @@ $svc_on = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_f
         ?>
             <div class="cat-item" data-cat="<?php echo $cat->id; ?>">
                 <?php if($c_img): ?>
-                    <img src="<?php echo esc_url($c_img); ?>" class="cat-icon" onerror="this.src='https://via.placeholder.com/50'">
+                    <img src="<?php echo esc_url($c_img); ?>" class="cat-icon" onerror="this.src='<?php echo esc_url( QRRS_URL . 'assets/images/placeholder-category.svg' ); ?>'">
                 <?php else: ?>
                     <div class="cat-icon" style="background:#eee; display:flex; align-items:center; justify-content:center; font-size:20px; border-radius:50%; margin: 0 auto 5px;">📁</div>
                 <?php endif; ?>
@@ -229,7 +229,7 @@ $svc_on = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_f
                 
                 <div class="item-qty-badge" id="badge-<?php echo $item->id; ?>">0</div>
                 
-                <img src="<?php echo esc_url($i_img); ?>" class="item-img" loading="lazy" decoding="async" onerror="this.src='https://via.placeholder.com/300x150?text=Food'">
+                <img src="<?php echo esc_url($i_img); ?>" class="item-img" loading="lazy" decoding="async" onerror="this.src='<?php echo esc_url( QRRS_URL . 'assets/images/placeholder-food.svg' ); ?>'">
                 
                 <div style="padding:12px;">
                     <h4 style="margin:0 0 5px 0; font-size:14px; color:#334155; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">

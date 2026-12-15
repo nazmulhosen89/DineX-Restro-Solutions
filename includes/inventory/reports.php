@@ -652,7 +652,7 @@ function qrrs_reports_render( $restaurant_id, $can_manage ) {
                 var link = document.createElement('link');
                 link.id = 'qrrs-fp-css';
                 link.rel = 'stylesheet';
-                link.href = 'https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css';
+                link.href = <?php echo wp_json_encode( QRRS_URL . 'assets/vendor/flatpickr/flatpickr.min.css' ); ?>;
                 document.head.appendChild(link);
             }
             var existingScript = document.getElementById('qrrs-fp-js');
@@ -662,7 +662,7 @@ function qrrs_reports_render( $restaurant_id, $can_manage ) {
             }
             var script = document.createElement('script');
             script.id = 'qrrs-fp-js';
-            script.src = 'https://cdn.jsdelivr.net/npm/flatpickr';
+            script.src = <?php echo wp_json_encode( QRRS_URL . 'assets/vendor/flatpickr/flatpickr.min.js' ); ?>;
             script.onload = cb;
             document.head.appendChild(script);
         }

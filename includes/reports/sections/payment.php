@@ -114,7 +114,7 @@ function exportPaymentExcel() {
     var table = document.querySelector('#payment-report-result table');
     if (!table) { alert('Please generate a report first.'); return; }
     if (typeof XLSX === 'undefined') {
-        var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        var s = document.createElement('script'); s.src = '<?php echo esc_url( QRRS_URL . 'assets/vendor/xlsx/xlsx.full.min.js' ); ?>';
         s.onload = function() { doPaymentExcel(table); }; document.head.appendChild(s);
     } else { doPaymentExcel(table); }
 }
@@ -127,8 +127,8 @@ function exportPaymentPDF() {
     var table = document.querySelector('#payment-report-result table');
     if (!table) { alert('Please generate a report first.'); return; }
     if (typeof window.jspdf === 'undefined') {
-        var s1 = document.createElement('script'); s1.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
-        s1.onload = function() { var s2 = document.createElement('script'); s2.src = 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'; s2.onload = function() { doPaymentPDF(table); }; document.head.appendChild(s2); };
+        var s1 = document.createElement('script'); s1.src = '<?php echo esc_url( QRRS_URL . 'assets/vendor/jspdf/jspdf.umd.min.js' ); ?>';
+        s1.onload = function() { var s2 = document.createElement('script'); s2.src = '<?php echo esc_url( QRRS_URL . 'assets/vendor/jspdf-autotable/jspdf.plugin.autotable.min.js' ); ?>'; s2.onload = function() { doPaymentPDF(table); }; document.head.appendChild(s2); };
         document.head.appendChild(s1);
     } else { doPaymentPDF(table); }
 }

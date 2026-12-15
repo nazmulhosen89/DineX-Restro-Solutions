@@ -133,7 +133,7 @@ $items = $wpdb->get_results( $wpdb->prepare(
             ?>
             <div class="cat-item" data-cat="<?php echo intval( $cat->id ); ?>">
                 <img src="<?php echo esc_url( $c_img ); ?>" alt="<?php echo esc_attr( $c_name ); ?>" class="cat-icon"
-                     onerror="this.src='https://via.placeholder.com/34?text=C'">
+                     onerror="this.src='<?php echo esc_url( QRRS_URL . 'assets/images/placeholder-category.svg' ); ?>'">
                 <h4><?php echo esc_html( $c_name ); ?></h4>
             </div>
         <?php endforeach; ?>
@@ -179,7 +179,7 @@ $items = $wpdb->get_results( $wpdb->prepare(
 
                     <div class="item-qty-badge" id="badge-<?php echo intval( $item->id ); ?>">0</div>
                     <img src="<?php echo esc_url( $i_img ); ?>" alt="<?php echo esc_attr( $i_name ); ?>" class="item-img"
-                         onerror="this.src='https://via.placeholder.com/240x112/f1f5f9/64748b?text=Food'">
+                         onerror="this.src='<?php echo esc_url( QRRS_URL . 'assets/images/placeholder-food.svg' ); ?>'">
 
                     <div class="qrm-card-body">
                         <h4 class="qrm-card-title"><?php echo esc_html( $i_name ); ?></h4>

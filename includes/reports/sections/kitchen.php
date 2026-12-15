@@ -176,7 +176,7 @@ function exportKitchenExcel() {
     if (!table) { alert('Please generate a report first.'); return; }
     if (typeof XLSX === 'undefined') {
         var s = document.createElement('script');
-        s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        s.src = '<?php echo esc_url( QRRS_URL . 'assets/vendor/xlsx/xlsx.full.min.js' ); ?>';
         s.onload = function() { doKitchenExcel(table); };
         document.head.appendChild(s);
     } else { doKitchenExcel(table); }
@@ -195,10 +195,10 @@ function exportKitchenPDF() {
     if (!table) { alert('Please generate a report first.'); return; }
     if (typeof window.jspdf === 'undefined') {
         var s1 = document.createElement('script');
-        s1.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+        s1.src = '<?php echo esc_url( QRRS_URL . 'assets/vendor/jspdf/jspdf.umd.min.js' ); ?>';
         s1.onload = function() {
             var s2 = document.createElement('script');
-            s2.src = 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js';
+            s2.src = '<?php echo esc_url( QRRS_URL . 'assets/vendor/jspdf-autotable/jspdf.plugin.autotable.min.js' ); ?>';
             s2.onload = function() { doKitchenPDF(table); };
             document.head.appendChild(s2);
         };

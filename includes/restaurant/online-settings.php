@@ -232,6 +232,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
     $is_online  = ( $r && (int) $r->online_enabled === 1 );
     ?>
 
+    <script src="<?php echo esc_url( QRRS_URL . 'assets/vendor/qrcodejs/qrcode.min.js' ); ?>"></script>
     <div class="qrrs-od-wrap is-light-theme" id="qrrs-online-delivery-app">
         <?php if ( $msg && isset( $texts[ $msg ] ) ) :
             [ $k, $t ] = $texts[ $msg ]; ?>
@@ -348,7 +349,6 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
 
                     <?php if ( $r && $r->online_token ) :
                         $pub_url = add_query_arg( 't', $r->online_token, home_url( '/online-order/' ) );
-                        $qr_src  = 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=' . rawurlencode( $pub_url );
                         ?>
                         <div class="qrrs-od-mt16">
                             <span class="qrrs-od-field"><label>Delivery &amp; take-away link</label></span>
@@ -359,10 +359,10 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                             <p class="qrrs-od-note">Create a WordPress page named <strong>online-order</strong> with shortcode <code>[qrrs_online_order]</code>.</p>
 
                             <div class="qrrs-od-qr-row">
-                                <img src="<?php echo esc_url( $qr_src ); ?>" alt="Order QR code" class="qrrs-od-qr-img">
+                                <div class="qrrs-od-qr-img qrrs-local-qr" data-qr-text="<?php echo esc_attr( $pub_url ); ?>" role="img" aria-label="Order QR code"></div>
                                 <div class="qrrs-od-qr-txt">
                                     <p>Print this QR and place it on tables or at the counter. Customers scan it to order online.</p>
-                                    <a href="<?php echo esc_url( $qr_src ); ?>" target="_blank" rel="noopener" download class="qrrs-od-btn">
+                                    <a href="#" class="qrrs-od-btn qrrs-qr-download" download="order-qr.png">
                                         <span class="material-icons-outlined qrrs-od-icon16">download</span>
                                         <span>Download QR</span>
                                     </a>
@@ -503,7 +503,6 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
         <div class="qrrs-od-layout">
             <?php if ( ! empty( $services['self_service'] ) && $r && $r->online_token ) :
                 $self_url = add_query_arg( [ 't' => $r->online_token, 'self' => 1 ], home_url( '/online-order/' ) );
-                $self_qr  = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=' . rawurlencode( $self_url );
                 ?>
                 <section class="qrrs-od-panel">
                     <div class="qrrs-od-panel-head">
@@ -513,10 +512,10 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                         </div>
                     </div>
                     <div class="qrrs-od-qr-row qrrs-od-m0">
-                        <img src="<?php echo esc_url( $self_qr ); ?>" alt="Self-service QR" class="qrrs-od-qr-img">
+                        <div class="qrrs-od-qr-img qrrs-local-qr" data-qr-text="<?php echo esc_attr( $self_url ); ?>" role="img" aria-label="Self-service QR"></div>
                         <div class="qrrs-od-qr-txt">
                             <p>Place one QR at the entrance or on the counter.</p>
-                            <a href="<?php echo esc_url( $self_qr ); ?>" target="_blank" rel="noopener" download class="qrrs-od-btn">
+                            <a href="#" class="qrrs-od-btn qrrs-qr-download" download="self-service-qr.png">
                                 <span class="material-icons-outlined qrrs-od-icon16">download</span>
                                 <span>Download QR</span>
                             </a>
@@ -543,6 +542,14 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
 
     <script>
     jQuery(function($){
+        $('.qrrs-local-qr').each(function(){
+            var host = this, text = host.getAttribute('data-qr-text') || '';
+            if (!window.QRCode || !text) return;
+            new QRCode(host, { text: text, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+            var canvas = host.querySelector('canvas');
+            var link = host.parentElement.querySelector('.qrrs-qr-download');
+            if (canvas && link) link.href = canvas.toDataURL('image/png');
+        });
         function parseRgbBrightness(colorStr) {
             if (!colorStr || colorStr === 'transparent' || colorStr === 'rgba(0, 0, 0, 0)') return null;
             var m = colorStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/i);
