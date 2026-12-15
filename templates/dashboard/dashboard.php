@@ -65,15 +65,15 @@ endif;
 global $wpdb;
 $user_id = get_current_user_id();
 
-if ( qrrs_is_full_admin() ) {
-    if ( isset($_GET['set_res']) ) {
-        $_SESSION['qrrs_active_res_id'] = intval($_GET['set_res']);
-    }
-    $active_res_id = isset($_SESSION['qrrs_active_res_id']) ? $_SESSION['qrrs_active_res_id'] : 0;
-} else {
-    $active_res_id = function_exists( 'qrrs_inventory_get_active_restaurant_id' )
-        ? qrrs_inventory_get_active_restaurant_id()
-        : get_user_meta($user_id, 'qrrs_restaurant_id', true);
+$allowed_res = function_exists( 'qrrs_user_restaurant_ids' ) ? qrrs_user_restaurant_ids( $user_id ) : [];
+// a restaurant may be chosen only if this user is allowed to use it
+if ( isset( $_GET['set_res'] ) && in_array( intval( $_GET['set_res'] ), $allowed_res, true ) ) {
+    $_SESSION['qrrs_active_res_id'] = intval( $_GET['set_res'] );
+}
+$active_res_id = isset( $_SESSION['qrrs_active_res_id'] ) ? intval( $_SESSION['qrrs_active_res_id'] ) : 0;
+if ( ! in_array( $active_res_id, $allowed_res, true ) ) {
+    $active_res_id = $allowed_res[0] ?? 0;          // fall back to the first allowed restaurant
+    $_SESSION['qrrs_active_res_id'] = $active_res_id;
 }
 
 $GLOBALS['qrrs_active_res_id'] = $active_res_id;
@@ -143,7 +143,8 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                 <select onchange="location.href='?<?php echo $nav_qs; ?>&set_res=' + this.value" style="padding: 8px; border-radius: 6px; border: 1px solid #ddd; font-size: 13px; background: #fff; cursor: pointer;">
                     <option value="">-- Switch Restaurant --</option>
                     <?php 
-                    $all_res = $wpdb->get_results("SELECT id, restaurant_name FROM {$wpdb->prefix}qrrs_restaurants WHERE status = 'active' ORDER BY restaurant_name ASC");
+                    $ids_sql = $allowed_res ? implode( ',', array_map( 'intval', $allowed_res ) ) : '0';
+                    $all_res = $wpdb->get_results("SELECT id, restaurant_name FROM {$wpdb->prefix}qrrs_restaurants WHERE status = 'active' AND id IN ($ids_sql) ORDER BY restaurant_name ASC");
                     foreach ( $all_res as $res ) {
                         echo '<option value="'. $res->id .'" '. selected($active_res_id, $res->id, false) .'>'. esc_html($res->restaurant_name) .'</option>';
                     }
@@ -218,7 +219,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                         <p>Please select a restaurant to manage its data.</p>
                         <div class="res-selection-grid" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin-top: 30px; width: 100%;">';
                         
-                        $restaurants = $wpdb->get_results("SELECT id, restaurant_name, restaurant_logo FROM {$wpdb->prefix}qrrs_restaurants WHERE status = 'active' ORDER BY restaurant_name ASC");
+                        $restaurants = $wpdb->get_results("SELECT id, restaurant_name, restaurant_logo FROM {$wpdb->prefix}qrrs_restaurants WHERE status = 'active' AND id IN (" . ( $allowed_res ? implode( ',', array_map( 'intval', $allowed_res ) ) : '0' ) . ") ORDER BY restaurant_name ASC");
                         
                         foreach ($restaurants as $res) {
                             $logo_src = !empty($res->restaurant_logo) ? $res->restaurant_logo : $default_img_url;
@@ -281,7 +282,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                         echo "<div style='padding:40px; text-align:center;'><h3>You do not have access to this section.</h3><p>Ask the restaurant admin to give your role access.</p></div>";
                         break;
                     case 'restaurants':
-                        QRRS_Auth::is_admin_only();
+                        if ( ! qrrs_is_full_admin() ) { QRRS_Auth::is_admin_only(); }
                         include QRRS_PATH . 'includes/restaurant/restaurant-create.php';
                         break;
                     case 'add-staff':

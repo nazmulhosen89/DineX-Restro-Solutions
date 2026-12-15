@@ -1,7 +1,7 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 if ( ! qrrs_is_full_admin() && ! qrrs_menu_allowed( 'settings' ) ) {
-    QRRS_Auth::is_admin_only();
+    if ( ! qrrs_is_full_admin() ) { QRRS_Auth::is_admin_only(); }
 }
 
 $sm_css_rel = 'assets/css/staff-manager-pro.css';
@@ -60,6 +60,10 @@ if ( isset( $_POST['save_staff'] ) ) {
     $restaurant_id = intval( $_POST['restaurant_id'] );
     $role_key      = sanitize_text_field( $_POST['staff_role'] );
     $staff_role    = function_exists( 'qrrs_role_base' ) ? qrrs_role_base( $restaurant_id, $role_key ) : $role_key;
+    // only an administrator, or a restaurant admin of this restaurant, may create a restaurant admin
+    if ( 'qr_restaurant_admin' === $staff_role && ! ( function_exists( 'qrrs_user_can_add_admin' ) && qrrs_user_can_add_admin( $restaurant_id ) ) ) {
+        $staff_role = 'qr_manager';
+    }
     $status        = sanitize_text_field( $_POST['staff_status'] );
     $staff_name    = sanitize_text_field( $_POST['staff_name'] );
 
@@ -77,6 +81,7 @@ if ( isset( $_POST['save_staff'] ) ) {
         update_user_meta( $sid, 'staff_nid_front', esc_url_raw( $_POST['nid_front'] ?? '' ) );
         update_user_meta( $sid, 'staff_nid_back', esc_url_raw( $_POST['nid_back'] ?? '' ) );
         update_user_meta( $sid, 'assigned_restaurant', $restaurant_id );
+        if ( function_exists( 'qrrs_sync_admin_restaurant' ) ) qrrs_sync_admin_restaurant( $sid, $staff_role, $restaurant_id );
         update_user_meta( $sid, 'staff_status', $status );
         update_user_meta( $sid, 'qrrs_role_key', $role_key );
 
@@ -170,6 +175,7 @@ if ( isset( $_POST['save_staff'] ) ) {
                     update_user_meta( $new_user_id, 'staff_nid_front', esc_url_raw( $_POST['nid_front'] ?? '' ) );
                     update_user_meta( $new_user_id, 'staff_nid_back', esc_url_raw( $_POST['nid_back'] ?? '' ) );
                     update_user_meta( $new_user_id, 'assigned_restaurant', $restaurant_id );
+                    if ( function_exists( 'qrrs_sync_admin_restaurant' ) ) qrrs_sync_admin_restaurant( $new_user_id, $staff_role, $restaurant_id );
                     update_user_meta( $new_user_id, 'staff_status', $status );
 
                     $user = new WP_User( $new_user_id );

@@ -260,6 +260,9 @@
 .qrrs-dashboard-container .qrrs-main-content form button:hover {
     filter: brightness(1.1);
 }
+.qrrs-dashboard-container .qrrs-main-content form button:active {
+    filter: brightness(0.1);
+}
 
 
 

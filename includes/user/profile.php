@@ -115,7 +115,22 @@ $nid_f      = (string) get_user_meta( $user_id, 'staff_nid_front', true );
 $nid_b      = (string) get_user_meta( $user_id, 'staff_nid_back', true );
 $res_id     = get_user_meta( $user_id, 'assigned_restaurant', true );
 $restaurant = function_exists( 'qrrs_get_restaurant' ) ? qrrs_get_restaurant( $res_id ) : null;
-$role_label = ! empty( $user_info->roles[0] ) ? ucfirst( $user_info->roles[0] ) : '';
+// Show the role by its name (Waiter, Restaurant Admin, or a custom role), not its raw key
+$role_names = [
+    'qr_manager'          => 'Manager',
+    'qr_waiter'           => 'Waiter',
+    'qr_kitchen'          => 'Kitchen',
+    'qr_cashier'          => 'Cashier',
+    'qr_restaurant_admin' => 'Restaurant Admin',
+    'qr_support'          => 'Support',
+];
+if ( function_exists( 'qrrs_roles_get' ) && intval( $res_id ) ) {
+    foreach ( (array) qrrs_roles_get( intval( $res_id ) ) as $__r ) {
+        if ( ! empty( $__r['key'] ) && ! empty( $__r['name'] ) ) $role_names[ $__r['key'] ] = $__r['name'];
+    }
+}
+$role_key   = (string) ( get_user_meta( $user_id, 'qrrs_role_key', true ) ?: ( $user_info->roles[0] ?? '' ) );
+$role_label = $role_names[ $role_key ] ?? ucwords( str_replace( [ 'qr_', '_' ], [ '', ' ' ], $role_key ) );
 $initial    = mb_strtoupper( mb_substr( $user_info->display_name ?: $user_info->user_login, 0, 1 ) );
 ?>
 
@@ -140,10 +155,10 @@ $initial    = mb_strtoupper( mb_substr( $user_info->display_name ?: $user_info->
             </aside>
 
             <section class="qrrs-pf-main">
-                <div class="qrrs-pf-head">
+                <header class="qrrs-pf-head">
                     <h3>Personal information</h3>
                     <p>Keep your name, email and address up to date.</p>
-                </div>
+                </header>
 
                 <?php if ( $success_msg ) : ?>
                     <div class="qrrs-pf-msg qrrs-pf-msg--ok" role="status"><?php echo esc_html( $success_msg ); ?></div>
@@ -242,6 +257,11 @@ jQuery(function ($) {
     function alert_msg(t) {
         var box = $('.qrrs-pf-head').after('<div class="qrrs-pf-msg qrrs-pf-msg--error" role="alert">' + t + '</div>');
     }
+    // Save shows a busy state, so the guest knows the change is being saved
+    $('#qrrs-pf-form').on('submit', function () {
+        var $b = $(this).find('[name="update_profile"]');
+        $b.prop('disabled', true).addClass('is-busy').text('Saving…');
+    });
     <?php if ( $logout_url ) : ?>
     setTimeout(function () { window.location.href = '<?php echo esc_js( $logout_url ); ?>'; }, 1800);
     <?php endif; ?>

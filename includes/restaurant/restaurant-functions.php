@@ -121,3 +121,47 @@ function qrrs_create_staff($data) {
 
     return $user_id;
 }
+
+
+/* ==========================================================================
+   ACCESS: which restaurants a user may use.
+   - WordPress administrator: every restaurant, and may create or delete them.
+   - Restaurant admin: the restaurants listed in their qrrs_admin_restaurants
+     meta (one or more), plus their assigned restaurant. They may add admins
+     only to those restaurants.
+   - Everyone else: their assigned restaurant only.
+   ========================================================================== */
+if ( ! function_exists( 'qrrs_user_restaurant_ids' ) ) {
+    function qrrs_user_restaurant_ids( $uid = 0 ) {
+        global $wpdb;
+        $uid = $uid ?: get_current_user_id();
+        if ( ! $uid ) return [];
+        if ( user_can( $uid, 'administrator' ) ) {
+            return array_map( 'intval', (array) $wpdb->get_col( "SELECT id FROM {$wpdb->prefix}qrrs_restaurants ORDER BY id" ) );
+        }
+        $ids = (array) get_user_meta( $uid, 'qrrs_admin_restaurants', true );
+        $ids[] = (int) get_user_meta( $uid, 'assigned_restaurant', true );
+        return array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+    }
+}
+if ( ! function_exists( 'qrrs_user_can_use_restaurant' ) ) {
+    function qrrs_user_can_use_restaurant( $rid, $uid = 0 ) {
+        return in_array( intval( $rid ), qrrs_user_restaurant_ids( $uid ), true );
+    }
+}
+if ( ! function_exists( 'qrrs_user_can_add_admin' ) ) {
+    // Only a WordPress administrator, or a restaurant admin of this restaurant, may add a restaurant admin
+    function qrrs_user_can_add_admin( $rid ) {
+        if ( current_user_can( 'administrator' ) ) return true;
+        return current_user_can( 'qr_restaurant_admin' ) && qrrs_user_can_use_restaurant( $rid );
+    }
+}
+if ( ! function_exists( 'qrrs_sync_admin_restaurant' ) ) {
+    // Keeps the list of restaurants a restaurant admin may use in step with their role
+    function qrrs_sync_admin_restaurant( $uid, $role, $rid ) {
+        if ( 'qr_restaurant_admin' !== $role || ! $uid || ! $rid ) return;
+        $list = (array) get_user_meta( $uid, 'qrrs_admin_restaurants', true );
+        $list[] = intval( $rid );
+        update_user_meta( $uid, 'qrrs_admin_restaurants', array_values( array_unique( array_map( 'intval', $list ) ) ) );
+    }
+}

@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 if ( class_exists( 'QRRS_Auth' ) && method_exists( 'QRRS_Auth', 'is_admin_only' ) ) {
-    if ( false === QRRS_Auth::is_admin_only() ) {
+    if ( ! qrrs_is_full_admin() && false === QRRS_Auth::is_admin_only() ) {
         return;
     }
 }
@@ -35,7 +35,7 @@ function qrrs_rcp_initials( $name ) {
 }
 
 // 1. Delete
-if ( isset( $_GET['action'] ) && 'delete' === $_GET['action'] && isset( $_GET['id'] ) ) {
+if ( isset( $_GET['action'] ) && 'delete' === $_GET['action'] && isset( $_GET['id'] ) && current_user_can( 'administrator' ) ) {
     if ( function_exists( 'qrrs_delete_restaurant' ) ) {
         qrrs_delete_restaurant( intval( $_GET['id'] ) );
     }
@@ -92,6 +92,8 @@ if ( isset( $_POST['save_restaurant'] ) ) {
     } else {
         if ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_limit_reached( 'restaurants' ) ) {
             echo "<div class='qrrs-toast error'>Free version allows only 1 restaurant. Upgrade to Pro to add more restaurants.</div>";
+        } elseif ( ! current_user_can( 'administrator' ) ) {
+            echo "<div class='qrrs-toast error'>Only the WordPress administrator can create a restaurant.</div>";
         } elseif ( function_exists( 'qrrs_create_restaurant' ) ) {
             $res_id = qrrs_create_restaurant( $_POST );
             if ( $res_id ) {
@@ -102,6 +104,10 @@ if ( isset( $_POST['save_restaurant'] ) ) {
 }
 
 $all_res       = function_exists( 'qrrs_get_all_restaurants' ) ? qrrs_get_all_restaurants() : [];
+$can_use_ids  = function_exists( 'qrrs_user_restaurant_ids' ) ? qrrs_user_restaurant_ids() : [];
+if ( ! current_user_can( 'administrator' ) ) {
+    $all_res = array_values( array_filter( (array) $all_res, function ( $r ) use ( $can_use_ids ) { return in_array( intval( $r->id ), $can_use_ids, true ); } ) );
+}
 $total_count   = is_array( $all_res ) ? count( $all_res ) : 0;
 $active_count  = 0;
 $kitchen_count = 0;
@@ -127,7 +133,7 @@ $limit_reached = ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_lim
             <p class="qrrs-rcp-subtitle">Manage every outlet, its kitchen setup, tax and billing details.</p>
         </div>
 
-        <button
+        <?php if ( current_user_can( 'administrator' ) ) : ?><button
             type="button"
             class="qrrs-rcp-btn qrrs-rcp-btn--primary"
             id="qrrs-open-add-modal"
@@ -135,7 +141,7 @@ $limit_reached = ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_lim
         >
             <span class="material-icons-outlined">add</span>
             <span>Add restaurant</span>
-        </button>
+        </button><?php endif; ?>
     </div>
 
     <?php
