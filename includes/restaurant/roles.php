@@ -422,9 +422,15 @@ function qrrs_role_base( $restaurant_id, $key ) {
 
 /** The role key of a user (set on the staff form); falls back to the WordPress role. */
 function qrrs_user_role_key( $user ) {
+    if ( ! $user || empty( $user->ID ) ) return '';
+    // Administrator login types are fixed system roles; stale custom metadata
+    // must not make their permission checks look up a different role.
+    foreach ( [ 'qr_restaurant_admin', 'qr_outlet_admin' ] as $admin_base ) {
+        if ( in_array( $admin_base, (array) $user->roles, true ) ) return $admin_base;
+    }
     $k = (string) get_user_meta( $user->ID, 'qrrs_role_key', true );
     if ( $k !== '' ) return $k;
-    foreach ( [ 'qr_restaurant_admin', 'qr_outlet_admin', 'qr_manager', 'qr_waiter', 'qr_kitchen', 'qr_cashier', 'qr_support' ] as $base ) {
+    foreach ( [ 'qr_manager', 'qr_waiter', 'qr_kitchen', 'qr_cashier', 'qr_support' ] as $base ) {
         if ( in_array( $base, (array) $user->roles, true ) ) return $base;
     }
     return '';
