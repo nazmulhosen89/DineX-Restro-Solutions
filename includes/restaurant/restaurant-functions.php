@@ -185,8 +185,7 @@ if ( ! function_exists( 'qrrs_user_restaurant_ids' ) ) {
         if ( $is_restaurant_admin ) {
             $ids = array_map( 'intval', (array) $wpdb->get_col( "SELECT id FROM {$wpdb->prefix}qrrs_restaurants ORDER BY id" ) );
             if ( function_exists( 'qrrs_role_find' ) ) {
-                $role_key = (string) get_user_meta( $uid, 'qrrs_role_key', true );
-                if ( '' === $role_key ) $role_key = 'qr_restaurant_admin';
+                $role_key = 'qr_restaurant_admin';
                 $ids = array_values( array_filter( $ids, static function ( $rid ) use ( $role_key ) {
                     $role = qrrs_role_find( $rid, $role_key );
                     return $role && 'qr_restaurant_admin' === ( $role['base'] ?? '' ) && ! empty( $role['active'] );
@@ -217,8 +216,7 @@ if ( ! function_exists( 'qrrs_user_restaurant_ids' ) ) {
             $ids = array_values( array_intersect( $ids, array_map( 'intval', (array) $valid_ids ) ) );
         }
         if ( $is_outlet_admin && function_exists( 'qrrs_role_find' ) ) {
-            $role_key = (string) get_user_meta( $uid, 'qrrs_role_key', true );
-            if ( '' === $role_key ) $role_key = 'qr_outlet_admin';
+            $role_key = 'qr_outlet_admin';
             $ids = array_values( array_filter( $ids, static function ( $rid ) use ( $role_key ) {
                 $role = qrrs_role_find( $rid, $role_key );
                 return $role && 'qr_outlet_admin' === ( $role['base'] ?? '' ) && ! empty( $role['active'] );
