@@ -1,6 +1,6 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
-if ( ! ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() ) && ! qrrs_menu_allowed( 'settings.staff' ) ) {
+if ( ! ( qrrs_is_project_admin() ) && ! qrrs_menu_allowed( 'settings.staff' ) ) {
     QRRS_Auth::is_admin_only();
 }
 
@@ -44,12 +44,12 @@ if ( isset( $_GET['action'] ) && 'delete' === $_GET['action'] && isset( $_GET['i
     if ( ! $staff_rid || $staff_rid !== $active_res_id || ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $staff_rid ) ) ) {
         wp_die( 'You cannot remove staff from another restaurant.' );
     }
-    if ( ! qrrs_is_developer_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.staff', $staff_rid ) || ! qrrs_user_can_action_at_restaurant( 'hr.staff', $staff_rid ) ) ) wp_die( 'Your role cannot manage staff.' );
+    if ( ! qrrs_is_project_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.staff', $staff_rid ) || ! qrrs_user_can_action_at_restaurant( 'hr.staff', $staff_rid ) ) ) wp_die( 'Your role cannot manage staff.' );
     $target_user = get_userdata( $uid_to_delete );
     if ( ! $target_user || in_array( 'administrator', (array) $target_user->roles, true ) ) {
         wp_die( 'WordPress administrator accounts cannot be removed from restaurant staff.' );
     }
-    if ( ! empty( array_intersect( [ 'qr_restaurant_admin', 'qr_outlet_admin' ], (array) $target_user->roles ) ) && ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) ) {
+    if ( ! empty( array_intersect( [ 'qr_restaurant_admin', 'qr_outlet_admin' ], (array) $target_user->roles ) ) && ( ! qrrs_is_project_admin() ) ) {
         wp_die( 'Only the Project Super Admin can remove administrator accounts.' );
     }
     if ( function_exists( 'qrrs_audit' ) ) {
@@ -69,12 +69,12 @@ if ( isset( $_GET['action'] ) && 'edit' === $_GET['action'] && isset( $_GET['id'
     if ( ! $staff_rid || $staff_rid !== $active_res_id || ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $staff_rid ) ) ) {
         wp_die( 'You cannot edit staff from another restaurant.' );
     }
-    if ( ! qrrs_is_developer_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.staff', $staff_rid ) || ! qrrs_user_can_action_at_restaurant( 'hr.staff', $staff_rid ) ) ) wp_die( 'Your role cannot manage staff.' );
+    if ( ! qrrs_is_project_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.staff', $staff_rid ) || ! qrrs_user_can_action_at_restaurant( 'hr.staff', $staff_rid ) ) ) wp_die( 'Your role cannot manage staff.' );
     $staff_data = get_userdata( $staff_id );
     if ( ! $staff_data || in_array( 'administrator', (array) $staff_data->roles, true ) ) {
         wp_die( 'WordPress administrator accounts cannot be managed from restaurant staff.' );
     }
-    if ( ! empty( array_intersect( [ 'qr_restaurant_admin', 'qr_outlet_admin' ], (array) $staff_data->roles ) ) && ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) ) {
+    if ( ! empty( array_intersect( [ 'qr_restaurant_admin', 'qr_outlet_admin' ], (array) $staff_data->roles ) ) && ( ! qrrs_is_project_admin() ) ) {
         wp_die( 'Only the Project Super Admin can manage administrator accounts.' );
     }
 }
@@ -82,7 +82,7 @@ if ( isset( $_GET['action'] ) && 'edit' === $_GET['action'] && isset( $_GET['id'
 // 4. Save / Update
 if ( isset( $_POST['save_staff'] ) ) {
     check_admin_referer( 'qrrs_save_staff' );
-    $is_project_admin = function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
+    $is_project_admin = qrrs_is_project_admin();
     $sid           = $edit_mode ? intval( $_GET['id'] ) : 0;
     $restaurant_id = absint( $_POST['restaurant_id'] );
     if ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $restaurant_id ) ) {
@@ -301,7 +301,7 @@ $active_res_name = $wpdb->get_var( $wpdb->prepare( "SELECT restaurant_name FROM 
 $active_res_name = $active_res_name ? wp_unslash( $active_res_name ) : 'Outlet';
 $__srow          = ( $edit_mode && ! empty( $staff_data->ID ) ) ? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $staff_table WHERE user_id = %d", $staff_data->ID ) ) : null;
 $current_role    = $edit_mode && $staff_data ? ( get_user_meta( $staff_data->ID, 'qrrs_role_key', true ) ?: ( $staff_data->roles[0] ?? '' ) ) : '';
-$is_developer_admin = function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
+$is_developer_admin = qrrs_is_project_admin();
 $available_admin_restaurants = $is_developer_admin && function_exists( 'qrrs_get_all_restaurants' ) ? (array) qrrs_get_all_restaurants() : [];
 $selected_admin_restaurant = $active_res_id;
 if ( $edit_mode && ! empty( $staff_data->ID ) && in_array( 'qr_outlet_admin', (array) $staff_data->roles, true ) ) {
