@@ -745,3 +745,19 @@
 
 /* small helper used by the page markup */
 .rl-m0 { margin: 0; }
+/* ==========================================================================
+   TABS OF EACH MENU (What this role can do): each main menu (Reports,
+   Accounts & HR, Inventory, Settings) lists its tabs as tick boxes. A tab
+   with a tick works; a tab without one is shown but blocked.
+   ========================================================================== */
+.rl-tab-group { margin: 0 0 14px; padding: 14px; border-radius: 14px; border: 1px solid var(--rl-border); background: var(--rl-surface-2); }
+.rl-tab-group-head { font-size: 13px; font-weight: 800; color: var(--rl-text); margin-bottom: 10px; }
+.rl-tab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.rl-tab-tile {
+    display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--rl-border-strong); background: var(--rl-surface); color: var(--rl-text); font-size: 13px; font-weight: 600;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+.rl-tab-tile:hover { border-color: var(--rl-accent); }
+.rl-tab-tile input { accent-color: var(--rl-accent); width: 16px; height: 16px; margin: 0; flex: 0 0 auto; }
+.rl-tab-tile:has(input:checked) { border-color: var(--rl-accent); background: var(--rl-accent-soft); }
