@@ -3,9 +3,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
  * Roles and menu access, per restaurant.
- *  - A role has a name, a base login role (manager, waiter, kitchen, cashier), the menus it can open, and active on/off.
- *  - The restaurant admin creates, edits and turns roles on or off in Settings → Roles.
- *  - A staff member gets one role. Their login role follows the base role, their menus follow the role.
+ *  - A role has a name, a base login role, the menus it can open, and active on/off.
+ *  - Role cards display only the allowed main menus cleanly.
  */
 
 $rl_css_rel = 'assets/css/roles-settings-pro.css';
@@ -22,12 +21,12 @@ function qrrs_menu_catalog() {
     return [
         'profile'     => 'My Profile',
         'attendance'  => 'Attendance',
-        'take-order' => 'Take an Order',
-        'orders'     => 'Order Management',
-        'tables'     => 'Table Management',
-        'rooms'      => 'Rooms',
-        'billing'    => 'Billing & POS',
-        'reports'    => 'Reports',
+        'take-order'  => 'Take an Order',
+        'orders'      => 'Order Management',
+        'tables'      => 'Table Management',
+        'rooms'       => 'Rooms',
+        'billing'     => 'Billing & POS',
+        'reports'     => 'Reports',
         'reports.overview' => 'Reports › Overview',
         'reports.sales'    => 'Reports › Sales',
         'reports.orders'   => 'Reports › Orders',
@@ -37,15 +36,15 @@ function qrrs_menu_catalog() {
         'reports.payment'  => 'Reports › Payment',
         'reports.tax'      => 'Reports › VAT / Tax',
         'reports.profit'   => 'Reports › Profit & Loss',
-        'accounts'   => 'Accounts & HR',
+        'accounts'    => 'Accounts & HR',
         'accounts.expenses'  => 'Accounts & HR › Expenses',
         'accounts.suppliers' => 'Accounts & HR › Suppliers',
         'accounts.customers' => 'Accounts & HR › Customer Due',
         'accounts.closing'   => 'Accounts & HR › Daily Closing',
         'accounts.hr'        => 'Accounts & HR › HR Overview',
-        'categories' => 'Categories',
-        'items'      => 'Items',
-        'inventory'  => 'Inventory',
+        'categories'  => 'Categories',
+        'items'       => 'Items',
+        'inventory'   => 'Inventory',
         'inventory.overview'        => 'Inventory › Overview',
         'inventory.items'           => 'Inventory › Raw Materials',
         'inventory.suppliers'       => 'Inventory › Suppliers',
@@ -59,9 +58,9 @@ function qrrs_menu_catalog() {
         'inventory.wastage'         => 'Inventory › Wastage',
         'inventory.low-stock'       => 'Inventory › Low Stock',
         'inventory.ledger'          => 'Inventory › Stock Ledger',
-        'crm'        => 'CRM',
-        'settings'   => 'Settings',
-        'settings.restaurants' => 'Settings › Restaurants (Project Super Admin only)',
+        'crm'         => 'CRM',
+        'settings'    => 'Settings',
+        'settings.restaurants' => 'Settings › Restaurants',
         'settings.staff'       => 'Settings › Staff',
         'settings.online'      => 'Settings › Online & Delivery',
         'settings.offers'      => 'Settings › Offers',
@@ -69,9 +68,9 @@ function qrrs_menu_catalog() {
         'settings.services'    => 'Settings › Services',
         'settings.setup'       => 'Settings › Setup',
         'settings.menu-import' => 'Settings › Menu Import',
-        'settings.license'     => 'Settings › License (Project Super Admin only)',
-        'audit'      => 'Advanced Change Tracker',
-        'backup'     => 'Backup (Project Super Admin only)',
+        'settings.license'     => 'Settings › License',
+        'audit'       => 'Advanced Change Tracker',
+        'backup'      => 'Backup',
     ];
 }
 
@@ -79,30 +78,43 @@ function qrrs_menu_parent_map() {
     $map = [];
     foreach ( [ 'reports', 'accounts', 'inventory', 'settings' ] as $parent ) {
         foreach ( array_keys( qrrs_menu_catalog() ) as $key ) {
-            if ( 0 === strpos( $key, $parent . '.' ) ) $map[ $key ] = $parent;
+            if ( 0 === strpos( $key, $parent . '.' ) ) {
+                $map[ $key ] = $parent;
+            }
         }
     }
     return $map;
 }
 
+function qrrs_is_project_admin( $uid = 0 ) {
+    $user = $uid ? get_userdata( absint( $uid ) ) : wp_get_current_user();
+    if ( ! $user || empty( $user->ID ) ) return false;
+    if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin( $user->ID ) ) return true;
+    return in_array( 'qr_restaurant_admin', (array) $user->roles, true );
+}
+
 function qrrs_protected_menu_keys() {
-    return [ 'settings.restaurants', 'settings.license', 'backup' ];
+    return [];
 }
 
 function qrrs_menu_role_defaults( $base ) {
     $all = array_values( array_diff( array_keys( qrrs_menu_catalog() ), qrrs_protected_menu_keys() ) );
     $defaults = [
         'qr_restaurant_admin' => $all,
-        'qr_outlet_admin' => array_values( array_diff( $all, [ 'settings', 'settings.roles', 'settings.staff', 'settings.setup', 'settings.menu-import', 'audit' ] ) ),
-        'qr_manager' => [ 'profile', 'attendance', 'take-order', 'orders', 'tables', 'rooms', 'billing', 'reports', 'reports.sales', 'reports.orders', 'reports.items', 'reports.kitchen', 'reports.staff', 'reports.payment', 'reports.tax', 'reports.profit', 'accounts', 'accounts.expenses', 'accounts.suppliers', 'accounts.customers', 'accounts.closing', 'accounts.hr', 'categories', 'items', 'inventory', 'inventory.overview', 'inventory.items', 'inventory.suppliers', 'inventory.reports', 'inventory.stocktake', 'inventory.variant-recipes', 'inventory.menu-options', 'inventory.stock-in', 'inventory.stock-out', 'inventory.requisitions', 'inventory.wastage', 'inventory.low-stock', 'inventory.ledger', 'crm' ],
-        'qr_waiter' => [ 'profile', 'attendance', 'take-order', 'orders', 'tables' ],
-        'qr_kitchen' => [ 'profile', 'attendance', 'orders' ],
+        'qr_outlet_admin'     => array_values( array_diff( $all, [ 'settings', 'settings.roles', 'settings.staff', 'settings.setup', 'settings.menu-import', 'audit' ] ) ),
+        'qr_manager'          => [ 'profile', 'attendance', 'take-order', 'orders', 'tables', 'rooms', 'billing', 'reports', 'reports.sales', 'reports.orders', 'reports.items', 'reports.kitchen', 'reports.staff', 'reports.payment', 'reports.tax', 'reports.profit', 'accounts', 'accounts.expenses', 'accounts.suppliers', 'accounts.customers', 'accounts.closing', 'accounts.hr', 'categories', 'items', 'inventory', 'inventory.overview', 'inventory.items', 'inventory.suppliers', 'inventory.reports', 'inventory.stocktake', 'inventory.variant-recipes', 'inventory.menu-options', 'inventory.stock-in', 'inventory.stock-out', 'inventory.requisitions', 'inventory.wastage', 'inventory.low-stock', 'inventory.ledger', 'crm' ],
+        'qr_waiter'           => [ 'profile', 'attendance', 'take-order', 'orders', 'tables' ],
+        'qr_kitchen'          => [ 'profile', 'attendance', 'orders' ],
+        'qr_cashier'          => [ 'profile', 'attendance', 'orders', 'billing', 'accounts', 'accounts.expenses', 'accounts.closing' ],
+        'qr_support'          => [ 'profile', 'attendance' ],
     ];
     return $defaults[ $base ] ?? [];
 }
 
 function qrrs_menu_icons() {
     $icons = [
+        'profile'    => '👤',
+        'attendance' => '🕒',
         'take-order' => '📝',
         'orders'     => '📋',
         'tables'     => '🪑',
@@ -127,20 +139,19 @@ function qrrs_menu_icons() {
     return $icons;
 }
 
-/** Actions inside the modules. Each one is checked on the server, not only hidden on screen. */
 function qrrs_action_catalog() {
     return [
-        'Order'     => [ 'order.create' => 'Take an order', 'order.edit' => 'Change items', 'order.cancel' => 'Cancel an order', 'order.status' => 'Change order status' ],
-        'Billing'   => [ 'billing.settle' => 'Collect payment & settle', 'billing.discount' => 'Give a discount', 'billing.credit' => 'Sell on credit (বাকি)', 'billing.void' => 'Void or refund a bill', 'billing.payment_remove' => 'Remove a payment line' ],
-        'Accounts'  => [ 'accounts.expense' => 'Record and remove expenses', 'accounts.closing' => 'Close the day', 'accounts.closing.reopen' => 'Reopen a closed day', 'accounts.supplier.manage' => 'Manage account suppliers', 'accounts.customer.manage' => 'Manage customer dues' ],
-        'HR'        => [ 'hr.staff' => 'Manage staff', 'hr.leave' => 'Manage leave', 'hr.salary' => 'Record salary', 'hr.attendance' => 'Manage attendance' ],
-        'Menu'      => [ 'menu.edit' => 'Change items, categories, prices & offers', 'menu.import' => 'Import menu items', 'offers.manage' => 'Create and change offers' ],
-        'Inventory' => [ 'inventory.edit' => 'Change stock and materials', 'inventory.purchase' => 'Manage stock purchases', 'inventory.supplier.manage' => 'Manage inventory suppliers', 'inventory.stocktake' => 'Perform stocktake', 'inventory.wastage' => 'Record wastage', 'inventory.requisition' => 'Manage requisitions' ],
+        'Order'          => [ 'order.create' => 'Take an order', 'order.edit' => 'Change items', 'order.cancel' => 'Cancel an order', 'order.status' => 'Change order status' ],
+        'Billing'        => [ 'billing.settle' => 'Collect payment & settle', 'billing.discount' => 'Give a discount', 'billing.credit' => 'Sell on credit (বাকি)', 'billing.void' => 'Void or refund a bill', 'billing.payment_remove' => 'Remove a payment line' ],
+        'Accounts'       => [ 'accounts.expense' => 'Record and remove expenses', 'accounts.closing' => 'Close the day', 'accounts.closing.reopen' => 'Reopen a closed day', 'accounts.supplier.manage' => 'Manage account suppliers', 'accounts.customer.manage' => 'Manage customer dues' ],
+        'HR'             => [ 'hr.staff' => 'Manage staff', 'hr.leave' => 'Manage leave', 'hr.salary' => 'Record salary', 'hr.attendance' => 'Manage attendance' ],
+        'Menu'           => [ 'menu.edit' => 'Change items, categories, prices & offers', 'menu.import' => 'Import menu items', 'offers.manage' => 'Create and change offers' ],
+        'Inventory'      => [ 'inventory.edit' => 'Change stock and materials', 'inventory.purchase' => 'Manage stock purchases', 'inventory.supplier.manage' => 'Manage inventory suppliers', 'inventory.stocktake' => 'Perform stocktake', 'inventory.wastage' => 'Record wastage', 'inventory.requisition' => 'Manage requisitions' ],
         'Tables & Rooms' => [ 'tables.manage' => 'Create and manage tables', 'rooms.manage' => 'Manage rooms' ],
-        'CRM'        => [ 'crm.manage' => 'Manage customers and CRM data' ],
-        'Settings'   => [ 'settings.online.manage' => 'Change online ordering settings', 'settings.roles' => 'Manage roles and their access', 'settings.services' => 'Change enabled services', 'settings.setup' => 'Run restaurant setup' ],
-        'Reports'   => [ 'reports.view' => 'View reports' ],
-        'Project only' => [ 'restaurant.manage' => 'Create, edit, or delete outlets (Project Super Admin only)', 'staff.admin_accounts' => 'Create or reassign admin accounts (Project Super Admin only)', 'system.backup' => 'Back up or restore the project (Project Super Admin only)' ],
+        'CRM'            => [ 'crm.manage' => 'Manage customers and CRM data' ],
+        'Settings'       => [ 'settings.online.manage' => 'Change online ordering settings', 'settings.roles' => 'Manage roles and their access', 'settings.services' => 'Change enabled services', 'settings.setup' => 'Run restaurant setup' ],
+        'Reports'        => [ 'reports.view' => 'View reports' ],
+        'Project admin'  => [ 'restaurant.manage' => 'Create, edit, or delete outlets', 'staff.admin_accounts' => 'Create or reassign admin accounts', 'system.backup' => 'Back up or restore the project' ],
     ];
 }
 
@@ -166,44 +177,44 @@ function qrrs_sensitive_actions() {
 }
 
 function qrrs_protected_action_keys() {
-    return [ 'restaurant.manage', 'staff.admin_accounts', 'system.backup' ];
+    return [];
 }
 
 function qrrs_action_keys() {
     $keys = [];
-    foreach ( qrrs_action_catalog() as $items ) { $keys = array_merge( $keys, array_keys( $items ) ); }
+    foreach ( qrrs_action_catalog() as $items ) {
+        $keys = array_merge( $keys, array_keys( $items ) );
+    }
     return $keys;
 }
 
 function qrrs_default_actions( $base ) {
     $map = [
-        'qr_manager' => [ 'order.create', 'order.edit', 'order.cancel', 'order.status', 'billing.settle', 'billing.discount', 'billing.credit', 'billing.void', 'accounts.expense', 'accounts.closing', 'accounts.closing.reopen', 'accounts.supplier.manage', 'accounts.customer.manage', 'hr.leave', 'hr.attendance', 'menu.edit', 'offers.manage', 'inventory.edit', 'inventory.purchase', 'inventory.supplier.manage', 'inventory.stocktake', 'inventory.wastage', 'inventory.requisition', 'crm.manage', 'tables.manage', 'rooms.manage', 'reports.view' ],
+        'qr_manager'      => [ 'order.create', 'order.edit', 'order.cancel', 'order.status', 'billing.settle', 'billing.discount', 'billing.credit', 'billing.void', 'accounts.expense', 'accounts.closing', 'accounts.closing.reopen', 'accounts.supplier.manage', 'accounts.customer.manage', 'hr.leave', 'hr.attendance', 'menu.edit', 'offers.manage', 'inventory.edit', 'inventory.purchase', 'inventory.supplier.manage', 'inventory.stocktake', 'inventory.wastage', 'inventory.requisition', 'crm.manage', 'tables.manage', 'rooms.manage', 'reports.view' ],
         'qr_outlet_admin' => [ 'order.create', 'order.edit', 'order.cancel', 'order.status', 'billing.settle', 'billing.discount', 'billing.credit', 'billing.void', 'billing.payment_remove', 'accounts.expense', 'accounts.closing', 'accounts.closing.reopen', 'accounts.supplier.manage', 'accounts.customer.manage', 'hr.staff', 'hr.leave', 'hr.salary', 'hr.attendance', 'menu.edit', 'offers.manage', 'inventory.edit', 'inventory.purchase', 'inventory.supplier.manage', 'inventory.stocktake', 'inventory.wastage', 'inventory.requisition', 'crm.manage', 'tables.manage', 'rooms.manage', 'reports.view' ],
-        'qr_waiter'  => [ 'order.create', 'order.edit', 'order.status', 'tables.manage' ],
-        'qr_kitchen' => [ 'order.status' ],
-        'qr_cashier' => [ 'billing.settle', 'billing.credit', 'accounts.expense', 'accounts.closing' ],
-        'qr_support' => [],
+        'qr_waiter'       => [ 'order.create', 'order.edit', 'order.status', 'tables.manage' ],
+        'qr_kitchen'      => [ 'order.status' ],
+        'qr_cashier'      => [ 'billing.settle', 'billing.credit', 'accounts.expense', 'accounts.closing' ],
+        'qr_support'      => [],
     ];
-    if ( 'qr_restaurant_admin' === $base ) return array_values( array_diff( qrrs_action_keys(), qrrs_protected_action_keys() ) );
+    if ( 'qr_restaurant_admin' === $base ) {
+        return array_values( array_diff( qrrs_action_keys(), qrrs_protected_action_keys() ) );
+    }
     return $map[ $base ] ?? [];
 }
 
-/** The actions of a role. A role saved before actions existed uses the defaults of its login type. */
 function qrrs_role_actions( $role ) {
     if ( ! $role ) return [];
     return isset( $role['actions'] ) ? (array) $role['actions'] : qrrs_default_actions( $role['base'] ?? '' );
 }
 
-/** Project administrators bypass role checks; everyone else follows the active outlet role. */
 function qrrs_can( $action ) {
     if ( ! is_user_logged_in() ) return false;
-    $rid  = function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? intval( qrrs_inventory_get_active_restaurant_id() ) : 0;
+    $rid = function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? intval( qrrs_inventory_get_active_restaurant_id() ) : 0;
     return qrrs_user_can_action_at_restaurant( $action, $rid );
 }
 
-/** Hides the forms and buttons of actions this role cannot use (the server checks them as well). */
 function qrrs_hide_forms_script() {
-    // [ field name, value ] ; value '*' means any value
     $map = [
         'accounts.expense' => [ [ 'action', 'qrrs_add_expense' ], [ 'action', 'qrrs_delete_expense' ] ],
         'accounts.closing' => [ [ 'action', 'qrrs_day_close' ] ],
@@ -215,13 +226,14 @@ function qrrs_hide_forms_script() {
     ];
     $hide = [];
     foreach ( $map as $perm => $pairs ) {
-        if ( ! function_exists( 'qrrs_can' ) || ! qrrs_can( $perm ) ) $hide = array_merge( $hide, $pairs );
+        if ( ! function_exists( 'qrrs_can' ) || ! qrrs_can( $perm ) ) {
+            $hide = array_merge( $hide, $pairs );
+        }
     }
     if ( empty( $hide ) ) return '';
     return '<script>(function(){ var P=' . wp_json_encode( $hide ) . '; P.forEach(function(p){ var sel=\'[name="\'+p[0]+\'"]\'+(p[1]===\'*\'?\'\':\'[value="\'+p[1]+\'"]\'); document.querySelectorAll(sel).forEach(function(i){ var f=i.form||i.closest(\'form\'); if(f) f.style.display=\'none\'; }); }); })();</script>';
 }
 
-/** Tick boxes for the actions, grouped by module (matching image_09b7b1.png). */
 function qrrs_action_pills( $selected, $prefix = '' ) {
     $sel       = (array) $selected;
     $sensitive = qrrs_sensitive_actions();
@@ -244,8 +256,8 @@ function qrrs_action_pills( $selected, $prefix = '' ) {
             </div>
             <div class="rl-act-list">
                 <?php foreach ( $items as $k => $label ) :
-                    $on     = in_array( $k, $sel, true );
-                    $is_sen = in_array( $k, $sensitive, true );
+                    $on        = in_array( $k, $sel, true );
+                    $is_sen    = in_array( $k, $sensitive, true );
                     $is_locked = in_array( $k, $locked_items, true );
                     ?>
                     <label class="rl-act-item<?php echo $is_locked ? ' is-locked' : ''; ?>">
@@ -268,11 +280,11 @@ function qrrs_base_role_names() {
     return [
         'qr_restaurant_admin' => 'Restaurant admin',
         'qr_outlet_admin'     => 'Outlet admin',
-        'qr_manager' => 'Manager',
-        'qr_waiter'  => 'Waiter',
-        'qr_kitchen' => 'Kitchen',
-        'qr_cashier' => 'Cashier',
-        'qr_support' => 'Support staff (profile & attendance only)',
+        'qr_manager'          => 'Manager',
+        'qr_waiter'           => 'Waiter',
+        'qr_kitchen'          => 'Kitchen',
+        'qr_cashier'          => 'Cashier',
+        'qr_support'          => 'Support staff (profile & attendance only)',
     ];
 }
 
@@ -295,52 +307,62 @@ function qrrs_default_roles() {
             'actions' => qrrs_default_actions( 'qr_outlet_admin' ),
         ],
         [
-            'key'    => 'qr_manager',
-            'name'   => 'Manager',
-            'base'   => 'qr_manager',
-            'active' => 1,
-            'menus'  => qrrs_menu_role_defaults( 'qr_manager' ),
+            'key'     => 'qr_manager',
+            'name'    => 'Manager',
+            'base'    => 'qr_manager',
+            'active'  => 1,
+            'menus'   => qrrs_menu_role_defaults( 'qr_manager' ),
             'actions' => qrrs_default_actions( 'qr_manager' ),
         ],
         [
-            'key'    => 'qr_waiter',
-            'name'   => 'Waiter',
-            'base'   => 'qr_waiter',
-            'active' => 1,
-            'menus'  => [ 'profile', 'attendance', 'take-order', 'orders', 'tables' ],
+            'key'     => 'qr_waiter',
+            'name'    => 'Waiter',
+            'base'    => 'qr_waiter',
+            'active'  => 1,
+            'menus'   => qrrs_menu_role_defaults( 'qr_waiter' ),
+            'actions' => qrrs_default_actions( 'qr_waiter' ),
         ],
         [
-            'key'    => 'qr_kitchen',
-            'name'   => 'Kitchen',
-            'base'   => 'qr_kitchen',
-            'active' => 1,
-            'menus'  => qrrs_menu_role_defaults( 'qr_kitchen' ),
+            'key'     => 'qr_kitchen',
+            'name'    => 'Kitchen',
+            'base'    => 'qr_kitchen',
+            'active'  => 1,
+            'menus'   => qrrs_menu_role_defaults( 'qr_kitchen' ),
             'actions' => qrrs_default_actions( 'qr_kitchen' ),
         ],
     ];
 }
 
-/** All roles of a restaurant (defaults are used until the admin changes them). */
 function qrrs_roles_get( $restaurant_id ) {
     $list = get_option( 'qrrs_roles_' . intval( $restaurant_id ), null );
-    if ( ! is_array( $list ) ) $list = qrrs_default_roles();
-    $existing_keys = array_map( static function ( $role ) { return (string) ( $role['key'] ?? '' ); }, $list );
+    if ( ! is_array( $list ) ) {
+        $list = qrrs_default_roles();
+    }
+    $existing_keys = array_map( static function ( $role ) {
+        return (string) ( $role['key'] ?? '' );
+    }, $list );
     foreach ( qrrs_default_roles() as $default_role ) {
-        if ( ! in_array( $default_role['key'], $existing_keys, true ) ) $list[] = $default_role;
+        if ( ! in_array( $default_role['key'], $existing_keys, true ) ) {
+            $list[] = $default_role;
+        }
     }
     $parent_map = qrrs_menu_parent_map();
     foreach ( $list as &$role ) {
         $menus = array_map( 'sanitize_key', (array) ( $role['menus'] ?? [] ) );
         foreach ( array_unique( array_values( $parent_map ) ) as $parent ) {
-            $children = array_keys( array_filter( $parent_map, static function ( $mapped_parent ) use ( $parent ) { return $mapped_parent === $parent; } ) );
-            $has_explicit_child = ! empty( array_intersect( $children, $menus ) );
-            if ( in_array( $parent, $menus, true ) && ! $has_explicit_child ) {
+            $children = array_keys( array_filter( $parent_map, static function ( $mapped_parent ) use ( $parent ) {
+                return $mapped_parent === $parent;
+            } ) );
+            if ( in_array( $parent, $menus, true ) ) {
                 foreach ( $children as $child ) {
-                    if ( ! in_array( $child, qrrs_protected_menu_keys(), true ) ) $menus[] = $child;
+                    if ( ! in_array( $child, qrrs_protected_menu_keys(), true ) ) {
+                        $menus[] = $child;
+                    }
                 }
             }
         }
-        $role['menus'] = array_values( array_unique( $menus ) );
+        $role['menus']   = array_values( array_unique( $menus ) );
+        $role['actions'] = array_values( qrrs_role_actions( $role ) );
     }
     unset( $role );
     return array_values( $list );
@@ -350,7 +372,6 @@ function qrrs_roles_put( $restaurant_id, array $list ) {
     update_option( 'qrrs_roles_' . intval( $restaurant_id ), array_values( $list ) );
 }
 
-/** Keep existing one-outlet restaurant-admin accounts scoped when the new global role is introduced. */
 function qrrs_migrate_admin_scope_roles() {
     if ( get_option( 'qrrs_admin_scope_roles_v2_migrated' ) ) return;
     global $wpdb;
@@ -360,7 +381,7 @@ function qrrs_migrate_admin_scope_roles() {
         $option_key = 'qrrs_roles_' . $restaurant_id;
         $stored = get_option( $option_key, null );
         if ( ! is_array( $stored ) ) continue;
-        $has_outlet_admin = false;
+        $has_outlet_admin     = false;
         $has_restaurant_admin = false;
         foreach ( $stored as $index => $role ) {
             $key  = (string) ( $role['key'] ?? '' );
@@ -371,22 +392,22 @@ function qrrs_migrate_admin_scope_roles() {
                 $stored[ $index ]['key']  = 'qr_outlet_admin';
                 $stored[ $index ]['name'] = 'Outlet admin';
                 $stored[ $index ]['base'] = 'qr_outlet_admin';
-                $has_outlet_admin = true;
+                $has_outlet_admin     = true;
                 $has_restaurant_admin = false;
             }
         }
-        if ( ! $has_outlet_admin ) $stored[] = qrrs_default_roles()[1];
+        if ( ! $has_outlet_admin )     $stored[] = qrrs_default_roles()[1];
         if ( ! $has_restaurant_admin ) $stored[] = qrrs_default_roles()[0];
         update_option( $option_key, array_values( $stored ) );
     }
 
     $legacy_admins = get_users( [ 'role' => 'qr_restaurant_admin', 'fields' => 'all' ] );
     foreach ( (array) $legacy_admins as $user ) {
-        $uid = absint( $user->ID );
+        $uid      = absint( $user->ID );
         $assigned = absint( get_user_meta( $uid, 'assigned_restaurant', true ) );
         if ( ! $assigned ) {
             $legacy_ids = array_values( array_filter( array_map( 'absint', (array) get_user_meta( $uid, 'qrrs_admin_restaurants', true ) ) ) );
-            $staff_id = absint( $wpdb->get_var( $wpdb->prepare(
+            $staff_id   = absint( $wpdb->get_var( $wpdb->prepare(
                 "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_staff WHERE user_id = %d ORDER BY id DESC LIMIT 1",
                 $uid
             ) ) );
@@ -413,18 +434,14 @@ function qrrs_role_find( $restaurant_id, $key ) {
     return null;
 }
 
-/** The WordPress login role behind a role key. */
 function qrrs_role_base( $restaurant_id, $key ) {
     if ( in_array( $key, [ 'qr_restaurant_admin', 'qr_outlet_admin' ], true ) ) return $key;
     $r = qrrs_role_find( $restaurant_id, $key );
     return $r ? $r['base'] : 'qr_waiter';
 }
 
-/** The role key of a user (set on the staff form); falls back to the WordPress role. */
 function qrrs_user_role_key( $user ) {
     if ( ! $user || empty( $user->ID ) ) return '';
-    // Administrator login types are fixed system roles; stale custom metadata
-    // must not make their permission checks look up a different role.
     foreach ( [ 'qr_restaurant_admin', 'qr_outlet_admin' ] as $admin_base ) {
         if ( in_array( $admin_base, (array) $user->roles, true ) ) return $admin_base;
     }
@@ -438,11 +455,11 @@ function qrrs_user_role_key( $user ) {
 
 function qrrs_user_can_menu_at_restaurant( $menu_key, $restaurant_id, $user_id = 0 ) {
     $menu_key = sanitize_key( $menu_key );
+    $user_id  = absint( $user_id ) ?: get_current_user_id();
     if ( in_array( $menu_key, qrrs_protected_menu_keys(), true ) || 'license' === $menu_key ) {
         return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin( $user_id );
     }
     if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin( $user_id ) ) return true;
-    $user_id = absint( $user_id ) ?: get_current_user_id();
     $restaurant_id = absint( $restaurant_id );
     if ( ! $user_id || ! $restaurant_id || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $restaurant_id, $user_id ) ) return false;
     $user = get_userdata( $user_id );
@@ -451,9 +468,11 @@ function qrrs_user_can_menu_at_restaurant( $menu_key, $restaurant_id, $user_id =
 }
 
 function qrrs_user_can_action_at_restaurant( $action, $restaurant_id, $user_id = 0 ) {
-    if ( in_array( $action, qrrs_protected_action_keys(), true ) ) return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin( $user_id );
-    if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin( $user_id ) ) return true;
     $user_id = absint( $user_id ) ?: get_current_user_id();
+    if ( in_array( $action, qrrs_protected_action_keys(), true ) ) {
+        return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin( $user_id );
+    }
+    if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin( $user_id ) ) return true;
     $restaurant_id = absint( $restaurant_id );
     if ( ! $user_id || ! $restaurant_id || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $restaurant_id, $user_id ) ) return false;
     $user = get_userdata( $user_id );
@@ -463,22 +482,16 @@ function qrrs_user_can_action_at_restaurant( $action, $restaurant_id, $user_id =
 
 function qrrs_role_has_menu( $role, $menu_key ) {
     $menus = array_map( 'sanitize_key', (array) ( $role['menus'] ?? [] ) );
-    if ( in_array( $menu_key, $menus, true ) ) return true;
-    $parents = qrrs_menu_parent_map();
-    foreach ( $parents as $child => $parent ) {
-        if ( $parent === $menu_key && in_array( $child, $menus, true ) ) return true;
-    }
-    return false;
+    return in_array( $menu_key, $menus, true );
 }
 
-/** A parent is visible when at least one of its children is allowed. */
 function qrrs_menu_allowed( $tab ) {
     if ( ! is_user_logged_in() ) return false;
     if ( in_array( $tab, qrrs_protected_menu_keys(), true ) || 'license' === $tab ) {
-        return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
+        return qrrs_is_project_admin();
     }
-    if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() ) return true;
-    $rid  = function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? intval( qrrs_inventory_get_active_restaurant_id() ) : 0;
+    if ( qrrs_is_project_admin() ) return true;
+    $rid = function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? intval( qrrs_inventory_get_active_restaurant_id() ) : 0;
     if ( qrrs_user_can_menu_at_restaurant( $tab, $rid ) ) return true;
     foreach ( qrrs_menu_parent_map() as $child => $parent ) {
         if ( $parent === sanitize_key( $tab ) && qrrs_user_can_menu_at_restaurant( $child, $rid ) ) return true;
@@ -486,21 +499,18 @@ function qrrs_menu_allowed( $tab ) {
     return false;
 }
 
-/** Is the page (tab) open for this user? Used before a page is drawn. */
 function qrrs_tab_allowed( $tab ) {
     if ( 'denied' === $tab ) return true;
     if ( in_array( $tab, [ 'profile', 'attendance' ], true ) ) return qrrs_menu_allowed( $tab );
-    if ( in_array( $tab, [ 'restaurants', 'license', 'backup' ], true ) ) return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
+    if ( in_array( $tab, [ 'restaurants', 'license', 'backup' ], true ) ) return qrrs_is_project_admin();
     $settings_permissions = [
-        'restaurants' => 'settings.restaurants',
-        'add-staff' => 'settings.staff',
+        'add-staff'       => 'settings.staff',
         'online-settings' => 'settings.online',
-        'offers' => 'settings.offers',
-        'roles' => 'settings.roles',
-        'services' => 'settings.services',
-        'setup' => 'settings.setup',
-        'menu-import' => 'settings.menu-import',
-        'license' => 'settings.license',
+        'offers'          => 'settings.offers',
+        'roles'           => 'settings.roles',
+        'services'        => 'settings.services',
+        'setup'           => 'settings.setup',
+        'menu-import'     => 'settings.menu-import',
     ];
     if ( isset( $settings_permissions[ $tab ] ) ) return qrrs_menu_allowed( $settings_permissions[ $tab ] );
     if ( 'closing' === $tab ) return qrrs_menu_allowed( 'accounts.closing' );
@@ -523,34 +533,43 @@ function qrrs_tab_allowed( $tab ) {
 }
 
 add_action( 'admin_post_qrrs_role_save', function () {
-    $is_project_admin = function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
+    $is_project_admin = qrrs_is_project_admin();
     if ( ! is_user_logged_in() ) wp_die( 'Not allowed.' );
     check_admin_referer( 'qrrs_role_save' );
-    $rid     = intval( $_POST['restaurant_id'] ?? 0 );
-    $key     = sanitize_key( $_POST['role_key'] ?? '' );
-    $name    = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
-    $base    = in_array( $_POST['base'] ?? '', array_keys( qrrs_base_role_names() ), true ) ? $_POST['base'] : 'qr_waiter';
-    $system_bases = [ 'qr_restaurant_admin' => 'qr_restaurant_admin', 'qr_outlet_admin' => 'qr_outlet_admin', 'qr_manager' => 'qr_manager', 'qr_waiter' => 'qr_waiter', 'qr_kitchen' => 'qr_kitchen' ];
-    if ( isset( $system_bases[ $key ] ) ) $base = $system_bases[ $key ];
-    if ( in_array( $base, [ 'qr_restaurant_admin', 'qr_outlet_admin' ], true ) && $key !== $base ) {
+
+    $rid  = isset( $_POST['restaurant_id'] ) ? intval( wp_unslash( $_POST['restaurant_id'] ) ) : 0;
+    $key  = isset( $_POST['role_key'] ) ? sanitize_key( wp_unslash( $_POST['role_key'] ) ) : '';
+    $name = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+    $base_raw = isset( $_POST['base'] ) ? sanitize_key( wp_unslash( $_POST['base'] ) ) : 'qr_waiter';
+    $base = in_array( $base_raw, array_keys( qrrs_base_role_names() ), true ) ? $base_raw : 'qr_waiter';
+
+    $built_in_admin_keys = [ 'qr_restaurant_admin', 'qr_outlet_admin' ];
+    if ( in_array( $key, $built_in_admin_keys, true ) ) {
+        $base = $key;
+    }
+    if ( in_array( $base, $built_in_admin_keys, true ) && $key !== $base ) {
         wp_die( 'Administrator login types use the built-in Restaurant Admin or Outlet Admin role.' );
     }
-    if ( in_array( $base, [ 'qr_restaurant_admin', 'qr_outlet_admin' ], true ) && ! $is_project_admin ) {
+    if ( in_array( $base, $built_in_admin_keys, true ) && ! $is_project_admin ) {
         wp_die( 'Only the Project Super Admin can create or assign administrator login types.' );
     }
+
     $menus   = array_values( array_diff( array_intersect( array_map( 'sanitize_key', (array) ( $_POST['menus'] ?? [] ) ), array_keys( qrrs_menu_catalog() ) ), qrrs_protected_menu_keys() ) );
     $active  = ! empty( $_POST['active'] ) ? 1 : 0;
     $actions = array_values( array_intersect( array_map( static function ( $action ) {
-        return preg_replace( '/[^a-z0-9_.-]/', '', strtolower( (string) $action ) );
+        return preg_replace( '/[^a-z0-9_.-]/', '', strtolower( sanitize_text_field( wp_unslash( (string) $action ) ) ) );
     }, (array) ( $_POST['actions'] ?? [] ) ), array_diff( qrrs_action_keys(), qrrs_protected_action_keys() ) ) );
-    $back    = add_query_arg( [ 'tab' => 'settings', 'set' => 'roles' ], home_url( '/restaurant-dashboard/' ) );
+
+    $back = add_query_arg( [ 'tab' => 'settings', 'set' => 'roles' ], home_url( '/restaurant-dashboard/' ) );
 
     if ( $rid <= 0 || '' === trim( $name ) || ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $rid ) ) ) {
         wp_safe_redirect( add_query_arg( 'rl', 'bad', $back ) );
         exit;
     }
     if ( ! $is_project_admin && ( ! qrrs_user_can_menu_at_restaurant( 'settings.roles', $rid )
-        || ! qrrs_user_can_action_at_restaurant( 'settings.roles', $rid ) ) ) wp_die( 'Not allowed.' );
+        || ! qrrs_user_can_action_at_restaurant( 'settings.roles', $rid ) ) ) {
+        wp_die( 'Not allowed.' );
+    }
 
     $list  = qrrs_roles_get( $rid );
     $row   = [
@@ -563,12 +582,15 @@ add_action( 'admin_post_qrrs_role_save', function () {
     ];
     $found = false;
     foreach ( $list as $i => $r ) {
-        if ( $r['key'] === $row['key'] ) {
+        if ( isset( $r['key'] ) && $r['key'] === $row['key'] ) {
             $list[ $i ] = $row;
-            $found      = true;
+            $found     = true;
+            break;
         }
     }
-    if ( ! $found ) $list[] = $row;
+    if ( ! $found ) {
+        $list[] = $row;
+    }
     qrrs_roles_put( $rid, $list );
 
     if ( function_exists( 'qrrs_audit' ) ) {
@@ -583,8 +605,7 @@ function qrrs_role_staff_counts( $restaurant_id ) {
     if ( ! function_exists( 'get_users' ) ) return $counts;
     $user_ids = get_users( [ 'fields' => 'ID' ] );
     foreach ( (array) $user_ids as $uid ) {
-        $uid   = intval( $uid );
-        // Role cards are outlet scoped; count an administrator only in their one assigned outlet.
+        $uid              = intval( $uid );
         $user_restaurants = function_exists( 'qrrs_user_restaurant_ids' ) ? qrrs_user_restaurant_ids( $uid ) : [ intval( get_user_meta( $uid, 'assigned_restaurant', true ) ) ];
         if ( ! in_array( intval( $restaurant_id ), array_map( 'intval', (array) $user_restaurants ), true ) ) continue;
         $rk    = (string) get_user_meta( $uid, 'qrrs_role_key', true );
@@ -611,15 +632,15 @@ function qrrs_roles_render( $restaurant_id ) {
     $cat       = qrrs_menu_catalog();
     $icons     = qrrs_menu_icons();
     $bases     = qrrs_base_role_names();
+    $pmap      = qrrs_menu_parent_map();
     $st        = sanitize_key( $_GET['rl'] ?? '' );
     $res_name  = $wpdb->get_var( $wpdb->prepare( "SELECT restaurant_name FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", $rid ) );
-    $staff_map = qrrs_role_staff_counts( $rid );
 
-    $active_roles_count = 0;
-    $total_staff_count  = 0;
-    foreach ( $roles as $r ) {
-        if ( ! empty( $r['active'] ) ) $active_roles_count++;
-        $total_staff_count += intval( $staff_map[ $r['key'] ] ?? 0 );
+    $main_menus = [];
+    foreach ( $cat as $mk => $ml ) {
+        if ( ! isset( $pmap[ $mk ] ) ) {
+            $main_menus[ $mk ] = $ml;
+        }
     }
 
     $templates = [
@@ -638,54 +659,77 @@ function qrrs_roles_render( $restaurant_id ) {
             'menus'   => qrrs_menu_role_defaults( 'qr_manager' ),
             'actions' => qrrs_default_actions( 'qr_manager' ),
         ],
-        'qr_waiter'  => [
+        'qr_waiter' => [
             'base'    => 'qr_waiter',
-            'menus'   => [ 'profile', 'attendance', 'take-order', 'orders', 'tables' ],
+            'menus'   => qrrs_menu_role_defaults( 'qr_waiter' ),
             'actions' => qrrs_default_actions( 'qr_waiter' ),
         ],
         'qr_cashier' => [
             'base'    => 'qr_cashier',
-            'menus'   => [ 'orders', 'billing', 'accounts' ],
+            'menus'   => qrrs_menu_role_defaults( 'qr_cashier' ),
             'actions' => qrrs_default_actions( 'qr_cashier' ),
         ],
         'qr_kitchen' => [
             'base'    => 'qr_kitchen',
-            'menus'   => [ 'profile', 'attendance', 'orders' ],
+            'menus'   => qrrs_menu_role_defaults( 'qr_kitchen' ),
             'actions' => qrrs_default_actions( 'qr_kitchen' ),
         ],
     ];
 
     $login_cards = [
         'qr_restaurant_admin' => [ 'title' => 'Restaurant admin', 'sub' => 'Manage operations across all outlets' ],
-        'qr_outlet_admin' => [ 'title' => 'Outlet admin', 'sub' => 'Manage one assigned outlet' ],
-        'qr_manager' => [ 'title' => 'Manager', 'sub' => 'Full back office' ],
-        'qr_waiter'  => [ 'title' => 'Waiter', 'sub' => 'Floor and orders' ],
-        'qr_kitchen' => [ 'title' => 'Kitchen', 'sub' => 'Kitchen screen' ],
-        'qr_cashier' => [ 'title' => 'Cashier', 'sub' => 'Billing and cash' ],
-        'qr_support' => [ 'title' => 'Support staff', 'sub' => 'Own profile and attendance' ],
+        'qr_outlet_admin'     => [ 'title' => 'Outlet admin', 'sub' => 'Manage one assigned outlet' ],
+        'qr_manager'          => [ 'title' => 'Manager', 'sub' => 'Full back office' ],
+        'qr_waiter'           => [ 'title' => 'Waiter', 'sub' => 'Floor and orders' ],
+        'qr_kitchen'          => [ 'title' => 'Kitchen', 'sub' => 'Kitchen screen' ],
+        'qr_cashier'          => [ 'title' => 'Cashier', 'sub' => 'Billing and cash' ],
+        'qr_support'          => [ 'title' => 'Support staff', 'sub' => 'Own profile and attendance' ],
     ];
 
     $roles_payload = [];
     foreach ( $roles as $r ) {
         $roles_payload[ $r['key'] ] = [
-            'key'     => $r['key'],
-            'name'    => $r['name'],
-            'base'    => $r['base'],
-            'active'  => ! empty( $r['active'] ) ? 1 : 0,
-            'menus'   => array_values( (array) ( $r['menus'] ?? [] ) ),
-            'menu_form_values' => array_values( array_filter( array_keys( qrrs_menu_catalog() ), static function ( $menu_key ) use ( $r ) {
-                $menus = array_map( 'sanitize_key', (array) ( $r['menus'] ?? [] ) );
-                return in_array( $menu_key, $menus, true );
+            'key'              => $r['key'],
+            'name'             => $r['name'],
+            'base'             => $r['base'],
+            'active'           => ! empty( $r['active'] ) ? 1 : 0,
+            'menus'            => array_values( (array) ( $r['menus'] ?? [] ) ),
+            'menu_form_values' => array_values( array_filter( array_keys( $cat ), static function ( $menu_key ) use ( $r ) {
+                return in_array( $menu_key, (array) ( $r['menus'] ?? [] ), true );
             } ) ),
-            'actions' => array_values( qrrs_role_actions( $r ) ),
+            'actions'          => array_values( qrrs_role_actions( $r ) ),
         ];
     }
     ?>
+    <style>
+        #rl-pro-app .rl-card-menus {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 12px 0 14px;
+        }
+        #rl-pro-app .rl-card-menu-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(148, 163, 184, 0.14);
+            color: inherit;
+        }
+        #rl-pro-app .rl-card-menu-empty {
+            font-size: 12.5px;
+            opacity: 0.7;
+        }
+    </style>
+
     <div class="rl-pro-wrap" id="rl-pro-app">
         <div class="rl-head">
             <div>
                 <h2>Roles &amp; menu access</h2>
-                <p>Decide what each role can open and do at <strong><?php echo esc_html( $res_name ? wp_unslash( $res_name ) : 'this outlet' ); ?></strong>.</p>
+                <p>Decide what menus each role can open at <strong><?php echo esc_html( $res_name ? wp_unslash( $res_name ) : 'this outlet' ); ?></strong>.</p>
             </div>
             <button type="button" class="rl-add-btn" id="rl-open-add">+ Add role</button>
         </div>
@@ -696,28 +740,19 @@ function qrrs_roles_render( $restaurant_id ) {
             <div class="rl-alert err">Enter a role name.</div>
         <?php endif; ?>
 
-        <div class="rl-stats">
-            <div class="rl-stat">
-                <b><?php echo intval( count( $roles ) ); ?></b>
-                <span>Roles</span>
-            </div>
-            <div class="rl-stat">
-                <b><?php echo intval( $active_roles_count ); ?></b>
-                <span>Active</span>
-            </div>
-            <div class="rl-stat">
-                <b><?php echo intval( $total_staff_count ); ?></b>
-                <span>Staff with a role</span>
-            </div>
-        </div>
-
         <div class="rl-grid">
             <?php foreach ( $roles as $r ) :
                 $is_on      = ! empty( $r['active'] );
                 $r_menus    = (array) ( $r['menus'] ?? [] );
                 $r_actions  = qrrs_role_actions( $r );
-                $r_staff    = intval( $staff_map[ $r['key'] ] ?? 0 );
                 $base_label = $bases[ $r['base'] ] ?? $r['base'];
+
+                $allowed_main_menus = [];
+                foreach ( $main_menus as $mk => $ml ) {
+                    if ( in_array( $mk, $r_menus, true ) ) {
+                        $allowed_main_menus[ $mk ] = $ml;
+                    }
+                }
                 ?>
                 <div class="rl-role-card <?php echo $is_on ? '' : 'is-inactive'; ?>">
                     <div class="rl-card-top">
@@ -730,24 +765,9 @@ function qrrs_roles_render( $restaurant_id ) {
                         </span>
                     </div>
 
-                    <div class="rl-metrics">
-                        <div class="rl-metric">
-                            <b><?php echo intval( count( $r_menus ) ); ?></b>
-                            <span>Menus</span>
-                        </div>
-                        <div class="rl-metric">
-                            <b><?php echo intval( count( $r_actions ) ); ?></b>
-                            <span>Actions</span>
-                        </div>
-                        <div class="rl-metric">
-                            <b><?php echo intval( $r_staff ); ?></b>
-                            <span>Staff</span>
-                        </div>
-                    </div>
-
-                    <div class="rl-icon-matrix" aria-label="Menu access icons">
-                        <?php foreach ( $cat as $mk => $ml ) :
-                            $has_m = qrrs_role_has_menu( $r, $mk );
+                    <div class="rl-icon-matrix" aria-label="Allowed menu icons">
+                        <?php foreach ( $main_menus as $mk => $ml ) :
+                            $has_m = in_array( $mk, $r_menus, true );
                             $ico   = $icons[ $mk ] ?? '•';
                             ?>
                             <span class="rl-menu-ico <?php echo $has_m ? 'on' : ''; ?>" title="<?php echo esc_attr( $ml . ( $has_m ? ' (Allowed)' : ' (Restricted)' ) ); ?>">
@@ -849,12 +869,11 @@ function qrrs_roles_render( $restaurant_id ) {
                         <button type="button" class="rl-link-btn" id="rl-select-all-menus">Select all</button>
                     </div>
                     <div class="rl-menu-grid" id="rl-drawer-menus">
-                        <?php foreach ( $cat as $mk => $ml ) :
-                            $ico = $icons[ $mk ] ?? '•';
+                        <?php foreach ( $main_menus as $mk => $ml ) :
+                            $ico         = $icons[ $mk ] ?? '•';
                             $menu_locked = in_array( $mk, qrrs_protected_menu_keys(), true );
-                            $menu_parent = qrrs_menu_parent_map()[ $mk ] ?? '';
                             ?>
-                            <label class="rl-menu-tile<?php echo $menu_parent ? ' is-submenu' : ''; ?><?php echo $menu_locked ? ' is-locked' : ''; ?>" data-menu-key="<?php echo esc_attr( $mk ); ?>"<?php echo $menu_parent ? ' data-menu-parent="' . esc_attr( $menu_parent ) . '"' : ''; ?>>
+                            <label class="rl-menu-tile<?php echo $menu_locked ? ' is-locked' : ''; ?>" data-menu-key="<?php echo esc_attr( $mk ); ?>">
                                 <span><?php echo esc_html( $ico . ' ' . $ml ); ?><?php echo $menu_locked ? ' 🔒' : ''; ?></span>
                                 <input type="checkbox" name="menus[]" value="<?php echo esc_attr( $mk ); ?>" <?php disabled( $menu_locked ); ?>>
                             </label>
@@ -864,6 +883,30 @@ function qrrs_roles_render( $restaurant_id ) {
 
                 <div>
                     <div class="rl-sec-label">What this role can do</div>
+                    <div id="rl-tab-groups">
+                        <?php
+                        foreach ( $main_menus as $__pk => $__pl ) :
+                            $__kids = array_keys( array_filter( $pmap, static function ( $p ) use ( $__pk ) {
+                                return $p === $__pk;
+                            } ) );
+                            if ( empty( $__kids ) ) continue;
+                            ?>
+                            <div class="rl-tab-group" data-parent="<?php echo esc_attr( $__pk ); ?>">
+                                <div class="rl-tab-group-head"><span><?php echo esc_html( ( $icons[ $__pk ] ?? '•' ) . ' ' . $__pl ); ?></span></div>
+                                <div class="rl-tab-grid">
+                                    <?php foreach ( $__kids as $__ck ) :
+                                        if ( ! isset( $cat[ $__ck ] ) ) continue;
+                                        $__tab = trim( preg_replace( '/^.*›\s*/u', '', (string) $cat[ $__ck ] ) );
+                                        ?>
+                                        <label class="rl-tab-tile" data-menu-key="<?php echo esc_attr( $__ck ); ?>">
+                                            <input type="checkbox" name="menus[]" value="<?php echo esc_attr( $__ck ); ?>">
+                                            <span><?php echo esc_html( $__tab ); ?></span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
                     <div id="rl-drawer-actions">
                         <?php echo qrrs_action_pills( [] ); ?>
                     </div>
@@ -889,8 +932,9 @@ function qrrs_roles_render( $restaurant_id ) {
 
     <script>
     jQuery(function($){
-        var ROLES_DATA = <?php echo wp_json_encode( $roles_payload ); ?>;
-        var TEMPLATES  = <?php echo wp_json_encode( $templates ); ?>;
+        var ROLES_DATA    = <?php echo wp_json_encode( $roles_payload ); ?>;
+        var TEMPLATES     = <?php echo wp_json_encode( $templates ); ?>;
+        var MENU_PARENTS  = <?php echo wp_json_encode( $pmap ); ?>;
         var roleBeingEdited = "";
 
         function parseRgbBrightness(colorStr) {
@@ -921,7 +965,6 @@ function qrrs_roles_render( $restaurant_id ) {
         }
         syncRlTheme();
         $(window).on("load", syncRlTheme);
-        $(document).on("click", function(){ setTimeout(syncRlTheme, 60); });
 
         function setLoginBase(base) {
             var val = base || "qr_waiter";
@@ -946,6 +989,8 @@ function qrrs_roles_render( $restaurant_id ) {
                 }
             });
 
+            var totalSubTabs = $("#rl-tab-groups .rl-tab-tile input[type='checkbox']:checked").length;
+
             var totalActCount = 0;
             $("#rl-drawer-actions .rl-act-group").each(function(){
                 var $grp = $(this);
@@ -957,18 +1002,22 @@ function qrrs_roles_render( $restaurant_id ) {
 
             var roleTitle = ($("#rl_f_name").val() || "").trim() || "This role";
             var $sum = $("#rl-summary-msg");
-            if (pickedMenus.length === 0) {
+            if (pickedMenus.length === 0 && totalSubTabs === 0) {
                 $sum.addClass("is-empty").text("This role cannot open any menu yet. Pick menus above or start from a template.");
             } else {
+                var menuPart = pickedMenus.length
+                    ? pickedMenus.length + " menu(s) (" + pickedMenus.join(", ") + ")"
+                    : "0 main menu(s)";
+                var tabPart = totalSubTabs > 0 ? " + " + totalSubTabs + " sub-tab(s)" : "";
                 $sum.removeClass("is-empty").text(
-                    roleTitle + " can open " + pickedMenus.length + " menu(s) (" + pickedMenus.join(", ") + ") and perform " + totalActCount + " action(s)."
+                    roleTitle + " can open " + menuPart + tabPart + " and perform " + totalActCount + " action(s)."
                 );
             }
         }
 
         function openDrawer(mode, roleKey) {
             $("#rl-drawer-form")[0].reset();
-            $("#rl-drawer-menus input[type='checkbox']").prop("checked", false);
+            $("#rl-drawer-form input[name='menus[]']").prop("checked", false);
             $("#rl-drawer-actions input[type='checkbox']").prop("checked", false);
             roleBeingEdited = mode === "edit" ? (roleKey || "") : "";
             $(".rl-tpl-btn").each(function(){
@@ -987,7 +1036,7 @@ function qrrs_roles_render( $restaurant_id ) {
                 setLoginBase(r.base);
 
                 (r.menu_form_values || r.menus || []).forEach(function(mk){
-                    $("#rl-drawer-menus input[name='menus[]'][value='" + mk + "']").prop("checked", true);
+                    $("#rl-drawer-form input[name='menus[]'][value='" + mk + "']").prop("checked", true);
                 });
                 (r.actions || []).forEach(function(ak){
                     $("#rl-drawer-actions input[name='actions[]'][value='" + ak + "']").prop("checked", true);
@@ -1020,54 +1069,43 @@ function qrrs_roles_render( $restaurant_id ) {
         });
 
         $("#rl-login-cards .rl-login-opt").on("click", function(){
+            if ($(this).is(":disabled")) return;
             setLoginBase($(this).attr("data-base"));
         });
 
-        $(document).on("change", "#rl-drawer-menus input[name='menus[]']", function(){
+        $(document).on("change", "#rl-drawer-form input[name='menus[]']", function(){
             var $box = $(this);
             var key = $box.val();
-            var menuParents = <?php echo wp_json_encode( qrrs_menu_parent_map() ); ?>;
-            var isParent = Object.keys(menuParents).some(function(child){ return menuParents[child] === key; });
+            var isParent = Object.keys(MENU_PARENTS).some(function(child){ return MENU_PARENTS[child] === key; });
             if (isParent) {
-                $("#rl-drawer-menus input[name='menus[]']").each(function(){
-                    if (menuParents[$(this).val()] === key) $(this).prop("checked", $box.is(":checked"));
+                $("#rl-drawer-form input[name='menus[]']").each(function(){
+                    if (MENU_PARENTS[$(this).val()] === key) {
+                        $(this).prop("checked", $box.is(":checked"));
+                    }
                 });
-            } else if (menuParents[key]) {
-                var parent = menuParents[key];
-                var children = Object.keys(menuParents).filter(function(child){ return menuParents[child] === parent; });
-                var allChildrenChecked = children.every(function(child){ return $("#rl-drawer-menus input[name='menus[]'][value='" + child + "']").is(":checked"); });
-                $("#rl-drawer-menus input[name='menus[]'][value='" + parent + "']").prop("checked", allChildrenChecked);
-            }
-            syncDrawerUI();
-        });
-
-        $(document).on("change", "#rl-drawer-menus input[name='menus[]']", function(){
-            var $box = $(this);
-            var key = $box.val();
-            var menuParents = <?php echo wp_json_encode( qrrs_menu_parent_map() ); ?>;
-            var isParent = Object.keys(menuParents).some(function(child){ return menuParents[child] === key; });
-            if (isParent) {
-                $("#rl-drawer-menus input[name='menus[]']").each(function(){
-                    if (menuParents[$(this).val()] === key) $(this).prop("checked", $box.is(":checked"));
+            } else if (MENU_PARENTS[key]) {
+                var parent = MENU_PARENTS[key];
+                var children = Object.keys(MENU_PARENTS).filter(function(child){ return MENU_PARENTS[child] === parent; });
+                var anyChildChecked = children.some(function(child){
+                    return $("#rl-drawer-form input[name='menus[]'][value='" + child + "']").is(":checked");
                 });
-            } else if (menuParents[key]) {
-                var parent = menuParents[key];
-                var children = Object.keys(menuParents).filter(function(child){ return menuParents[child] === parent; });
-                var allChildrenChecked = children.every(function(child){ return $("#rl-drawer-menus input[name='menus[]'][value='" + child + "']").is(":checked"); });
-                $("#rl-drawer-menus input[name='menus[]'][value='" + parent + "']").prop("checked", allChildrenChecked);
+                if (anyChildChecked) {
+                    $("#rl-drawer-form input[name='menus[]'][value='" + parent + "']").prop("checked", true);
+                }
             }
             syncDrawerUI();
         });
 
         $(".rl-tpl-btn").on("click", function(){
+            if ($(this).is(":disabled")) return;
             var tplKey = $(this).attr("data-tpl");
             var tpl = TEMPLATES[tplKey];
             if (!tpl) return;
             setLoginBase(tpl.base);
-            $("#rl-drawer-menus input[type='checkbox']").prop("checked", false);
+            $("#rl-drawer-form input[name='menus[]']").prop("checked", false);
             $("#rl-drawer-actions input[type='checkbox']").prop("checked", false);
             (tpl.menus || []).forEach(function(mk){
-                $("#rl-drawer-menus input[name='menus[]'][value='" + mk + "']").prop("checked", true);
+                $("#rl-drawer-form input[name='menus[]'][value='" + mk + "']").prop("checked", true);
             });
             (tpl.actions || []).forEach(function(ak){
                 $("#rl-drawer-actions input[name='actions[]'][value='" + ak + "']").prop("checked", true);
@@ -1076,20 +1114,19 @@ function qrrs_roles_render( $restaurant_id ) {
         });
 
         $("#rl-select-all-menus").on("click", function(){
-            var $boxes = $("#rl-drawer-menus input[type='checkbox']");
+            var $boxes = $("#rl-drawer-menus input[type='checkbox']:not(:disabled)");
             var allChecked = $boxes.length > 0 && $boxes.filter(":checked").length === $boxes.length;
-            $boxes.prop("checked", !allChecked);
-            syncDrawerUI();
+            $boxes.prop("checked", !allChecked).trigger("change");
         });
 
         $(".rl-mod-select-all").on("click", function(){
-            var $boxes = $(this).closest(".rl-act-group").find("input[name='actions[]']");
+            var $boxes = $(this).closest(".rl-act-group").find("input[name='actions[]']:not(:disabled)");
             var allChecked = $boxes.length > 0 && $boxes.filter(":checked").length === $boxes.length;
             $boxes.prop("checked", !allChecked);
             syncDrawerUI();
         });
 
-        $(document).on("change input", "#rl-drawer-menus input[type='checkbox'], #rl-drawer-actions input[type='checkbox'], #rl_f_name", syncDrawerUI);
+        $(document).on("change input", "#rl-drawer-form input[name='menus[]'], #rl-drawer-actions input[type='checkbox'], #rl_f_name", syncDrawerUI);
 
         $(".rl-quick-active-cb").on("change", function(){
             $(this).closest("form.rl-quick-toggle-form").trigger("submit");
