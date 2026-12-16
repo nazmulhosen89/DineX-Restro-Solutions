@@ -573,7 +573,10 @@ add_action( 'admin_post_qrrs_menu_import', function () {
     $rid     = intval( $_POST['restaurant_id'] ?? 0 );
     $type    = in_array( $_POST['import_type'] ?? '', [ 'menu', 'recipes', 'options', 'addons' ], true ) ? $_POST['import_type'] : 'menu';
     $back    = add_query_arg( [ 'tab' => 'settings', 'set' => 'menu-import' ], home_url( '/restaurant-dashboard/' ) );
-    $allowed = function_exists( 'qrrs_is_full_admin' ) && qrrs_is_full_admin() ? true : ( function_exists( 'qrrs_can' ) && qrrs_can( 'menu.edit' ) );
+    $is_project_admin = function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
+    $allowed = $is_project_admin || ( $rid > 0 && function_exists( 'qrrs_user_can_use_restaurant' ) && qrrs_user_can_use_restaurant( $rid )
+        && function_exists( 'qrrs_user_can_menu_at_restaurant' ) && qrrs_user_can_menu_at_restaurant( 'settings.menu-import', $rid )
+        && function_exists( 'qrrs_user_can_action_at_restaurant' ) && qrrs_user_can_action_at_restaurant( 'menu.import', $rid ) );
     if ( $rid <= 0 || ! $allowed ) wp_die( 'Your role cannot import the menu.' );
     $file = $_FILES['csv_file'] ?? null;
     if ( ! $file || empty( $file['tmp_name'] ) || $file['error'] !== UPLOAD_ERR_OK ) {

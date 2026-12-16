@@ -10,7 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  */
 
 function qrrs_sup_user_can() {
-    return function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
+    return function_exists( 'qrrs_menu_allowed' ) && qrrs_menu_allowed( 'accounts.suppliers' )
+        && function_exists( 'qrrs_can' ) && qrrs_can( 'accounts.supplier.manage' );
 }
 
 function qrrs_sup_balances( $rid ) {

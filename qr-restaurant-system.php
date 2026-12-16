@@ -74,12 +74,23 @@ require_once QRRS_PATH . 'includes/hr/leave-types.php';
 require_once QRRS_PATH . 'includes/hr/leaves.php';
 
 /**
- * Roles used by the restaurant system. A restaurant admin manages one restaurant from the
- * restaurant dashboard only; it has no access to wp-admin.
+ * Roles used by the restaurant system. A restaurant admin manages assigned restaurants from
+ * the restaurant dashboard only; it has no access to wp-admin.
  */
 add_action( 'init', function () {
     if ( ! get_role( 'qr_cashier' ) ) add_role( 'qr_cashier', 'Cashier', [ 'read' => true ] );
-    if ( ! get_role( 'qr_restaurant_admin' ) ) add_role( 'qr_restaurant_admin', 'Restaurant Admin', [ 'read' => true ] );
+    $restaurant_admin_role = get_role( 'qr_restaurant_admin' );
+    if ( ! $restaurant_admin_role ) {
+        $restaurant_admin_role = add_role( 'qr_restaurant_admin', 'Restaurant Admin', [ 'read' => true ] );
+    }
+    // This is a plugin role only; never leave WordPress admin/editor capabilities attached to it.
+    if ( $restaurant_admin_role ) {
+        foreach ( array_keys( $restaurant_admin_role->capabilities ) as $capability ) {
+            if ( 'read' !== $capability ) $restaurant_admin_role->remove_cap( $capability );
+        }
+        $restaurant_admin_role->add_cap( 'read' );
+    }
+    if ( ! get_role( 'qr_outlet_admin' ) ) add_role( 'qr_outlet_admin', 'Outlet Admin', [ 'read' => true ] );
     if ( ! get_role( 'qr_support' ) ) add_role( 'qr_support', 'Support Staff', [ 'read' => true ] );
 }, 5 );
 
@@ -88,6 +99,7 @@ function qrrs_role_label( $user ) {
     $map = [
         'administrator'        => 'Administrator',
         'qr_restaurant_admin'  => 'Restaurant Admin',
+        'qr_outlet_admin'      => 'Outlet Admin',
         'qr_manager'           => 'Manager',
         'qr_waiter'            => 'Waiter',
         'qr_kitchen'           => 'Kitchen',
@@ -101,7 +113,12 @@ function qrrs_role_label( $user ) {
 
 /** Full access inside the restaurant system: the WordPress admin, or a restaurant admin. */
 function qrrs_is_full_admin() {
-    return current_user_can( 'administrator' ) || current_user_can( 'qr_restaurant_admin' );
+    if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() ) return true;
+    $user = wp_get_current_user();
+    return $user
+        && in_array( 'qr_restaurant_admin', (array) $user->roles, true )
+        && function_exists( 'qrrs_user_restaurant_ids' )
+        && ! empty( qrrs_user_restaurant_ids( $user->ID ) );
 }
 
 /** Restaurant system users (not WordPress admins) do not get wp-admin or its admin bar. */
@@ -109,7 +126,7 @@ function qrrs_is_system_user_only( $user = null ) {
     $user = $user ?: wp_get_current_user();
     if ( ! $user || ! $user->ID ) return false;
     if ( in_array( 'administrator', (array) $user->roles, true ) ) return false;
-    return ! empty( array_intersect( [ 'qr_manager', 'qr_waiter', 'qr_kitchen', 'qr_cashier', 'qr_restaurant_admin', 'qr_support' ], (array) $user->roles ) );
+        return ! empty( array_intersect( [ 'qr_manager', 'qr_waiter', 'qr_kitchen', 'qr_cashier', 'qr_restaurant_admin', 'qr_outlet_admin', 'qr_support' ], (array) $user->roles ) );
 }
 
 add_action( 'admin_init', function () {
@@ -141,7 +158,7 @@ function qrrs_staff_block_reason( $user ) {
     global $wpdb;
     $staff_rows = (int) $wpdb->get_var( $wpdb->prepare(
         "SELECT COUNT(*) FROM {$wpdb->prefix}qrrs_staff WHERE user_id = %d", $user->ID ) );
-    $staff_roles = [ 'qr_manager', 'qr_waiter', 'qr_kitchen', 'qr_cashier', 'qr_support' ];
+    $staff_roles = [ 'qr_restaurant_admin', 'qr_outlet_admin', 'qr_manager', 'qr_waiter', 'qr_kitchen', 'qr_cashier', 'qr_support' ];
     $has_role = ! empty( array_intersect( $staff_roles, (array) $user->roles ) );
 
     // not a member of this system at all
@@ -581,6 +598,16 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
 
         $plugin_pages = array('restaurant-login', 'restaurant-dashboard', 'waiter-dashboard', 'kitchen-dashboard', 'billing-counter', 'restaurant-menu');
 
+        if ( is_page( [ 'restaurant-dashboard', 'waiter-dashboard', 'kitchen-dashboard' ] ) ) {
+            wp_enqueue_script(
+                'qrrs-panel-navigation',
+                QRRS_URL . 'assets/js/panel-navigation.js',
+                [ 'jquery' ],
+                (string) @filemtime( QRRS_PATH . 'assets/js/panel-navigation.js' ) ?: '1',
+                true
+            );
+        }
+
         if ( is_page($plugin_pages) ) {
             $custom_css = "
                 .site-header, .site-footer, .header, .footer, #masthead, #colophon {
@@ -599,8 +626,6 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
         add_action('wp_ajax_fetch_pos_items', 'fetch_pos_items_handler');
         add_action('wp_ajax_nopriv_fetch_pos_items', 'fetch_pos_items_handler');
 
-        add_action('wp_ajax_update_dashboard_order_status', 'handle_update_dashboard_order_status');
-
         add_action('wp_ajax_fetch_sales_report_data', 'handle_fetch_sales_report_data');
         add_action('wp_ajax_fetch_item_wise_report', 'handle_fetch_item_wise_report');
 
@@ -609,12 +634,14 @@ require_once QRRS_PATH . 'includes/inventory/order-stock.php';
 
     public function handle_set_active_restaurant() {
         check_ajax_referer('qrrs_nonce_action', 'security');
-        if ( current_user_can('manage_options') ) {
-            $res_id = intval($_POST['res_id']);
-            update_user_meta( get_current_user_id(), 'qrrs_selected_res_id', $res_id );
-            wp_send_json_success(['message' => 'Restaurant Updated']);
+        $res_id = absint( $_POST['res_id'] ?? 0 );
+        if ( ! $res_id || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $res_id ) ) {
+            wp_send_json_error( 'You cannot switch to this restaurant.' );
         }
-        wp_send_json_error('Unauthorized');
+        if ( ! session_id() ) session_start();
+        $_SESSION['qrrs_active_res_id'] = $res_id;
+        update_user_meta( get_current_user_id(), 'qrrs_selected_res_id', $res_id );
+        wp_send_json_success( [ 'message' => 'Restaurant updated.' ] );
     }
 }
 
@@ -704,6 +731,19 @@ function handle_qr_order_placement() {
         && qrrs_current_user_can_operate_restaurant( $res_id );
     $order_source = $is_pos_order ? 'pos' : ( 'self' === $requested_source ? 'self' : 'qr' );
 
+    $room_service_room = null;
+    if ( $is_pos_order && 'room_service' === $order_type ) {
+        $room_id = absint( $_POST['room_id'] ?? 0 );
+        $room_service_room = $room_id ? $wpdb->get_row( $wpdb->prepare(
+            "SELECT room_number FROM {$wpdb->prefix}qrrs_rooms WHERE id = %d AND restaurant_id = %d AND status = 'active'",
+            $room_id,
+            $res_id
+        ) ) : null;
+        if ( ! $room_service_room ) {
+            wp_send_json_error( 'Select an active room for this order.' );
+        }
+    }
+
     if ( 'delivery' === $order_type && function_exists( 'qrrs_can_use_feature' ) && ! qrrs_can_use_feature( 'delivery' ) ) {
         wp_send_json_error( 'Delivery orders are available in Pro only.' );
     }
@@ -718,6 +758,12 @@ function handle_qr_order_placement() {
     $staff_self = 'self' === $source && is_user_logged_in()
         && function_exists( 'qrrs_current_user_can_operate_restaurant' )
         && qrrs_current_user_can_operate_restaurant( $res_id );
+    if ( ( $is_pos_order || $staff_self ) && function_exists( 'qrrs_online_services_for' ) ) {
+        $services = qrrs_online_services_for( $res_id );
+        if ( empty( $services[ $order_type ] ) ) {
+            wp_send_json_error( 'This order service is turned off in Online & Delivery settings.' );
+        }
+    }
     // Only delivery needs name and mobile. Every other order type can leave them empty.
     $customer_required = ( 'delivery' === $order_type );
     if ( $customer_required ) {
@@ -778,6 +824,8 @@ function handle_qr_order_placement() {
         $final_table_name = 'Counter';
     } elseif ( 'self_service' === $order_type ) {
         $final_table_name = 'Self-service';
+    } elseif ( 'room_service' === $order_type && $room_service_room ) {
+        $final_table_name = 'Room ' . $room_service_room->room_number;
     }
 
     
@@ -880,62 +928,6 @@ function handle_qr_order_placement() {
         'token_no'   => $token_no,
     ] );
     wp_send_json_success( $placed );
-}
-
-/**
- * AJAX: Order Status Update
- */
-function handle_update_dashboard_order_status() {
-    check_ajax_referer('qr_order_nonce', 'security');
-
-    if ( ! current_user_can('manage_options') && ! current_user_can('qrrs_waiter') ) {
-        wp_send_json_error('Unauthorized');
-    }
-
-    if ( ! isset($_POST['order_id']) || ! isset($_POST['status']) ) {
-        wp_send_json_error('Missing data.');
-    }
-    if ( sanitize_text_field( $_POST['status'] ) === 'cancelled' && is_user_logged_in() && function_exists('qrrs_can') && ! qrrs_can('order.cancel') ) {
-        wp_send_json_error('Your role cannot cancel orders.');
-    }
-
-    global $wpdb;
-    $order_id    = intval($_POST['order_id']);
-    $status      = sanitize_text_field($_POST['status']);
-    $order_table = $wpdb->prefix . 'qrrs_orders';
-
-    $update_data = array('order_status' => $status);
-
-    $wp_timezone = wp_timezone();
-    $local_now   = new DateTime('now', $wp_timezone);
-    $exact_time  = $local_now->format('Y-m-d H:i:s');
-
-    if ( $status === 'ready' || $status === 'served' ) {
-        $update_data['ready_at'] = $exact_time;
-    }
-
-    if ( $status === 'paid' ) {
-        $update_data['payment_status'] = 'paid';
-        $update_data['order_status']   = 'completed';
-    }
-
-    $updated = $wpdb->update(
-        $order_table,
-        $update_data,
-        array('id' => $order_id)
-    );
-
-    if ( $updated !== false ) {
-        do_action( 'qrrs_order_status_changed', $order_id, $status );
-        $wpdb->update(
-            $wpdb->prefix . 'qrrs_order_items',
-            array('item_status' => $status),
-            array('order_id' => $order_id)
-        );
-        wp_send_json_success('Order status updated to ' . $status);
-    } else {
-        wp_send_json_error('Database update failed: ' . $wpdb->last_error);
-    }
 }
 
 new QR_Restaurant_System();

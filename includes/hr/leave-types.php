@@ -16,9 +16,10 @@ function qrrs_leave_types_put( $restaurant_id, array $list ) {
 }
 
 add_action( 'admin_post_qrrs_leave_type_save', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) wp_die( 'Not allowed.' );
+    if ( ! is_user_logged_in() ) wp_die( 'Not allowed.' );
     check_admin_referer( 'qrrs_leave_type_save' );
     $rid  = intval( $_POST['restaurant_id'] ?? 0 );
+    if ( ! function_exists( 'qrrs_hr_user_can' ) || ! qrrs_hr_user_can( 'hr.leave', $rid ) ) wp_die( 'Not allowed.' );
     $name = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
     $days = max( 0, min( 365, intval( $_POST['days'] ?? 0 ) ) );
     $paid = ! empty( $_POST['paid'] ) ? 1 : 0;
@@ -35,8 +36,9 @@ add_action( 'admin_post_qrrs_leave_type_save', function () {
 } );
 
 add_action( 'admin_post_qrrs_leave_type_delete', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) wp_die( 'Not allowed.' );
+    if ( ! is_user_logged_in() ) wp_die( 'Not allowed.' );
     $rid = intval( $_POST['restaurant_id'] ?? 0 );
+    if ( ! function_exists( 'qrrs_hr_user_can' ) || ! qrrs_hr_user_can( 'hr.leave', $rid ) ) wp_die( 'Not allowed.' );
     $id  = sanitize_key( $_POST['leave_id'] ?? '' );
     check_admin_referer( 'qrrs_leave_type_delete_' . $id );
     $list = qrrs_leave_types_get( $rid );
@@ -53,7 +55,7 @@ add_action( 'admin_post_qrrs_leave_type_delete', function () {
 function qrrs_leave_types_render( $restaurant_id ) {
     $rid  = intval( $restaurant_id );
     $list = qrrs_leave_types_get( $rid );
-    $can  = function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
+    $can  = function_exists( 'qrrs_hr_user_can' ) && qrrs_hr_user_can( 'hr.leave', $rid );
     $st   = sanitize_key( $_GET['lv_status'] ?? '' );
     $msgs = [
         'saved'   => [ 'success', 'Leave type saved.' ],

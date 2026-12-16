@@ -98,20 +98,30 @@ $settings_sections = [
     'menu-import' => [ 'Menu import',     'menu-import' ],
     'license'     => [ 'License',         'license' ],
 ];
-if ( 'settings' === $current_tab && qrrs_is_full_admin() ) {
+if ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) {
+    unset( $settings_sections['restaurants'] );
+    unset( $settings_sections['license'] );
+}
+foreach ( $settings_sections as $__settings_key => $__settings_info ) {
+    if ( function_exists( 'qrrs_tab_allowed' ) && ! qrrs_tab_allowed( $__settings_info[1] ) ) unset( $settings_sections[ $__settings_key ] );
+}
+if ( 'settings' === $current_tab && qrrs_menu_allowed( 'settings' ) ) {
     $is_settings  = true;
-    $settings_sub = isset( $_GET['set'] ) ? sanitize_key( $_GET['set'] ) : 'restaurants';
-    if ( ! isset( $settings_sections[ $settings_sub ] ) ) $settings_sub = 'restaurants';
-    $current_tab = $settings_sections[ $settings_sub ][1];
+    $default_settings_section = function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin()
+        ? 'restaurants'
+        : ( isset( $settings_sections['staff'] ) ? 'staff' : ( array_key_first( $settings_sections ) ?: '' ) );
+    $settings_sub = isset( $_GET['set'] ) ? sanitize_key( $_GET['set'] ) : $default_settings_section;
+    if ( ! isset( $settings_sections[ $settings_sub ] ) ) $settings_sub = $default_settings_section;
+    if ( isset( $settings_sections[ $settings_sub ] ) ) $current_tab = $settings_sections[ $settings_sub ][1];
 }
 $nav_tab = ! empty( $is_settings ) ? 'settings' : $current_tab;
 $nav_set = ! empty( $is_settings ) ? $settings_sub : '';
 $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . rawurlencode( $nav_set ) : '' );
 ?>
 
-<div class="qrrs-dashboard-container">
+<div class="qrrs-dashboard-container" data-qrrs-partial-root data-qrrs-panel-selector=".qrrs-main-content" data-qrrs-nav-sync=".qrrs-sidebar ul" data-qrrs-header-sync=".qrrs-header .header-left h1" data-qrrs-select-sync="qrrs-restaurant-switch">
     
-    <?php if ( $license['days_left'] <= 15 && $license['days_left'] > 0 ) : ?>
+    <?php if ( qrrs_is_developer_admin() && $license['days_left'] <= 15 && $license['days_left'] > 0 ) : ?>
         <div class="qrrs-license-popup-fixed">
             <div class="qrrs-popup-inner">
                 <div class="qrrs-popup-icon">
@@ -140,7 +150,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
             <!-- <a href="<?php echo home_url(); ?>" class="home-btn" style="text-decoration:none; color:#333;"><span class="material-icons-outlined">home</span></a> -->
             
             <?php if ( qrrs_is_full_admin() ) : ?>
-                <select onchange="location.href='?<?php echo $nav_qs; ?>&set_res=' + this.value" style="padding: 8px; border-radius: 6px; border: 1px solid #ddd; font-size: 13px; background: #fff; cursor: pointer;">
+                <select id="qrrs-restaurant-switch" data-nav-base="?<?php echo esc_attr( $nav_qs . '&set_res=' ); ?>" style="padding: 8px; border-radius: 6px; border: 1px solid #ddd; font-size: 13px; background: #fff; cursor: pointer;">
                     <option value="">-- Switch Restaurant --</option>
                     <?php 
                     $ids_sql = $allowed_res ? implode( ',', array_map( 'intval', $allowed_res ) ) : '0';
@@ -164,9 +174,9 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                 </div>
 
                 <div id="user-dropdown" class="qrrs-dropdown-menu" style="display:none; position:absolute; right:0; top:100%; background:#fff; border:1px solid #ddd; border-radius:8px; box-shadow:0 10px 15px rgba(0,0,0,0.1); width:200px; z-index:9999;">
-                    <a href="?tab=profile" class="dropdown-item" style="display:block; padding:10px 15px; text-decoration:none; color:#333; border-bottom:1px solid #eee;">👤 My Profile</a>
-                    <a href="?tab=attendance" class="dropdown-item" style="display:block; padding:10px 15px; text-decoration:none; color:#333; border-bottom:1px solid #eee;">🕒 Attendance</a>
-                    <?php if ( qrrs_is_full_admin() ) : ?>
+                    <?php if ( qrrs_menu_allowed( 'profile' ) ) : ?><a href="?tab=profile" class="dropdown-item" style="display:block; padding:10px 15px; text-decoration:none; color:#333; border-bottom:1px solid #eee;">👤 My Profile</a><?php endif; ?>
+                    <?php if ( qrrs_menu_allowed( 'attendance' ) ) : ?><a href="?tab=attendance" class="dropdown-item" style="display:block; padding:10px 15px; text-decoration:none; color:#333; border-bottom:1px solid #eee;">🕒 Attendance</a><?php endif; ?>
+                    <?php if ( qrrs_is_developer_admin() ) : ?>
                         <a href="?tab=license" class="dropdown-item" style="display:block; padding:10px 15px; text-decoration:none; color:#333; border-bottom:1px solid #eee;">License Info</a>
                     <?php endif; ?>
                     <a href="<?php echo wp_logout_url(home_url('/restaurant-login/')); ?>" class="dropdown-item logout" style="display:block; padding:10px 15px; text-decoration:none; color:#d9534f;">👋 Logout</a>
@@ -181,23 +191,23 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
 <?php if ( qrrs_menu_allowed( 'take-order' ) ) : ?>                <li><a href="?tab=take-order" class="<?php echo $current_tab == 'take-order' ? 'active' : ''; ?>"><i class="fa-solid fa-utensils"></i> Take an Order</a></li><?php endif; ?>
 <?php if ( qrrs_menu_allowed( 'orders' ) ) : ?>                <li><a href="?tab=orders" class="<?php echo $current_tab == 'orders' ? 'active' : ''; ?>"><i class="fa-solid fa-receipt"></i> Order Management</a></li><?php endif; ?>
 <?php if ( qrrs_menu_allowed( 'tables' ) ) : ?>                <li><a href="?tab=tables" class="<?php echo $current_tab == 'tables' ? 'active' : ''; ?>"><i class="fa-solid fa-chair"></i> Table Management</a></li><?php endif; ?>
-<?php if ( qrrs_menu_allowed( 'rooms' ) ) : ?>                <?php if ( qrrs_inventory_can_manage() && qrrs_room_service_enabled( qrrs_inventory_get_active_restaurant_id() ) ) : ?><li><a href="?tab=rooms" class="<?php echo $current_tab == 'rooms' ? 'active' : ''; ?>"><i class="fa-solid fa-bed"></i> Rooms</a></li><?php endif; ?><?php endif; ?>
+<?php if ( qrrs_menu_allowed( 'rooms' ) ) : ?>                <?php if ( qrrs_room_service_enabled( qrrs_inventory_get_active_restaurant_id() ) ) : ?><li><a href="?tab=rooms" class="<?php echo $current_tab == 'rooms' ? 'active' : ''; ?>"><i class="fa-solid fa-bed"></i> Rooms</a></li><?php endif; ?><?php endif; ?>
 <?php if ( qrrs_menu_allowed( 'billing' ) ) : ?>                <li><a href="?tab=billing" class="<?php echo $current_tab == 'billing' ? 'active' : ''; ?>"><i class="fa-solid fa-cash-register"></i> Billing & POS</a></li><?php endif; ?>
 <?php if ( qrrs_menu_allowed( 'reports' ) ) : ?>                                <li><a href="?tab=reports" class="<?php echo $current_tab == 'reports' ? 'active' : ''; ?>"><i class="fa-solid fa-chart-line"></i> Reports</a></li><?php endif; ?>
-<?php if ( qrrs_menu_allowed( 'accounts' ) ) : ?>                <?php if ( qrrs_inventory_can_manage() ) : ?><li><a href="?tab=accounts" class="<?php echo $current_tab == 'accounts' ? 'active' : ''; ?>"><i class="fa-solid fa-briefcase"></i> Accounts &amp; HR</a></li><?php endif; ?><?php endif; ?>
+<?php if ( qrrs_menu_allowed( 'accounts' ) ) : ?>                <li><a href="?tab=accounts" class="<?php echo $current_tab == 'accounts' ? 'active' : ''; ?>"><i class="fa-solid fa-briefcase"></i> Accounts &amp; HR</a></li><?php endif; ?>
 <?php if ( qrrs_menu_allowed( 'categories' ) ) : ?>                <li><a href="?tab=categories" class="<?php echo $current_tab == 'categories' ? 'active' : ''; ?>"><i class="fa-solid fa-folder-tree"></i> Categories</a></li><?php endif; ?>
 <?php if ( qrrs_menu_allowed( 'items' ) ) : ?>                <li><a href="?tab=items" class="<?php echo $current_tab == 'items' ? 'active' : ''; ?>"><i class="fa-solid fa-bowl-food"></i> Items</a></li><?php endif; ?>
 <?php if ( qrrs_menu_allowed( 'inventory' ) ) : ?>                <li><a href="?tab=inventory" class="<?php echo $current_tab == 'inventory' ? 'active' : ''; ?>"><i class="fa-solid fa-boxes-stacked"></i> Inventory</a></li><?php endif; ?>
-<?php if ( qrrs_menu_allowed( 'crm' ) ) : ?>                <?php if ( qrrs_inventory_can_manage() ) : ?><li><a href="?tab=crm" class="<?php echo $current_tab == 'crm' ? 'active' : ''; ?>"><i class="fa-solid fa-address-book"></i> CRM</a></li><?php endif; ?><?php endif; ?>
+<?php if ( qrrs_menu_allowed( 'crm' ) ) : ?>                <li><a href="?tab=crm" class="<?php echo $current_tab == 'crm' ? 'active' : ''; ?>"><i class="fa-solid fa-address-book"></i> CRM</a></li><?php endif; ?>
                 
-                <?php if ( qrrs_is_full_admin() ) : ?>
+                <?php if ( qrrs_is_full_admin() || qrrs_menu_allowed( 'audit' ) || qrrs_menu_allowed( 'settings' ) ) : ?>
                 <li class="admin-menu-item-separator" style="list-style:none; display:flex; align-items:center; gap:10px; padding:16px 14px 8px;">
                     <span style="flex:1; border-top:1px dashed #cbd5e1;"></span>
                     <span style="background:#fef2f2; color:#b91c1c; padding:3px 10px; border-radius:20px; font-size:10px; font-weight:800; letter-spacing:.12em; white-space:nowrap;">ADMINISTRATION</span>
                     <span style="flex:1; border-top:1px dashed #cbd5e1;"></span>
                 </li>
                 <?php endif; ?>
-                <?php if ( qrrs_is_full_admin() ) : ?>
+                <?php if ( qrrs_is_full_admin() || qrrs_menu_allowed( 'audit' ) || qrrs_menu_allowed( 'backup' ) || qrrs_menu_allowed( 'settings' ) ) : ?>
 <?php if ( qrrs_menu_allowed( 'audit' ) ) : ?>                    <li class="admin-menu-item"><a href="?tab=audit" class="<?php echo $current_tab == 'audit' ? 'active' : ''; ?>"><i class="fa-solid fa-clipboard-list"></i> Audit log</a></li><?php endif; ?>
 <?php if ( qrrs_menu_allowed( 'backup' ) ) : ?>                    <li class="admin-menu-item"><a href="?tab=backup" class="<?php echo $current_tab == 'backup' ? 'active' : ''; ?>"><i class="fa-solid fa-shield-halved"></i> Backup</a></li><?php endif; ?>
 <?php if ( qrrs_menu_allowed( 'settings' ) ) : ?>                    <li class="admin-menu-item"><a href="?tab=settings" class="<?php echo ! empty( $is_settings ) ? 'active' : ''; ?>"><i class="fa-solid fa-gear"></i> Settings</a></li><?php endif; ?>
@@ -205,7 +215,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
             </ul>
         </aside>
 
-        <main class="qrrs-main-content">
+        <main class="qrrs-main-content" id="qrrs-main-content">
             <?php 
            if ( qrrs_is_full_admin() && !$active_res_id && !in_array($current_tab, ['restaurants', 'license', 'profile']) ) {
    
@@ -282,11 +292,11 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                         echo "<div style='padding:40px; text-align:center;'><h3>You do not have access to this section.</h3><p>Ask the restaurant admin to give your role access.</p></div>";
                         break;
                     case 'restaurants':
-                        if ( ! qrrs_is_full_admin() ) { QRRS_Auth::is_admin_only(); }
+                        if ( ! qrrs_is_developer_admin() ) { QRRS_Auth::is_admin_only(); }
                         include QRRS_PATH . 'includes/restaurant/restaurant-create.php';
                         break;
                     case 'add-staff':
-                        if ( ! qrrs_is_full_admin() && ! qrrs_menu_allowed( 'settings' ) ) { QRRS_Auth::is_admin_only(); }
+                        if ( ! qrrs_is_developer_admin() && ! qrrs_menu_allowed( 'settings.staff' ) ) { QRRS_Auth::is_admin_only(); }
                         include QRRS_PATH . 'includes/restaurant/add-staff.php';
                         break;
                     case 'audit':
@@ -298,7 +308,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                         break;
                     case 'rooms':
                         if ( qrrs_room_service_enabled( qrrs_inventory_get_active_restaurant_id() ) ) {
-                            qrrs_rooms_page( qrrs_inventory_get_active_restaurant_id(), qrrs_inventory_can_manage() );
+                            qrrs_rooms_page( qrrs_inventory_get_active_restaurant_id(), qrrs_can( 'rooms.manage' ) );
                         } else {
                             echo "<div style='padding:40px; text-align:center;'><h3>Room service is off for this restaurant.</h3><p>Turn it on in Online &amp; Delivery to manage rooms.</p></div>";
                         }
@@ -341,15 +351,15 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                         }
                         break;
                     case 'online-settings':
-                        if ( ! qrrs_is_full_admin() && ! qrrs_menu_allowed( 'settings' ) ) { QRRS_Auth::is_admin_only(); }
+                        if ( ! qrrs_is_developer_admin() && ! qrrs_menu_allowed( 'settings.online' ) ) { QRRS_Auth::is_admin_only(); }
                         require_once QRRS_PATH . 'includes/restaurant/online-settings.php';
-                        qrrs_online_render( qrrs_inventory_get_active_restaurant_id(), qrrs_is_full_admin() );
+                        qrrs_online_render( qrrs_inventory_get_active_restaurant_id(), qrrs_is_developer_admin() || qrrs_can( 'settings.online.manage' ) );
                         break;
                     case 'crm':
-                        qrrs_crm_render( qrrs_inventory_get_active_restaurant_id(), qrrs_inventory_is_admin(), qrrs_inventory_can_manage() );
+                        qrrs_crm_render( qrrs_inventory_get_active_restaurant_id(), qrrs_can( 'crm.manage' ), qrrs_menu_allowed( 'crm' ) );
                         break;
                     case 'license':
-                        if ( ! qrrs_is_full_admin() && ! qrrs_menu_allowed( 'settings' ) ) { QRRS_Auth::is_admin_only(); }
+                        if ( ! qrrs_is_developer_admin() ) { QRRS_Auth::is_admin_only(); }
                         qrrs_render_license_page();
                         break;
                     default:

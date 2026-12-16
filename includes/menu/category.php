@@ -8,28 +8,18 @@ $res_table = $wpdb->prefix . 'qrrs_restaurants';
 // Can this user change menu categories? (role permission "Change items, prices & offers")
 $can_menu = ! function_exists( 'qrrs_can' ) || qrrs_can( 'menu.edit' );
 
-/**
- * 1. Restaurant ID Logic
- */
-if ( current_user_can( 'administrator' ) ) {
-    if ( ! session_id() ) {
-        session_start();
-    }
-    $active_res_id = isset( $_SESSION['qrrs_active_res_id'] ) ? intval( $_SESSION['qrrs_active_res_id'] ) : 0;
-} else {
-    $active_res_id = intval( get_user_meta( get_current_user_id(), 'assigned_restaurant', true ) );
-}
+/** Resolve the selected outlet for admins and the fixed assignment for staff. */
+$active_res_id = function_exists( 'qrrs_inventory_get_active_restaurant_id' )
+    ? intval( qrrs_inventory_get_active_restaurant_id() )
+    : intval( get_user_meta( get_current_user_id(), 'assigned_restaurant', true ) );
 
 $edit_id   = isset( $_GET['edit_id'] ) ? intval( $_GET['edit_id'] ) : 0;
 $edit_data = null;
 
 if ( $edit_id > 0 ) {
     $edit_data = $wpdb->get_row(
-        $wpdb->prepare( "SELECT * FROM {$cat_table} WHERE id = %d", $edit_id )
+        $wpdb->prepare( "SELECT * FROM {$cat_table} WHERE id = %d AND restaurant_id = %d", $edit_id, $active_res_id )
     );
-    if ( $edit_data && ! $active_res_id ) {
-        $active_res_id = intval( $edit_data->restaurant_id );
-    }
 }
 
 if ( ! $active_res_id ) {
@@ -69,14 +59,16 @@ if ( isset( $_POST['save_category'] ) ) {
     } else {
         $post_edit_id = isset( $_POST['edit_category_id'] ) ? intval( $_POST['edit_category_id'] ) : $edit_id;
         $name         = isset( $_POST['cat_name'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['cat_name'] ) ) ) : '';
-        $res_id       = isset( $_POST['restaurant_id'] ) ? intval( $_POST['restaurant_id'] ) : $active_res_id;
+        $res_id       = $active_res_id;
         $image        = isset( $_POST['cat_image'] ) ? esc_url_raw( wp_unslash( $_POST['cat_image'] ) ) : '';
         $slug         = sanitize_title( $name );
 
         if ( $name === '' ) {
             $notice_html = '<div class="qrrs-toast error">Category name is required.</div>';
-        } elseif ( $res_id <= 0 ) {
+        } elseif ( $res_id <= 0 || ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $res_id ) ) ) {
             $notice_html = '<div class="qrrs-toast error">Invalid restaurant selected.</div>';
+        } elseif ( $post_edit_id > 0 && ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$cat_table} WHERE id = %d AND restaurant_id = %d", $post_edit_id, $res_id ) ) ) {
+            wp_die( 'You cannot edit a category from another restaurant.' );
         } else {
             $data_array = [
                 'restaurant_id' => $res_id,

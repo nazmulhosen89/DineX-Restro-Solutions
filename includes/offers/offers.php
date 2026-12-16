@@ -21,7 +21,8 @@ if ( defined( 'QRRS_PLUGIN_DIR' ) && defined( 'QRRS_PLUGIN_URL' ) && file_exists
 }
 
 function qrrs_offers_user_can() {
-    return function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
+    return function_exists( 'qrrs_menu_allowed' ) && qrrs_menu_allowed( 'settings.offers' )
+        && function_exists( 'qrrs_can' ) && qrrs_can( 'offers.manage' );
 }
 
 function qrrs_offer_day_names() {
@@ -137,7 +138,7 @@ add_action( 'admin_post_qrrs_offer_save', function () {
     if ( ! is_user_logged_in() || ! qrrs_offers_user_can() ) wp_die( 'Not allowed.' );
     global $wpdb;
     check_admin_referer( 'qrrs_offer_save' );
-    if ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'menu.edit' ) ) wp_die( 'Your role cannot change offers.' );
+    if ( ! qrrs_offers_user_can() ) wp_die( 'Your role cannot change offers.' );
 
     $rid   = intval( qrrs_inventory_get_active_restaurant_id() );
     $name  = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
@@ -202,7 +203,7 @@ add_action( 'admin_post_qrrs_offer_delete', function () {
     global $wpdb;
     $id = intval( $_POST['offer_id'] ?? 0 );
     check_admin_referer( 'qrrs_offer_delete_' . $id );
-    if ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'menu.edit' ) ) wp_die( 'Your role cannot change offers.' );
+    if ( ! qrrs_offers_user_can() ) wp_die( 'Your role cannot change offers.' );
 
     $rid = intval( qrrs_inventory_get_active_restaurant_id() );
     $row = $wpdb->get_row( $wpdb->prepare( "SELECT name FROM {$wpdb->prefix}qrrs_offers WHERE id = %d AND restaurant_id = %d", $id, $rid ) );
@@ -219,6 +220,7 @@ add_action( 'admin_post_qrrs_offer_delete', function () {
 function qrrs_offers_render( $rid ) {
     global $wpdb;
     $rid    = intval( $rid );
+    $can_manage = qrrs_offers_user_can();
     $offers = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_offers WHERE restaurant_id = %d ORDER BY id DESC", $rid ) );
     $offers = is_array( $offers ) ? $offers : [];
     $items  = $wpdb->get_results( $wpdb->prepare( "SELECT id, item_name, price FROM {$wpdb->prefix}qrrs_items WHERE restaurant_id = %d ORDER BY item_name", $rid ) );
@@ -260,7 +262,7 @@ function qrrs_offers_render( $rid ) {
                 <h2>Offers</h2>
                 <p>Happy hour, discounts and buy X get Y deals for <strong><?php echo esc_html( $res_name ? wp_unslash( $res_name ) : 'this outlet' ); ?></strong>. Dhaka time <span id="qo-dhaka-clock"><?php echo esc_html( $dhaka_time ); ?></span></p>
             </div>
-            <button type="button" class="qo-hero-cta" id="qo-open-drawer">+ New offer</button>
+            <?php if ( $can_manage ) : ?><button type="button" class="qo-hero-cta" id="qo-open-drawer">+ New offer</button><?php endif; ?>
         </div>
 
         <section class="qo-stats" aria-label="Summary">
@@ -329,19 +331,21 @@ function qrrs_offers_render( $rid ) {
                     <div class="qo-card-actions">
                         <span class="qo-pill <?php echo esc_attr( $st ); ?>"><?php echo esc_html( qrrs_offer_status_label( $st ) ); ?></span>
 
-                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-qo-remove style="margin:0 0 0 auto;">
+                        <?php if ( $can_manage ) : ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-qo-remove style="margin:0 0 0 auto;">
                             <input type="hidden" name="action" value="qrrs_offer_delete">
                             <input type="hidden" name="offer_id" value="<?php echo intval( $o->id ); ?>">
                             <?php wp_nonce_field( 'qrrs_offer_delete_' . intval( $o->id ) ); ?>
                             <button type="submit" class="qo-btn sm danger">Remove</button>
-                        </form>
+                        </form><?php endif; ?>
                     </div>
 
+                    <?php if ( $can_manage ) : ?>
                     <div class="qo-inline-confirm" data-confirm-for="<?php echo intval( $o->id ); ?>">
                         <span style="flex:1; font-size:12.5px; color:var(--qo-muted);">Remove <strong><?php echo esc_html( $o->name ); ?></strong>?</span>
                         <button type="button" class="qo-btn sm ghost qo-confirm-keep">Keep</button>
                         <button type="button" class="qo-btn sm danger qo-confirm-yes">Confirm remove</button>
                     </div>
+                    <?php endif; ?>
                 </article>
             <?php endforeach; ?>
 
@@ -351,6 +355,7 @@ function qrrs_offers_render( $rid ) {
             <div class="qo-empty" id="qo-no-match" hidden>No offers match this search or filter.</div>
         </main>
 
+        <?php if ( $can_manage ) : ?>
         <!-- Scrim & Slide-in Drawer -->
         <div class="qo-scrim" id="qo-scrim"></div>
         <aside class="qo-drawer" id="qo-drawer" role="dialog" aria-modal="true" aria-labelledby="qo-drawer-title">
@@ -562,9 +567,10 @@ function qrrs_offers_render( $rid ) {
                 <button type="submit" form="qo-offer-form" class="qo-btn primary" id="qo-submit-btn" style="display:none;">Save offer</button>
             </div>
         </aside>
+        <?php endif; ?>
     </div>
 
-    <script>
+    <?php if ( $can_manage ) : ?><script>
     jQuery(function($){
         var DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
         var TYPE_NAME = { percent: "Percent off", fixed: "Fixed amount", buyget: "Buy X, get Y free" };
@@ -868,6 +874,7 @@ function qrrs_offers_render( $rid ) {
         });
     });
     </script>
+    <?php endif; ?>
     <?php
 }
 

@@ -102,7 +102,10 @@ function qrrs_purchase_handle_save( $restaurant_id ) {
     $item_table = $wpdb->prefix . 'qrrs_inventory_items';
     $sup_table  = $wpdb->prefix . 'qrrs_suppliers';
 
-    if ( ! isset( $_POST['qrrs_inventory_nonce'] ) || ( ! wp_verify_nonce( $_POST['qrrs_inventory_nonce'], 'qrrs_inventory_action' ) || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'inventory.edit' ) ) ) ) {
+    if ( ! isset( $_POST['qrrs_inventory_nonce'] ) || ! wp_verify_nonce( $_POST['qrrs_inventory_nonce'], 'qrrs_inventory_action' )
+        || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $restaurant_id )
+        || ! function_exists( 'qrrs_user_can_menu_at_restaurant' ) || ! qrrs_user_can_menu_at_restaurant( 'inventory.stock-in', $restaurant_id )
+        || ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'inventory.purchase', $restaurant_id ) ) {
         wp_die( 'Security check failed' );
     }
 
@@ -257,7 +260,7 @@ function qrrs_purchase_handle_save( $restaurant_id ) {
  */
 add_action( 'admin_post_qrrs_download_bill', function () {
     global $wpdb;
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) {
+    if ( ! is_user_logged_in() ) {
         wp_die( 'Not allowed' );
     }
     $id = intval( $_GET['id'] ?? 0 );
@@ -265,6 +268,8 @@ add_action( 'admin_post_qrrs_download_bill', function () {
         wp_die( 'Security check failed' );
     }
     $restaurant_id = qrrs_inventory_get_active_restaurant_id();
+    if ( ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $restaurant_id )
+        || ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'inventory.purchase', $restaurant_id ) ) wp_die( 'Not allowed' );
     $row           = $wpdb->get_row( $wpdb->prepare(
         "SELECT bill_file, bill_original_name FROM {$wpdb->prefix}qrrs_purchases WHERE id = %d AND restaurant_id = %d",
         $id,
@@ -289,7 +294,10 @@ add_action( 'admin_post_qrrs_download_bill', function () {
 
 /** Saves the purchase settings card (bill attachment threshold). */
 function qrrs_purchase_handle_settings( $restaurant_id ) {
-    if ( ! isset( $_POST['qrrs_inventory_nonce'] ) || ( ! wp_verify_nonce( $_POST['qrrs_inventory_nonce'], 'qrrs_inventory_action' ) || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'inventory.edit' ) ) ) ) {
+    if ( ! isset( $_POST['qrrs_inventory_nonce'] ) || ! wp_verify_nonce( $_POST['qrrs_inventory_nonce'], 'qrrs_inventory_action' )
+        || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $restaurant_id )
+        || ! function_exists( 'qrrs_user_can_menu_at_restaurant' ) || ! qrrs_user_can_menu_at_restaurant( 'inventory.overview', $restaurant_id )
+        || ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'inventory.purchase', $restaurant_id ) ) {
         wp_die( 'Security check failed' );
     }
     $threshold = floatval( $_POST['attachment_threshold'] ?? 0 );

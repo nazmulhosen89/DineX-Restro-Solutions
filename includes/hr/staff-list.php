@@ -61,13 +61,16 @@ function qrrs_sm_initials( $name ) {
 }
 
 add_action( 'admin_post_qrrs_staff_row_remove', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'hr.staff' ) ) ) {
+    if ( ! is_user_logged_in() ) {
         wp_die( 'Not allowed.' );
     }
     global $wpdb;
     $id  = intval( $_POST['row_id'] ?? 0 );
     check_admin_referer( 'qrrs_staff_row_remove_' . $id );
     $rid = intval( $_POST['restaurant_id'] ?? 0 );
+    if ( ! function_exists( 'qrrs_hr_user_can' ) || ! qrrs_hr_user_can( 'hr.staff', $rid ) ) {
+        wp_die( 'You cannot remove staff from this restaurant.' );
+    }
     $wpdb->delete( $wpdb->prefix . 'qrrs_staff', [ 'id' => $id, 'restaurant_id' => $rid, 'user_id' => 0 ], [ '%d', '%d', '%d' ] );
     if ( function_exists( 'qrrs_audit' ) ) {
         qrrs_audit( 'staff_removed', 'staff', $id, [], $rid );
@@ -79,7 +82,7 @@ add_action( 'admin_post_qrrs_staff_row_remove', function () {
 function qrrs_staff_list_html( $restaurant_id, $context = 'page' ) {
     global $wpdb;
     $rid  = intval( $restaurant_id );
-    $can  = function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
+    $can  = function_exists( 'qrrs_hr_user_can' ) && qrrs_hr_user_can( 'hr.staff', $rid );
     $rows = $wpdb->get_results( $wpdb->prepare(
         "SELECT * FROM {$wpdb->prefix}qrrs_staff WHERE restaurant_id = %d ORDER BY status = 'active' DESC, id ASC",
         $rid
@@ -247,7 +250,7 @@ function qrrs_staff_list_html( $restaurant_id, $context = 'page' ) {
                                 <a href="<?php echo esc_url( add_query_arg( [ 'tab' => 'settings', 'set' => 'staff', 'action' => 'edit', 'id' => $uid ], home_url( '/restaurant-dashboard/' ) ) ); ?>" class="qrrs-sm-btn qrrs-sm-btn--edit">
                                     <span class="material-icons-outlined">edit</span> Edit
                                 </a>
-                                <a href="<?php echo esc_url( add_query_arg( [ 'tab' => 'settings', 'set' => 'staff', 'action' => 'delete', 'id' => $uid ], home_url( '/restaurant-dashboard/' ) ) ); ?>" class="qrrs-sm-btn qrrs-sm-btn--danger" onclick="return confirm('Delete this staff member?');">
+                                <a href="<?php echo esc_url( wp_nonce_url( add_query_arg( [ 'tab' => 'settings', 'set' => 'staff', 'action' => 'delete', 'id' => $uid ], home_url( '/restaurant-dashboard/' ) ), 'qrrs_delete_staff_' . $uid ) ); ?>" class="qrrs-sm-btn qrrs-sm-btn--danger" onclick="return confirm('Delete this staff member?');">
                                     Remove
                                 </a>
                             <?php else : ?>

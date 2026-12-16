@@ -3,10 +3,10 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
  * Real-time updates for Kitchen, Orders, Billing and Waiter screens.
- *  - The browser asks the server every few seconds for a short "signature" of today's
- *    active orders and table states.
- *  - When it changes, the page reloads (only when no popup is open and nothing is being typed).
- *  - Reports, Accounts and Settings pages do not reload.
+ *  - The browser asks the server every few seconds for a short signature of today's
+ *    active orders, items and table states.
+ *  - When it changes, the relevant order panel updates without a full page reload.
+ *  - Reports, Accounts and Settings pages do not poll for order changes.
  */
 
 add_action( 'wp_enqueue_scripts', function () {
@@ -37,12 +37,32 @@ add_action( 'wp_ajax_qrrs_live_signature', function () {
            AND order_status NOT IN ('completed','cancelled')",
         $rid, $today
     ) );
+    $items = (string) $wpdb->get_var( $wpdb->prepare(
+        "SELECT COALESCE(GROUP_CONCAT(CONCAT(oi.order_id,':',oi.id,':',oi.quantity,':',COALESCE(oi.item_status,'')) ORDER BY oi.order_id,oi.id SEPARATOR ','),'')
+         FROM {$p}qrrs_order_items oi
+         INNER JOIN {$p}qrrs_orders o ON o.id = oi.order_id AND o.restaurant_id = oi.restaurant_id
+         WHERE oi.restaurant_id = %d AND DATE(o.created_at) = %s
+           AND o.order_status NOT IN ('completed','cancelled')",
+        $rid, $today
+    ) );
     $tables = (string) $wpdb->get_var( $wpdb->prepare(
         "SELECT COALESCE(GROUP_CONCAT(CONCAT(id,':',COALESCE(status,'')) ORDER BY id SEPARATOR ','),'')
          FROM {$p}qrrs_tables WHERE restaurant_id = %d",
         $rid
     ) );
-    wp_send_json_success( [ 'sig' => md5( $orders . '|' . $tables ) ] );
+    $ready_ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare(
+        "SELECT id FROM {$p}qrrs_orders WHERE restaurant_id = %d AND DATE(created_at) = %s AND order_status = 'ready' ORDER BY id",
+        $rid, $today
+    ) ) );
+    $new_ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare(
+        "SELECT id FROM {$p}qrrs_orders WHERE restaurant_id = %d AND DATE(created_at) = %s AND order_status IN ('awaiting_verification','pending','processing') ORDER BY id",
+        $rid, $today
+    ) ) );
+    wp_send_json_success( [
+        'sig'       => md5( $orders . '|' . $items . '|' . $tables ),
+        'ready_ids' => $ready_ids,
+        'new_ids'   => $new_ids,
+    ] );
 } );
 
 add_action( 'wp_ajax_qrrs_live_ready', function () {
@@ -63,7 +83,7 @@ add_action( 'wp_ajax_qrrs_live_new', function () {
     global $wpdb;
     $rid = intval( qrrs_inventory_get_active_restaurant_id() );
     $ids = $wpdb->get_col( $wpdb->prepare(
-        "SELECT id FROM {$wpdb->prefix}qrrs_orders WHERE restaurant_id = %d AND DATE(created_at) = %s AND order_status = 'pending' ORDER BY id",
+        "SELECT id FROM {$wpdb->prefix}qrrs_orders WHERE restaurant_id = %d AND DATE(created_at) = %s AND order_status IN ('awaiting_verification','pending','processing') ORDER BY id",
         $rid, current_time( 'Y-m-d' )
     ) );
     wp_send_json_success( [ 'ids' => array_map( 'intval', $ids ) ] );

@@ -54,9 +54,8 @@ function qrrs_split_insufficient( $order_id, $grand, $discount_type, $discount_v
 }
 
 function qrrs_billing_user_can_take_payment() {
-    if ( current_user_can( 'administrator' ) ) return true;
-    $u = wp_get_current_user();
-    return $u && ( in_array( 'qr_manager', (array) $u->roles, true ) || in_array( 'qr_waiter', (array) $u->roles, true ) );
+    return function_exists( 'qrrs_menu_allowed' ) && qrrs_menu_allowed( 'billing' )
+        && function_exists( 'qrrs_can' ) && qrrs_can( 'billing.settle' );
 }
 
 add_action( 'admin_post_qrrs_add_payment', function () {
@@ -80,7 +79,10 @@ add_action( 'admin_post_qrrs_add_payment', function () {
         }
         wp_safe_redirect( add_query_arg( 'pay_status', $code, $back ) ); exit;
     };
-    if ( ! $o || 'paid' === $o->payment_status || 'cancelled' === $o->order_status ) $fail( 'not_allowed' );
+    if ( ! $o || ! qrrs_user_can_use_restaurant( (int) $o->restaurant_id )
+        || ! qrrs_user_can_menu_at_restaurant( 'billing', (int) $o->restaurant_id )
+        || ! qrrs_user_can_action_at_restaurant( 'billing.settle', (int) $o->restaurant_id )
+        || 'paid' === $o->payment_status || 'cancelled' === $o->order_status ) $fail( 'not_allowed' );
     if ( ! isset( $methods[ $method ] ) ) $fail( 'bad_method' );
     if ( $amount <= 0 ) $fail( 'bad_amount' );
     if ( 'cash' !== $method && '' === trim( $ref ) ) $fail( 'ref_needed' );
@@ -106,13 +108,16 @@ add_action( 'admin_post_qrrs_add_payment', function () {
 } );
 
 add_action( 'admin_post_qrrs_remove_payment', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) wp_die( 'Only a manager or administrator can remove a payment line.' );
+    if ( ! is_user_logged_in() ) wp_die( 'Not allowed.' );
     global $wpdb;
     $pid = intval( $_POST['payment_id'] ?? 0 );
     $oid = intval( $_POST['order_id'] ?? 0 );
     check_admin_referer( 'qrrs_remove_payment_' . $pid );
     $line = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_payments WHERE id = %d", $pid ) );
     if ( $line ) {
+        if ( ! qrrs_user_can_use_restaurant( (int) $line->restaurant_id )
+            || ! qrrs_user_can_menu_at_restaurant( 'billing', (int) $line->restaurant_id )
+            || ! qrrs_user_can_action_at_restaurant( 'billing.payment_remove', (int) $line->restaurant_id ) ) wp_die( 'Your role cannot remove this payment line.' );
         $wpdb->delete( $wpdb->prefix . 'qrrs_payments', [ 'id' => $pid ] );
         qrrs_audit( 'payment_removed', 'order', $oid, [ 'method' => $line->method, 'amount' => $line->amount ], (int) $line->restaurant_id );
     }
@@ -158,7 +163,10 @@ function qrrs_split_payment_panel_html( $order ) {
     $lines = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_payments WHERE order_id = %d ORDER BY id ASC", $id ) );
     $paid  = qrrs_payments_sum( $id );
     $due   = round( (float) $order->grand_total - $paid, 2 );
-    $can_remove = function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
+    $can_remove = function_exists( 'qrrs_user_can_menu_at_restaurant' )
+        && qrrs_user_can_menu_at_restaurant( 'billing', (int) $order->restaurant_id )
+        && function_exists( 'qrrs_user_can_action_at_restaurant' )
+        && qrrs_user_can_action_at_restaurant( 'billing.payment_remove', (int) $order->restaurant_id );
     $inp = 'padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;';
     ?>
     <details <?php echo $st ? 'open' : ''; ?> style="border:1px solid #bae6fd; background:#f0f9ff; border-radius:10px; margin-bottom:14px;">

@@ -151,6 +151,12 @@ add_action( 'wp_ajax_qrrs_printer_test', function () {
     if ( ! is_user_logged_in() ) wp_send_json_error( 'Please log in again.' );
     global $wpdb;
     $rid  = intval( $_POST['restaurant_id'] ?? 0 );
+    if ( ! $rid || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $rid ) ) {
+        wp_send_json_error( 'You cannot test a printer for this restaurant.' );
+    }
+    if ( ! function_exists( 'qrrs_menu_allowed' ) || ! qrrs_menu_allowed( 'settings' ) ) {
+        wp_send_json_error( 'Your role cannot manage printer settings.' );
+    }
     $s    = qrrs_printer_get( $rid );
     $name = (string) $wpdb->get_var( $wpdb->prepare( "SELECT restaurant_name FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", $rid ) );
     $html = '<html><head><meta charset="utf-8"><style>' . qrrs_print_css( $s['paper'] ) . ' .c{text-align:center}</style></head><body>'

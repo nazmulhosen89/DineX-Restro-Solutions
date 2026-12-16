@@ -4,12 +4,10 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 global $wpdb;
 $current_user_id = get_current_user_id();
 
-
-if ( current_user_can('administrator') ) {
-    if ( ! session_id() ) session_start();
-    $restaurant_id = isset($_SESSION['qrrs_active_res_id']) 
-        ? intval($_SESSION['qrrs_active_res_id']) : 0;
-} else {
+$restaurant_id = function_exists( 'qrrs_inventory_get_active_restaurant_id' )
+    ? intval( qrrs_inventory_get_active_restaurant_id() )
+    : 0;
+if ( ! $restaurant_id && ! ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() ) ) {
     $staff_info = $wpdb->get_row($wpdb->prepare(
         "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_staff WHERE user_id = %d AND status = 'active'",
         $current_user_id
@@ -74,6 +72,9 @@ $occupied_table_names = array_keys($occupied_map);
 $plugin_url = plugin_dir_url(dirname(dirname(__FILE__)));
 $can_use_delivery = function_exists( 'qrrs_can_use_feature' ) ? qrrs_can_use_feature( 'delivery' ) : true;
 $svc_on = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_for( intval( $restaurant_id ) ) : [ 'dine_in' => true, 'take_out' => true, 'delivery' => true ];
+$service_rooms = ! empty( $svc_on['room_service'] )
+    ? $wpdb->get_results( $wpdb->prepare( "SELECT id, room_number FROM {$wpdb->prefix}qrrs_rooms WHERE restaurant_id = %d AND status = 'active' ORDER BY room_number ASC", intval( $restaurant_id ) ) )
+    : [];
 
 ?>
 
@@ -84,15 +85,33 @@ $svc_on = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_f
         <div id="step-type" class="selection-card">
             <h1 style="margin-bottom:20px;">New Order</h1>
             <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:20px;">
-                <div class="cat-item" <?php echo empty( $svc_on['dine_in'] ) ? 'display:none;' : ''; ?>" onclick="selectType('dine_in')"><span class="ord-icon">🍽️</span><br>Dine In</div>
-                <div class="cat-item" <?php echo empty( $svc_on['take_out'] ) ? 'display:none;' : ''; ?>" onclick="selectType('take_out')"><span class="ord-icon">🛍️</span><br>Take Out</div>
-                <div class="cat-item <?php echo $can_use_delivery ? '' : 'disabled-option'; ?>"  <?php echo $can_use_delivery ? 'cursor:pointer;' : 'opacity:0.6; cursor:not-allowed;'; ?> position: relative;" onclick="selectType('delivery')" title="<?php echo $can_use_delivery ? 'Delivery' : 'Available in Pro'; ?>">
+                <div class="cat-item" style="<?php echo empty( $svc_on['dine_in'] ) ? 'display:none;' : ''; ?>" onclick="selectType('dine_in')"><span class="ord-icon">🍽️</span><br>Dine In</div>
+                <div class="cat-item" style="<?php echo empty( $svc_on['take_out'] ) ? 'display:none;' : ''; ?>" onclick="selectType('take_out')"><span class="ord-icon">🛍️</span><br>Take Out</div>
+                <div class="cat-item <?php echo $can_use_delivery ? '' : 'disabled-option'; ?>" style="<?php echo empty( $svc_on['delivery'] ) ? 'display:none;' : ( $can_use_delivery ? '' : 'opacity:0.6; cursor:not-allowed; position:relative;' ); ?>" onclick="selectType('delivery')" title="<?php echo $can_use_delivery ? 'Delivery' : 'Available in Pro'; ?>">
                     <span class="ord-icon">🚚</span><br>Delivery
                     <?php if ( ! $can_use_delivery ) : ?>
                         <small style="display:block; font-size:10px; color:#ef4444; margin-top:5px; font-weight:bold;">Pro</small>
                     <?php endif; ?>
                 </div>
-                <div class="cat-item" <?php echo empty( $svc_on['self_service'] ) ? 'display:none;' : ''; ?>" onclick="selectSelfService()"><span class="ord-icon">🧾</span><br>Self-service<small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">Pay at counter</small></div>
+                <div class="cat-item" style="<?php echo empty( $svc_on['room_service'] ) ? 'display:none;' : ''; ?>" onclick="selectRoomService()"><span class="ord-icon">🛎️</span><br>Room service</div>
+                <div class="cat-item" style="<?php echo empty( $svc_on['self_service'] ) ? 'display:none;' : ''; ?>" onclick="selectSelfService()"><span class="ord-icon">🧾</span><br>Self-service<small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">Pay at counter</small></div>
+            </div>
+        </div>
+        <div id="step-room" class="selection-card" style="display:none;">
+            <div class="table-modal-header">
+                <h3>🛎️ Select Room</h3>
+                <button type="button" onclick="jQuery('#step-room').hide(); jQuery('#step-type').show();" style="background:none; border:1px solid #e2e8f0; padding:8px 16px; border-radius:8px; color:#64748b; cursor:pointer; font-size:13px; font-weight:600;">← Back</button>
+            </div>
+            <div class="table-grid-container">
+                <?php if ( ! empty( $service_rooms ) ) : foreach ( $service_rooms as $service_room ) : ?>
+                    <div class="tbl-card free" onclick="selectRoom(<?php echo intval( $service_room->id ); ?>, '<?php echo esc_js( $service_room->room_number ); ?>')">
+                        <span class="tbl-icon">🛏️</span>
+                        <div class="tbl-name">Room <?php echo esc_html( $service_room->room_number ); ?></div>
+                        <div class="tbl-status-pill">● Available</div>
+                    </div>
+                <?php endforeach; else : ?>
+                    <p>No active rooms are available. Add a room from the Rooms section first.</p>
+                <?php endif; ?>
             </div>
         </div>
         <div id="step-table" class="selection-card" style="display:none;">
@@ -305,7 +324,7 @@ const NONCE    = '<?php echo wp_create_nonce("qr_order_nonce"); ?>';
 const CAN_DELIVERY = <?php echo $can_use_delivery ? 'true' : 'false'; ?>;
 
 let cart = [];
-let orderMeta = { type: '', table_id: 0, table_name: '' };
+let orderMeta = { type: '', table_id: 0, table_name: '', room_id: 0 };
 let deliveryCustomer = null;
 
 function escapeDeliveryField(value) {
@@ -316,6 +335,11 @@ function escapeDeliveryField(value) {
 
 
 function selectType(t) { 
+    const enabledServices = <?php echo wp_json_encode( $svc_on ); ?>;
+    if (!enabledServices[t]) {
+        alert('This service is turned off in Online & Delivery settings.');
+        return;
+    }
     if(t === 'delivery' && !CAN_DELIVERY) {
         alert('Delivery orders are available in Pro only.');
         return;
@@ -326,7 +350,7 @@ function selectType(t) {
         return;
     }
 
-    orderMeta.type = t; 
+    orderMeta = { type: t, table_id: 0, table_name: '', room_id: 0 };
     if(t === 'dine_in') { jQuery('#step-type').hide(); jQuery('#step-table').show(); } 
     else {
         orderMeta.table_id = 0;
@@ -335,10 +359,21 @@ function selectType(t) {
     }
 }
 function selectTable(id, n) { orderMeta.table_id = id; orderMeta.table_name = n; finalizeSelection(); }
-function selectSelfService() { orderMeta.type = 'self_service'; orderMeta.table_id = 0; orderMeta.table_name = 'Self-service'; finalizeSelection(); }
+function selectSelfService() { orderMeta = { type: 'self_service', table_id: 0, table_name: 'Self-service', room_id: 0 }; finalizeSelection(); }
+function selectRoomService() {
+    orderMeta = { type: 'room_service', table_id: 0, table_name: '', room_id: 0 };
+    jQuery('#step-type').hide();
+    jQuery('#step-room').show();
+}
+function selectRoom(id, number) {
+    orderMeta.room_id = id;
+    orderMeta.table_id = 0;
+    orderMeta.table_name = 'Room ' + number;
+    finalizeSelection();
+}
 function finalizeSelection() {
     // Close the type/table steps immediately so the menu is always reachable
-    jQuery('#step-type, #step-table').hide();
+    jQuery('#step-type, #step-table, #step-room').hide();
     jQuery('#pos-overlay').hide();
     jQuery('#order-meta-label').text(orderMeta.table_name);
     console.log('[take-order] selected', orderMeta.type, orderMeta.table_id, orderMeta.table_name);
@@ -756,6 +791,7 @@ function placeOrder(grandTotal) {
             restaurant_id: <?php echo $restaurant_id; ?>,
             table_id: orderMeta.table_id,
             order_type: orderMeta.type,
+            room_id: orderMeta.room_id,
             order_source: orderMeta.type === 'self_service' ? 'self' : 'pos',
             customer_name: customerForOrder().name,
             customer_phone: customerForOrder().phone,

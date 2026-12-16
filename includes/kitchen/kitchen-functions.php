@@ -14,10 +14,15 @@ function handle_fetch_kitchen_orders() {
     $user_id = get_current_user_id();
     if (!$user_id) { wp_send_json_error('User not logged in'); }
 
-    $staff = $wpdb->get_row($wpdb->prepare(
-        "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_staff WHERE user_id = %d", $user_id
-    ));
-    $restaurant_id = $staff ? intval($staff->restaurant_id) : 0;
+    $restaurant_id = function_exists( 'qrrs_is_full_admin' ) && qrrs_is_full_admin()
+        ? intval( qrrs_inventory_get_active_restaurant_id() )
+        : 0;
+    if ( ! $restaurant_id ) {
+        $staff = $wpdb->get_row($wpdb->prepare(
+            "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_staff WHERE user_id = %d", $user_id
+        ));
+        $restaurant_id = $staff ? intval($staff->restaurant_id) : 0;
+    }
     if (!$restaurant_id) { wp_send_json_error('No restaurant assigned'); }
     if ( function_exists( 'qrrs_current_user_can_access_kitchen' ) && ! qrrs_current_user_can_access_kitchen( $restaurant_id ) ) {
         wp_send_json_error( 'You do not have access to this kitchen.' );
@@ -188,10 +193,12 @@ function handle_kitchen_status_update() {
     if ( ! in_array( $status, [ 'processing', 'ready' ], true ) ) {
         wp_send_json_error( 'Invalid kitchen status.' );
     }
-
     $order = $wpdb->get_row( $wpdb->prepare( "SELECT restaurant_id, order_status FROM $orders_table WHERE id = %d", $order_id ) );
     if ( ! $order || ! function_exists( 'qrrs_current_user_can_access_kitchen' ) || ! qrrs_current_user_can_access_kitchen( $order->restaurant_id ) ) {
         wp_send_json_error( 'You do not have permission to update this order.' );
+    }
+    if ( ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'order.status', $order->restaurant_id ) ) {
+        wp_send_json_error( 'Your role cannot change order status.' );
     }
     if ( ! in_array( $order->order_status, [ 'pending', 'processing', 'ready' ], true ) ) {
         wp_send_json_error( 'This order has not been approved for the kitchen.' );

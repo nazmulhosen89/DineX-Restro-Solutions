@@ -13,7 +13,8 @@ function handle_fetch_payment_report() {
     parse_str($_POST['formData'], $params);
     global $wpdb;
 
-    $res_id      = intval($params['restaurant_id']);
+    $res_id      = intval($params['restaurant_id'] ?? 0);
+    qrrs_report_ajax_authorize_restaurant( $res_id, 'payment' );
     $date_range  = isset($params['date_range']) ? sanitize_text_field($params['date_range']) : '';
     $report_type = isset($params['payment_report_type']) ? sanitize_text_field($params['payment_report_type']) : 'method_breakdown';
 
@@ -462,7 +463,8 @@ function handle_fetch_tax_report() {
     parse_str($_POST['formData'], $params);
     global $wpdb;
 
-    $res_id      = intval($params['restaurant_id']);
+    $res_id      = intval($params['restaurant_id'] ?? 0);
+    qrrs_report_ajax_authorize_restaurant( $res_id, 'tax' );
     $date_range  = isset($params['date_range']) ? sanitize_text_field($params['date_range']) : '';
     $report_type = isset($params['tax_report_type']) ? sanitize_text_field($params['tax_report_type']) : 'vat';
 

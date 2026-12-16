@@ -33,12 +33,15 @@ function qrrs_rooms_handle_post() {
     global $wpdb;
     if ( empty( $_POST['room_action'] ) || ! is_user_logged_in() ) return;
     if ( ! isset( $_POST['rooms_nonce'] ) || ! wp_verify_nonce( $_POST['rooms_nonce'], 'qrrs_rooms' ) ) wp_die( 'Security check failed' );
-    if ( ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) qrrs_rooms_redirect( 'error' );
-
     $rid    = intval( qrrs_inventory_get_active_restaurant_id() );
     $t      = $wpdb->prefix . 'qrrs_rooms';
     $action = sanitize_key( $_POST['room_action'] );
     if ( ! $rid ) qrrs_rooms_redirect( 'no_restaurant' );
+    if ( ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $rid )
+        || ! function_exists( 'qrrs_user_can_menu_at_restaurant' ) || ! qrrs_user_can_menu_at_restaurant( 'rooms', $rid )
+        || ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'rooms.manage', $rid ) ) {
+        qrrs_rooms_redirect( 'error' );
+    }
 
     if ( 'add' === $action ) {
         $num = preg_replace( '/[^A-Za-z0-9\-]/', '', sanitize_text_field( wp_unslash( $_POST['room_number'] ?? '' ) ) );

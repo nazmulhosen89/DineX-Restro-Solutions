@@ -9,8 +9,11 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  *  - Refunds are taken from cash (the refund method is not recorded yet).
  */
 
-function qrrs_closing_user_can() {
-    return function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
+function qrrs_closing_user_can( $restaurant_id = 0 ) {
+    $rid = absint( $restaurant_id ) ?: ( function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? absint( qrrs_inventory_get_active_restaurant_id() ) : 0 );
+    return $rid && function_exists( 'qrrs_user_can_use_restaurant' ) && qrrs_user_can_use_restaurant( $rid )
+        && function_exists( 'qrrs_user_can_menu_at_restaurant' ) && qrrs_user_can_menu_at_restaurant( 'accounts.closing', $rid )
+        && function_exists( 'qrrs_user_can_action_at_restaurant' ) && qrrs_user_can_action_at_restaurant( 'accounts.closing', $rid );
 }
 
 function qrrs_closing_expected( $rid, $date ) {
@@ -94,11 +97,12 @@ function qrrs_closing_saved( $rid, $date ) {
 }
 
 add_action( 'admin_post_qrrs_day_close', function () {
-    if ( ! is_user_logged_in() || ! qrrs_closing_user_can() || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'accounts.closing' ) ) ) wp_die( 'Your role cannot close the day.' );
+    if ( ! is_user_logged_in() ) wp_die( 'Your role cannot close the day.' );
     global $wpdb;
     $rid  = intval( $_POST['restaurant_id'] ?? 0 );
     $date = sanitize_text_field( $_POST['closing_date'] ?? '' );
     check_admin_referer( 'qrrs_day_close_' . $date );
+    if ( ! qrrs_closing_user_can( $rid ) ) wp_die( 'Your role cannot close this outlet.' );
     $back = add_query_arg( [ 'tab' => 'accounts', 'acc' => 'closing', 'closing_date' => $date ], home_url( '/restaurant-dashboard/' ) );
     if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) || qrrs_closing_saved( $rid, $date ) ) {
         wp_safe_redirect( add_query_arg( 'cl_status', 'exists', $back ) ); exit;
@@ -123,7 +127,7 @@ add_action( 'admin_post_qrrs_day_close', function () {
 } );
 
 function qrrs_closing_render( $rid ) {
-    if ( ! qrrs_closing_user_can() ) {
+    if ( ! qrrs_closing_user_can( $rid ) ) {
         echo '<div class="qrrs-acc-card"><p class="qrrs-sup-muted">Daily closing is for managers and admins.</p></div>';
         return;
     }
@@ -231,7 +235,7 @@ function qrrs_closing_render( $rid ) {
                     <?php if ( $saved->note ) : ?><br>Note: <?php echo esc_html( $saved->note ); ?><?php endif; ?>
                 </div>
             </div>
-            <?php if ( current_user_can( 'administrator' ) ) : ?>
+            <?php if ( function_exists( 'qrrs_user_can_use_restaurant' ) && qrrs_user_can_use_restaurant( $rid ) && qrrs_user_can_action_at_restaurant( 'accounts.closing.reopen', $rid ) ) : ?>
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Reopen this day? The saved closing will be removed and the day can be closed again.');" class="qrrs-cl-reopen-form">
                 <input type="hidden" name="action" value="qrrs_day_reopen">
                 <input type="hidden" name="restaurant_id" value="<?php echo $rid; ?>">
@@ -265,11 +269,14 @@ function qrrs_closing_render( $rid ) {
 }
 
 add_action( 'admin_post_qrrs_day_reopen', function () {
-    if ( ! is_user_logged_in() || ! current_user_can( 'administrator' ) ) wp_die( 'Only the administrator can reopen a day.' );
+    if ( ! is_user_logged_in() ) wp_die( 'Your role cannot reopen a closed day.' );
     global $wpdb;
     $rid  = intval( $_POST['restaurant_id'] ?? 0 );
     $date = sanitize_text_field( $_POST['closing_date'] ?? '' );
     check_admin_referer( 'qrrs_day_reopen_' . $date );
+    if ( ! $rid || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $rid )
+        || ! qrrs_user_can_menu_at_restaurant( 'accounts.closing', $rid )
+        || ! qrrs_user_can_action_at_restaurant( 'accounts.closing.reopen', $rid ) ) wp_die( 'You cannot reopen a day for this restaurant.' );
     $old = qrrs_closing_saved( $rid, $date );
     if ( $old ) {
         $wpdb->delete( $wpdb->prefix . 'qrrs_day_closings', [ 'id' => intval( $old->id ) ] );

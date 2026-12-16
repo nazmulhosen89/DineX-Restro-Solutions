@@ -66,6 +66,11 @@ function qrrs_online_services_for( $restaurant_id ) {
 /** Saves the form. Returns a message key. */
 function qrrs_online_save( $restaurant_id ) {
     global $wpdb;
+    if ( ! is_user_logged_in() || ! qrrs_user_can_use_restaurant( $restaurant_id )
+        || ( ! qrrs_is_developer_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.online', $restaurant_id )
+            || ! qrrs_user_can_action_at_restaurant( 'settings.online.manage', $restaurant_id ) ) ) ) {
+        wp_die( 'Your role cannot change online and delivery settings.' );
+    }
     if ( function_exists( 'qrrs_audit' ) && empty( $_POST['online_action'] ) ) {
         qrrs_audit( 'online_settings_saved', 'restaurant', intval( $restaurant_id ), [], intval( $restaurant_id ) );
     }

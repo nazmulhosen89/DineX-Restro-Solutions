@@ -3,11 +3,20 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 if ( ! function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ) {
 function qrrs_inventory_get_active_restaurant_id() {
-    if ( current_user_can( 'administrator' ) ) {
-        if ( ! session_id() ) {
-            session_start();
+    $user = wp_get_current_user();
+    $is_restaurant_system_admin = ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() )
+        || ( $user && in_array( 'qr_restaurant_admin', (array) $user->roles, true ) );
+
+    if ( $is_restaurant_system_admin ) {
+        if ( ! session_id() ) session_start();
+        $session_rid = absint( $_SESSION['qrrs_active_res_id'] ?? 0 );
+        if ( $session_rid && function_exists( 'qrrs_user_can_use_restaurant' ) && qrrs_user_can_use_restaurant( $session_rid ) ) {
+            return $session_rid;
         }
-        return isset( $_SESSION['qrrs_active_res_id'] ) ? intval( $_SESSION['qrrs_active_res_id'] ) : 0;
+        $allowed = function_exists( 'qrrs_user_restaurant_ids' ) ? qrrs_user_restaurant_ids( get_current_user_id() ) : [];
+        $fallback = absint( $allowed[0] ?? 0 );
+        if ( $fallback ) $_SESSION['qrrs_active_res_id'] = $fallback;
+        return $fallback;
     }
 
     $user_id = get_current_user_id();
@@ -41,18 +50,20 @@ function qrrs_inventory_user_department() {
 }
 
 function qrrs_inventory_can_manage() {
-    return current_user_can( 'administrator' ) || current_user_can( 'qr_manager' ) || current_user_can( 'qr_restaurant_admin' );
+    return ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() )
+        || ( function_exists( 'qrrs_can' ) && qrrs_can( 'inventory.edit' ) );
 }
 
 /**
  * Only administrators and super admins can add/edit raw materials and categories.
  */
 function qrrs_inventory_is_admin() {
-    return current_user_can( 'administrator' ) || current_user_can( 'qr_restaurant_admin' ) || ( function_exists( 'is_super_admin' ) && is_super_admin() );
+    return ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() )
+        || ( function_exists( 'qrrs_can' ) && ( qrrs_can( 'inventory.edit' ) || qrrs_can( 'menu.edit' ) ) );
 }
 
 function qrrs_inventory_can_request() {
-    return is_user_logged_in();
+    return is_user_logged_in() && function_exists( 'qrrs_can' ) && qrrs_can( 'inventory.requisition' );
 }
 
 function qrrs_inventory_get_units() {

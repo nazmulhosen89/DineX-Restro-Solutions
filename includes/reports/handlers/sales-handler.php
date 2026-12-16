@@ -9,7 +9,8 @@ function handle_fetch_sales_report_data() {
     parse_str($_POST['formData'], $params);
     global $wpdb;
 
-    $res_id      = intval($params['restaurant_id']);
+    $res_id      = intval($params['restaurant_id'] ?? 0);
+    qrrs_report_ajax_authorize_restaurant( $res_id, 'sales' );
     if ( function_exists( 'qrrs_sync_payment_lines' ) ) { qrrs_sync_payment_lines( $res_id ); }
     $date_range  = isset($params['date_range']) ? sanitize_text_field($params['date_range']) : '';
     

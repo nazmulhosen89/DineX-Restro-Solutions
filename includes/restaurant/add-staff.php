@@ -1,7 +1,7 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
-if ( ! qrrs_is_full_admin() && ! qrrs_menu_allowed( 'settings' ) ) {
-    if ( ! qrrs_is_full_admin() ) { QRRS_Auth::is_admin_only(); }
+if ( ! ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() ) && ! qrrs_menu_allowed( 'settings.staff' ) ) {
+    QRRS_Auth::is_admin_only();
 }
 
 $sm_css_rel = 'assets/css/staff-manager-pro.css';
@@ -20,6 +20,7 @@ $edit_mode   = false;
 $staff_data  = null;
 $staff_table = $wpdb->prefix . 'qrrs_staff';
 $res_table   = $wpdb->prefix . 'qrrs_restaurants';
+$staff_list_url = add_query_arg( [ 'tab' => 'settings', 'set' => 'staff' ], home_url( '/restaurant-dashboard/' ) );
 
 // 1. Restaurant ID
 if ( ! session_id() ) {
@@ -31,10 +32,26 @@ if ( ! $active_res_id && ! isset( $_GET['action'] ) ) {
     echo '<div class="qrrs-sm-wrap is-light-theme"><div class="qrrs-sm-empty">Please select a restaurant from the dashboard first.</div></div>';
     return;
 }
+if ( $active_res_id && function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $active_res_id ) ) {
+    wp_die( 'You cannot access staff for this restaurant.' );
+}
 
 // 2. Delete
 if ( isset( $_GET['action'] ) && 'delete' === $_GET['action'] && isset( $_GET['id'] ) ) {
     $uid_to_delete = intval( $_GET['id'] );
+    check_admin_referer( 'qrrs_delete_staff_' . $uid_to_delete );
+    $staff_rid = (int) $wpdb->get_var( $wpdb->prepare( "SELECT restaurant_id FROM $staff_table WHERE user_id = %d LIMIT 1", $uid_to_delete ) );
+    if ( ! $staff_rid || $staff_rid !== $active_res_id || ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $staff_rid ) ) ) {
+        wp_die( 'You cannot remove staff from another restaurant.' );
+    }
+    if ( ! qrrs_is_developer_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.staff', $staff_rid ) || ! qrrs_user_can_action_at_restaurant( 'hr.staff', $staff_rid ) ) ) wp_die( 'Your role cannot manage staff.' );
+    $target_user = get_userdata( $uid_to_delete );
+    if ( ! $target_user || in_array( 'administrator', (array) $target_user->roles, true ) ) {
+        wp_die( 'WordPress administrator accounts cannot be removed from restaurant staff.' );
+    }
+    if ( ! empty( array_intersect( [ 'qr_restaurant_admin', 'qr_outlet_admin' ], (array) $target_user->roles ) ) && ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) ) {
+        wp_die( 'Only the Project Super Admin can remove administrator accounts.' );
+    }
     if ( function_exists( 'qrrs_audit' ) ) {
         qrrs_audit( 'staff_removed', 'user', (int) $uid_to_delete, [], 0 );
     }
@@ -48,24 +65,67 @@ if ( isset( $_GET['action'] ) && 'delete' === $_GET['action'] && isset( $_GET['i
 if ( isset( $_GET['action'] ) && 'edit' === $_GET['action'] && isset( $_GET['id'] ) ) {
     $edit_mode  = true;
     $staff_id   = intval( $_GET['id'] );
+    $staff_rid  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT restaurant_id FROM $staff_table WHERE user_id = %d LIMIT 1", $staff_id ) );
+    if ( ! $staff_rid || $staff_rid !== $active_res_id || ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $staff_rid ) ) ) {
+        wp_die( 'You cannot edit staff from another restaurant.' );
+    }
+    if ( ! qrrs_is_developer_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.staff', $staff_rid ) || ! qrrs_user_can_action_at_restaurant( 'hr.staff', $staff_rid ) ) ) wp_die( 'Your role cannot manage staff.' );
     $staff_data = get_userdata( $staff_id );
+    if ( ! $staff_data || in_array( 'administrator', (array) $staff_data->roles, true ) ) {
+        wp_die( 'WordPress administrator accounts cannot be managed from restaurant staff.' );
+    }
+    if ( ! empty( array_intersect( [ 'qr_restaurant_admin', 'qr_outlet_admin' ], (array) $staff_data->roles ) ) && ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) ) {
+        wp_die( 'Only the Project Super Admin can manage administrator accounts.' );
+    }
 }
 
 // 4. Save / Update
 if ( isset( $_POST['save_staff'] ) ) {
-    if ( ! qrrs_is_full_admin() && function_exists( 'qrrs_can' ) && ! qrrs_can( 'hr.staff' ) ) {
+    check_admin_referer( 'qrrs_save_staff' );
+    $is_project_admin = function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
+    $sid           = $edit_mode ? intval( $_GET['id'] ) : 0;
+    $restaurant_id = absint( $_POST['restaurant_id'] );
+    if ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $restaurant_id ) ) {
+        wp_die( 'You cannot manage staff for this restaurant.' );
+    }
+    if ( ! $is_project_admin && ( ! qrrs_user_can_menu_at_restaurant( 'settings.staff', $restaurant_id ) || ! qrrs_user_can_action_at_restaurant( 'hr.staff', $restaurant_id ) ) ) {
         wp_die( 'Your role cannot manage staff.' );
     }
-    $sid           = $edit_mode ? intval( $_GET['id'] ) : 0;
-    $restaurant_id = intval( $_POST['restaurant_id'] );
-    $role_key      = sanitize_text_field( $_POST['staff_role'] );
+    $role_key      = sanitize_key( wp_unslash( $_POST['staff_role'] ?? '' ) );
     $staff_role    = function_exists( 'qrrs_role_base' ) ? qrrs_role_base( $restaurant_id, $role_key ) : $role_key;
-    // only an administrator, or a restaurant admin of this restaurant, may create a restaurant admin
-    if ( 'qr_restaurant_admin' === $staff_role && ! ( function_exists( 'qrrs_user_can_add_admin' ) && qrrs_user_can_add_admin( $restaurant_id ) ) ) {
-        $staff_role = 'qr_manager';
+    $is_admin_login = in_array( $staff_role, [ 'qr_restaurant_admin', 'qr_outlet_admin' ], true );
+    if ( $is_admin_login && $role_key !== $staff_role ) {
+        wp_die( 'Use the built-in Restaurant Admin or Outlet Admin role for administrator accounts.' );
     }
-    $status        = sanitize_text_field( $_POST['staff_status'] );
-    $staff_name    = sanitize_text_field( $_POST['staff_name'] );
+    $selected_role = function_exists( 'qrrs_role_find' ) ? qrrs_role_find( $restaurant_id, $role_key ) : null;
+    if ( ! $selected_role || ( empty( $selected_role['active'] ) && ( ! $edit_mode || $role_key !== (string) get_user_meta( $sid, 'qrrs_role_key', true ) ) ) ) {
+        wp_die( 'Select an active role for this outlet.' );
+    }
+    // Only the Project Super Admin can create, assign, or modify either admin login type.
+    if ( $is_admin_login && ! $is_project_admin ) {
+        wp_die( 'Only the Project Super Admin can assign administrator login types.' );
+    }
+    $admin_restaurant_ids = [];
+    if ( $is_admin_login ) {
+        if ( ! $edit_mode && empty( $_POST['has_login'] ) ) wp_die( 'An administrator must have a login account.' );
+    }
+    if ( 'qr_outlet_admin' === $staff_role ) {
+        $admin_restaurant_id = absint( $_POST['admin_restaurant_id'] ?? 0 );
+        if ( ! $admin_restaurant_id && ! $edit_mode ) $admin_restaurant_id = $restaurant_id;
+        if ( ! $admin_restaurant_id ) wp_die( 'Select one outlet for this administrator.' );
+        $valid_admin_restaurants = $wpdb->get_col( $wpdb->prepare(
+            "SELECT id FROM $res_table WHERE id = %d",
+            $admin_restaurant_id
+        ) );
+        $admin_restaurant_ids = array_map( 'intval', (array) $valid_admin_restaurants );
+        if ( 1 !== count( $admin_restaurant_ids ) ) wp_die( 'Select one existing outlet for this administrator.' );
+    } elseif ( 'qr_restaurant_admin' === $staff_role ) {
+        $admin_restaurant_ids = [ $restaurant_id ]; // qrrs_set_admin_restaurants stores the account as global.
+    }
+    $status        = in_array( $_POST['staff_status'] ?? '', [ 'active', 'inactive' ], true ) ? sanitize_key( $_POST['staff_status'] ) : 'active';
+    $staff_name    = sanitize_text_field( wp_unslash( $_POST['staff_name'] ?? '' ) );
+    $staff_restaurant_id = 'qr_outlet_admin' === $staff_role ? (int) $admin_restaurant_ids[0] : $restaurant_id;
+    $staff_redirect_url = add_query_arg( 'set_res', $staff_restaurant_id, $staff_list_url );
 
     if ( $edit_mode && $staff_data ) {
         wp_update_user( [
@@ -80,8 +140,15 @@ if ( isset( $_POST['save_staff'] ) ) {
         update_user_meta( $sid, 'staff_photo', esc_url_raw( $_POST['staff_photo'] ?? '' ) );
         update_user_meta( $sid, 'staff_nid_front', esc_url_raw( $_POST['nid_front'] ?? '' ) );
         update_user_meta( $sid, 'staff_nid_back', esc_url_raw( $_POST['nid_back'] ?? '' ) );
-        update_user_meta( $sid, 'assigned_restaurant', $restaurant_id );
-        if ( function_exists( 'qrrs_sync_admin_restaurant' ) ) qrrs_sync_admin_restaurant( $sid, $staff_role, $restaurant_id );
+        if ( $is_admin_login ) {
+            $primary_admin_restaurant = $staff_restaurant_id;
+            if ( ! function_exists( 'qrrs_set_admin_restaurants' ) || ! qrrs_set_admin_restaurants( $sid, $admin_restaurant_ids, $primary_admin_restaurant, $staff_role ) ) {
+                wp_die( 'Could not save the administrator restaurant assignments.' );
+            }
+        } else {
+            delete_user_meta( $sid, 'qrrs_admin_restaurants' );
+            update_user_meta( $sid, 'assigned_restaurant', $restaurant_id );
+        }
         update_user_meta( $sid, 'staff_status', $status );
         update_user_meta( $sid, 'qrrs_role_key', $role_key );
 
@@ -105,11 +172,12 @@ if ( isset( $_POST['save_staff'] ) ) {
             'staff_role'    => $staff_role,
             'status'        => $status,
         ];
+        if ( $is_admin_login ) $staff_fields['restaurant_id'] = $primary_admin_restaurant;
         $staff_rows = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $staff_table WHERE user_id = %d ORDER BY id DESC", $sid ) );
         if ( ! empty( $staff_rows ) ) {
             $wpdb->update( $staff_table, $staff_fields, [ 'id' => intval( $staff_rows[0] ) ], [ '%d', '%s', '%s' ], [ '%d' ] );
             if ( function_exists( 'qrrs_audit' ) ) {
-                qrrs_audit( 'staff_updated', 'user', (int) $sid, [ 'role' => $staff_role, 'status' => $status ], $restaurant_id );
+                qrrs_audit( 'staff_updated', 'user', (int) $sid, [ 'role' => $staff_role, 'status' => $status ], $staff_restaurant_id );
             }
             if ( count( $staff_rows ) > 1 ) {
                 $wpdb->query( $wpdb->prepare( "DELETE FROM $staff_table WHERE user_id = %d AND id <> %d", $sid, intval( $staff_rows[0] ) ) );
@@ -123,7 +191,7 @@ if ( isset( $_POST['save_staff'] ) ) {
         }
 
         echo "<div class='qrrs-toast success'>Staff updated successfully!</div>";
-        echo "<script>setTimeout(function(){ window.location.href='?tab=settings&set=staff'; }, 1500);</script>";
+        echo '<script>setTimeout(function(){ window.location.href=' . wp_json_encode( $staff_redirect_url ) . '; }, 1500);</script>';
     } else {
         $has_login = ! empty( $_POST['has_login'] );
         $sal_type  = in_array( $_POST['salary_type'] ?? '', [ 'daily', 'weekly', 'half_month', 'monthly' ], true ) ? $_POST['salary_type'] : 'monthly';
@@ -132,14 +200,14 @@ if ( isset( $_POST['save_staff'] ) ) {
         $address   = sanitize_textarea_field( wp_unslash( $_POST['address'] ?? '' ) );
 
         if ( ! $has_login ) {
-            if ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_limit_reached( $staff_role, $restaurant_id ) ) {
+            if ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_limit_reached( $staff_role, $staff_restaurant_id ) ) {
                 echo "<div class='qrrs-toast error'>Free version allows only 1 " . esc_html( str_replace( 'qr_', '', $staff_role ) ) . " user per restaurant.</div>";
             } else {
                 $wpdb->insert(
                     $staff_table,
                     [
                         'user_id'       => 0,
-                        'restaurant_id' => $restaurant_id,
+                        'restaurant_id' => $staff_restaurant_id,
                         'staff_role'    => $role_key,
                         'assigned_by'   => get_current_user_id(),
                         'status'        => $status,
@@ -155,13 +223,13 @@ if ( isset( $_POST['save_staff'] ) ) {
                     qrrs_audit( 'staff_added', 'staff', (int) $wpdb->insert_id, [ 'role' => $staff_role, 'login' => 0 ], $restaurant_id );
                 }
                 echo "<div class='qrrs-toast success'>Staff added (no login).</div>";
-                echo "<script>setTimeout(function(){ window.location.href='?tab=settings&set=staff'; }, 1500);</script>";
+                echo '<script>setTimeout(function(){ window.location.href=' . wp_json_encode( $staff_redirect_url ) . '; }, 1500);</script>';
             }
         } else {
             $username = sanitize_user( $_POST['staff_user'] ?? '' );
             $password = $_POST['staff_pass'] ?? '';
 
-            if ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_limit_reached( $staff_role, $restaurant_id ) ) {
+            if ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_limit_reached( $staff_role, $staff_restaurant_id ) ) {
                 echo "<div class='qrrs-toast error'>Free version allows only 1 " . esc_html( str_replace( 'qr_', '', $staff_role ) ) . " user per restaurant. Upgrade to Pro to add more staff.</div>";
             } elseif ( username_exists( $username ) ) {
                 echo "<div class='qrrs-toast error'>Error: Username already exists!</div>";
@@ -174,8 +242,15 @@ if ( isset( $_POST['save_staff'] ) ) {
                     update_user_meta( $new_user_id, 'staff_photo', esc_url_raw( $_POST['staff_photo'] ?? '' ) );
                     update_user_meta( $new_user_id, 'staff_nid_front', esc_url_raw( $_POST['nid_front'] ?? '' ) );
                     update_user_meta( $new_user_id, 'staff_nid_back', esc_url_raw( $_POST['nid_back'] ?? '' ) );
-                    update_user_meta( $new_user_id, 'assigned_restaurant', $restaurant_id );
-                    if ( function_exists( 'qrrs_sync_admin_restaurant' ) ) qrrs_sync_admin_restaurant( $new_user_id, $staff_role, $restaurant_id );
+                    if ( $is_admin_login ) {
+                        if ( ! function_exists( 'qrrs_set_admin_restaurants' ) || ! qrrs_set_admin_restaurants( $new_user_id, $admin_restaurant_ids, $staff_restaurant_id, $staff_role ) ) {
+                            require_once ABSPATH . 'wp-admin/includes/user.php';
+                            wp_delete_user( $new_user_id );
+                            wp_die( 'Could not save the administrator restaurant assignments.' );
+                        }
+                    } else {
+                        update_user_meta( $new_user_id, 'assigned_restaurant', $restaurant_id );
+                    }
                     update_user_meta( $new_user_id, 'staff_status', $status );
 
                     $user = new WP_User( $new_user_id );
@@ -185,7 +260,7 @@ if ( isset( $_POST['save_staff'] ) ) {
                         $staff_table,
                         [
                             'user_id'       => $new_user_id,
-                            'restaurant_id' => $restaurant_id,
+                            'restaurant_id' => $staff_restaurant_id,
                             'staff_role'    => $staff_role,
                             'assigned_by'   => get_current_user_id(),
                             'status'        => $status,
@@ -208,9 +283,11 @@ if ( isset( $_POST['save_staff'] ) ) {
                             [ '%d' ]
                         );
                         echo "<div class='qrrs-toast success'>Staff created successfully!</div>";
-                        echo "<script>setTimeout(function(){ window.location.href='?tab=settings&set=staff'; }, 1500);</script>";
+                        echo '<script>setTimeout(function(){ window.location.href=' . wp_json_encode( $staff_redirect_url ) . '; }, 1500);</script>';
                     } else {
-                        echo "<div class='qrrs-toast error'>WP User created, but DB Table insert failed!</div>";
+                        require_once ABSPATH . 'wp-admin/includes/user.php';
+                        wp_delete_user( $new_user_id );
+                        echo "<div class='qrrs-toast error'>Could not create the staff record. The login account was removed.</div>";
                     }
                 } else {
                     echo "<div class='qrrs-toast error'>Error: " . esc_html( $new_user_id->get_error_message() ) . "</div>";
@@ -224,17 +301,28 @@ $active_res_name = $wpdb->get_var( $wpdb->prepare( "SELECT restaurant_name FROM 
 $active_res_name = $active_res_name ? wp_unslash( $active_res_name ) : 'Outlet';
 $__srow          = ( $edit_mode && ! empty( $staff_data->ID ) ) ? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $staff_table WHERE user_id = %d", $staff_data->ID ) ) : null;
 $current_role    = $edit_mode && $staff_data ? ( get_user_meta( $staff_data->ID, 'qrrs_role_key', true ) ?: ( $staff_data->roles[0] ?? '' ) ) : '';
+$is_developer_admin = function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
+$available_admin_restaurants = $is_developer_admin && function_exists( 'qrrs_get_all_restaurants' ) ? (array) qrrs_get_all_restaurants() : [];
+$selected_admin_restaurant = $active_res_id;
+if ( $edit_mode && ! empty( $staff_data->ID ) && in_array( 'qr_outlet_admin', (array) $staff_data->roles, true ) ) {
+    $selected_admin_restaurant = absint( get_user_meta( $staff_data->ID, 'assigned_restaurant', true ) );
+    if ( ! $selected_admin_restaurant ) {
+        $legacy_admin_restaurants = array_map( 'absint', (array) get_user_meta( $staff_data->ID, 'qrrs_admin_restaurants', true ) );
+        $selected_admin_restaurant = absint( $legacy_admin_restaurants[0] ?? $active_res_id );
+    }
+}
 $status          = $edit_mode && $staff_data ? ( get_user_meta( $staff_data->ID, 'staff_status', true ) ?: 'active' ) : 'active';
 $photo           = $edit_mode && $staff_data ? get_user_meta( $staff_data->ID, 'staff_photo', true ) : '';
 $nid_f           = $edit_mode && $staff_data ? get_user_meta( $staff_data->ID, 'staff_nid_front', true ) : '';
 $nid_b           = $edit_mode && $staff_data ? get_user_meta( $staff_data->ID, 'staff_nid_back', true ) : '';
 
 $role_descriptions = [
+    'qr_restaurant_admin' => 'Manage operations across all outlets. Cannot create or edit outlets.',
+    'qr_outlet_admin'     => 'Manage the single assigned outlet only.',
     'qr_manager'          => 'Full access to orders, billing, reports and staff',
     'qr_cashier'          => 'Billing and POS operations',
     'qr_waiter'           => 'Take orders and manage tables',
     'qr_kitchen'          => 'Kitchen display and order preparation',
-    'qr_restaurant_admin' => 'Full restaurant administration access',
 ];
 ?>
 
@@ -246,6 +334,7 @@ $role_descriptions = [
 <div class="qrrs-sm-drawer-backdrop <?php echo $edit_mode ? 'is-open' : ''; ?>" id="qrrs-staff-drawer" aria-hidden="<?php echo $edit_mode ? 'false' : 'true'; ?>">
     <div class="qrrs-sm-drawer is-light-theme" role="dialog" aria-modal="true" aria-labelledby="qrrs-drawer-title">
         <form method="POST" id="sf-form" class="qrrs-sm-drawer-form">
+            <?php wp_nonce_field( 'qrrs_save_staff' ); ?>
             <input type="hidden" name="restaurant_id" value="<?php echo intval( $active_res_id ); ?>">
 
             <div class="qrrs-sm-drawer-head">
@@ -309,17 +398,27 @@ $role_descriptions = [
                     <div class="qrrs-sm-role-list" id="qrrs-sm-role-list">
                         <?php
                         $roles = function_exists( 'qrrs_roles_get' ) ? qrrs_roles_get( $active_res_id ) : [];
+                        $default_role_key = '';
+                        foreach ( $roles as $__default_role ) {
+                            if ( ! empty( $__default_role['active'] ) && ! in_array( ( $__default_role['base'] ?? '' ), [ 'qr_restaurant_admin', 'qr_outlet_admin' ], true ) ) {
+                                $default_role_key = $__default_role['key'] ?? '';
+                                break;
+                            }
+                        }
                         $first_done = false;
                         foreach ( $roles as $__r ) :
+                            if ( in_array( ( $__r['base'] ?? '' ), [ 'qr_restaurant_admin', 'qr_outlet_admin' ], true ) && function_exists( 'qrrs_user_can_add_admin' ) && ! qrrs_user_can_add_admin( $active_res_id ) ) {
+                                continue;
+                            }
                             if ( empty( $__r['active'] ) && $__r['key'] !== $current_role ) {
                                 continue;
                             }
-                            $checked = ( '' !== $current_role ) ? ( $current_role === $__r['key'] ) : ( ! $first_done );
-                            if ( ! $first_done ) $first_done = true;
+                            $checked = ( '' !== $current_role ) ? ( $current_role === $__r['key'] ) : ( $default_role_key === $__r['key'] );
+                            if ( $checked ) $first_done = true;
                             $desc = $role_descriptions[ $__r['key'] ] ?? 'Restaurant staff access';
                             ?>
                             <label class="qrrs-sm-role-option <?php echo $checked ? 'is-selected' : ''; ?>">
-                                <input type="radio" name="staff_role" value="<?php echo esc_attr( $__r['key'] ); ?>" <?php checked( $checked ); ?>>
+                                <input type="radio" name="staff_role" value="<?php echo esc_attr( $__r['key'] ); ?>" data-role-base="<?php echo esc_attr( $__r['base'] ?? '' ); ?>" <?php checked( $checked ); ?>>
                                 <div>
                                     <div class="qrrs-sm-role-name"><?php echo esc_html( $__r['name'] ); ?><?php echo empty( $__r['active'] ) ? ' (inactive)' : ''; ?></div>
                                     <div class="qrrs-sm-role-desc"><?php echo esc_html( $desc ); ?></div>
@@ -327,17 +426,27 @@ $role_descriptions = [
                             </label>
                         <?php endforeach; ?>
 
-                        <?php if ( current_user_can( 'administrator' ) ) : ?>
-                            <?php $adm_checked = ( 'qr_restaurant_admin' === $current_role ); ?>
-                            <label class="qrrs-sm-role-option <?php echo $adm_checked ? 'is-selected' : ''; ?>">
-                                <input type="radio" name="staff_role" value="qr_restaurant_admin" <?php checked( $adm_checked ); ?>>
-                                <div>
-                                    <div class="qrrs-sm-role-name">Restaurant admin</div>
-                                    <div class="qrrs-sm-role-desc"><?php echo esc_html( $role_descriptions['qr_restaurant_admin'] ); ?></div>
-                                </div>
-                            </label>
-                        <?php endif; ?>
                     </div>
+                    <?php if ( $is_developer_admin ) : ?>
+                    <div id="qrrs-admin-restaurant-assignments" style="display:none; margin-top:14px; padding:14px; border:1px solid #d7deea; border-radius:12px;">
+                        <div id="qrrs-global-restaurant-admin-note" style="display:none;">
+                            <div class="qrrs-sm-sec-label" style="margin:0 0 6px;">All outlets</div>
+                            <p class="qrrs-sm-hint" style="margin:0;">Restaurant Admin can manage operations across all current and future outlets. Outlet records and admin accounts remain Project Super Admin only.</p>
+                        </div>
+                        <div id="qrrs-outlet-admin-assignment" style="display:none;">
+                            <div class="qrrs-sm-sec-label" style="margin:0 0 6px;">Assign one outlet</div>
+                            <p class="qrrs-sm-hint" style="margin:0 0 10px;">Outlet Admin can access only the selected outlet.</p>
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px;">
+                            <?php foreach ( $available_admin_restaurants as $admin_restaurant ) : ?>
+                                <label style="display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid #d7deea; border-radius:8px;">
+                                    <input type="radio" name="admin_restaurant_id" value="<?php echo intval( $admin_restaurant->id ); ?>" <?php checked( intval( $admin_restaurant->id ), $selected_admin_restaurant ); ?>>
+                                    <span><?php echo esc_html( $admin_restaurant->restaurant_name ); ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
                 </div>
 
                 <?php if ( ! $edit_mode ) : ?>
@@ -521,7 +630,27 @@ jQuery(function($){
     $(document).on('change', '#qrrs-sm-role-list input[type="radio"]', function(){
         $('#qrrs-sm-role-list .qrrs-sm-role-option').removeClass('is-selected');
         $(this).closest('.qrrs-sm-role-option').addClass('is-selected');
+        syncRestaurantAdminAssignments();
     });
+
+    function syncRestaurantAdminAssignments() {
+        var $selectedRole = $('#qrrs-sm-role-list input[name="staff_role"]:checked');
+        var roleBase = $selectedRole.attr('data-role-base');
+        var isRestaurantAdmin = roleBase === 'qr_restaurant_admin';
+        var isOutletAdmin = roleBase === 'qr_outlet_admin';
+        var isAdminLogin = isRestaurantAdmin || isOutletAdmin;
+        $('#qrrs-admin-restaurant-assignments').toggle(isAdminLogin);
+        $('#qrrs-global-restaurant-admin-note').toggle(isRestaurantAdmin);
+        $('#qrrs-outlet-admin-assignment').toggle(isOutletAdmin);
+        $('#qrrs-admin-restaurant-assignments input[name="admin_restaurant_id"]').prop('required', isOutletAdmin);
+
+        var loginToggle = document.getElementById('sf-has-login');
+        if (isAdminLogin && loginToggle && !loginToggle.checked) {
+            loginToggle.checked = true;
+            $(loginToggle).trigger('change');
+        }
+    }
+    syncRestaurantAdminAssignments();
 
     // Pay & login logic
     var form = document.getElementById('sf-form');
@@ -543,6 +672,16 @@ jQuery(function($){
             if (pass && !editMode) pass.required = on;
             if (pass2 && !editMode) pass2.required = on;
             if (!on && err) err.textContent = '';
+        }
+
+        if (cb) {
+            $(cb).on('change', function(){
+                var selectedRole = $('#qrrs-sm-role-list input[name="staff_role"]:checked');
+                if (['qr_restaurant_admin', 'qr_outlet_admin'].indexOf(selectedRole.attr('data-role-base')) !== -1 && !cb.checked) {
+                    cb.checked = true;
+                }
+                toggleLoginBox();
+            });
         }
 
         function calcPay() {

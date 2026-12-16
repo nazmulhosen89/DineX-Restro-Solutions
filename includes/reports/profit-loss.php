@@ -52,7 +52,7 @@ function qrrs_pl_data( $rid, $from, $to ) {
 }
 
 add_action( 'admin_post_qrrs_add_expense', function () {
-    if ( ! is_user_logged_in() || ! qrrs_pl_user_can() || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'accounts.expense' ) ) ) wp_die( 'Not allowed.' );
+    if ( ! is_user_logged_in() || ! qrrs_menu_allowed( 'accounts.expenses' ) || ! qrrs_can( 'accounts.expense' ) ) wp_die( 'Not allowed.' );
     global $wpdb;
     check_admin_referer( 'qrrs_add_expense' );
     $rid  = intval( qrrs_inventory_get_active_restaurant_id() );
@@ -72,7 +72,7 @@ add_action( 'admin_post_qrrs_add_expense', function () {
 } );
 
 add_action( 'admin_post_qrrs_delete_expense', function () {
-    if ( ! is_user_logged_in() || ! qrrs_pl_user_can() || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'accounts.expense' ) ) ) wp_die( 'Not allowed.' );
+    if ( ! is_user_logged_in() || ! qrrs_menu_allowed( 'accounts.expenses' ) || ! qrrs_can( 'accounts.expense' ) ) wp_die( 'Not allowed.' );
     global $wpdb;
     $id = intval($_POST['expense_id'] ?? 0 );
     check_admin_referer( 'qrrs_delete_expense_' . $id );$rid = intval( qrrs_inventory_get_active_restaurant_id() );
@@ -84,7 +84,8 @@ add_action( 'admin_post_qrrs_delete_expense', function () {
 } );
 
 function qrrs_pl_user_can() {
-    return function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
+    return function_exists( 'qrrs_menu_allowed' ) && qrrs_menu_allowed( 'reports.profit' )
+        && function_exists( 'qrrs_can' ) && qrrs_can( 'reports.view' );
 }
 
 function qrrs_pl_back_url() {

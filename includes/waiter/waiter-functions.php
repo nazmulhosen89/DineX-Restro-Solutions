@@ -52,9 +52,21 @@ function qrrs_get_waiter_menu() {
 
 add_action('wp_ajax_qrrs_get_order_for_edit', 'qrrs_get_order_for_edit');
 function qrrs_get_order_for_edit() {
+    check_ajax_referer( 'qrrs_nonce_action', 'security' );
+    if ( ! is_user_logged_in() ) wp_send_json_error( 'Please log in again.' );
     global $wpdb;
     $order_id = intval($_POST['order_id'] ?? 0);
     if (!$order_id) { wp_send_json_error('Missing order ID'); return; }
+    $order_restaurant_id = $wpdb->get_var( $wpdb->prepare(
+        "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_orders WHERE id = %d",
+        $order_id
+    ) );
+    if ( ! $order_restaurant_id || ! function_exists( 'qrrs_current_user_can_operate_restaurant' ) || ! qrrs_current_user_can_operate_restaurant( $order_restaurant_id ) ) {
+        wp_send_json_error( 'You cannot edit this order.' );
+    }
+    if ( ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'order.edit', $order_restaurant_id ) ) {
+        wp_send_json_error( 'Your role cannot change orders.' );
+    }
 
     $items = $wpdb->get_results($wpdb->prepare(
         "SELECT item_id as id, item_name as name, price, quantity as qty, variants_selected, size_value_ids,
@@ -96,6 +108,8 @@ function qrrs_get_order_for_edit() {
 
 add_action('wp_ajax_qrrs_submit_waiter_order', 'qrrs_submit_waiter_order');
 function qrrs_submit_waiter_order() {
+    check_ajax_referer( 'qrrs_nonce_action', 'security' );
+    if ( ! is_user_logged_in() ) wp_send_json_error( 'Please log in again.' );
     global $wpdb;
 
     $order_mode     = sanitize_text_field($_POST['order_mode']     ?? 'new');
@@ -109,9 +123,34 @@ function qrrs_submit_waiter_order() {
     $items          = json_decode(wp_unslash($_POST['items'] ?? '[]'), true);
 
     if (empty($items) || !is_array($items)) { wp_send_json_error('Cart is empty!'); return; }
-    if (is_user_logged_in() && function_exists('qrrs_can')) {
+    if ( ! in_array( $order_mode, [ 'new', 'edit', 'add' ], true ) || ! $restaurant_id
+        || ! function_exists( 'qrrs_current_user_can_operate_restaurant' )
+        || ! qrrs_current_user_can_operate_restaurant( $restaurant_id ) ) {
+        wp_send_json_error( 'You cannot create or change orders for this restaurant.' );
+    }
+    if ( $order_id > 0 ) {
+        $existing_order_restaurant = (int) $wpdb->get_var( $wpdb->prepare(
+            "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_orders WHERE id = %d",
+            $order_id
+        ) );
+        if ( ! $existing_order_restaurant || $existing_order_restaurant !== $restaurant_id ) {
+            wp_send_json_error( 'This order does not belong to the selected restaurant.' );
+        }
+    }
+    if ( is_user_logged_in() ) {
         $need = $order_id > 0 ? 'order.edit' : 'order.create';
-        if (!qrrs_can($need)) { wp_send_json_error($order_id > 0 ? 'Your role cannot change orders.' : 'Your role cannot take orders.'); return; }
+        if ( ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( $need, $restaurant_id ) ) {
+            wp_send_json_error( $order_id > 0 ? 'Your role cannot change orders.' : 'Your role cannot take orders.' );
+            return;
+        }
+    }
+
+    if ( 'new' === $order_mode && function_exists( 'qrrs_online_services_for' ) ) {
+        $waiter_services = qrrs_online_services_for( $restaurant_id );
+        if ( empty( $waiter_services['dine_in'] ) ) {
+            wp_send_json_error( 'Dine-in orders are turned off in Online & Delivery settings.' );
+            return;
+        }
     }
 
     // Server recalculates prices, sizes, add-ons, VAT and service charge (waiter orders are dine-in).
@@ -336,13 +375,24 @@ function qrrs_submit_waiter_order() {
 
 add_action('wp_ajax_qrrs_update_order_status', 'handle_waiter_status_update');
 function handle_waiter_status_update() {
+    check_ajax_referer( 'qrrs_nonce_action', 'security' );
+    if ( ! is_user_logged_in() ) wp_send_json_error( 'Please log in again.' );
     global $wpdb;
 
     $order_id = intval($_POST['order_id'] ?? 0);
     $status   = sanitize_text_field($_POST['status'] ?? '');
-    if (!$order_id || !$status) { wp_send_json_error('Missing data.'); return; }
-    if ($status === 'cancelled' && is_user_logged_in() && function_exists('qrrs_can') && !qrrs_can('order.cancel')) {
-        wp_send_json_error('Your role cannot cancel orders.'); return;
+    $allowed_statuses = [ 'pending', 'processing', 'ready', 'served', 'billing', 'completed', 'cancelled' ];
+    if (!$order_id || ! in_array( $status, $allowed_statuses, true )) { wp_send_json_error('Invalid order update.'); return; }
+    $order = $wpdb->get_row( $wpdb->prepare(
+        "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_orders WHERE id = %d",
+        $order_id
+    ) );
+    if ( ! $order || ! function_exists( 'qrrs_current_user_can_operate_restaurant' ) || ! qrrs_current_user_can_operate_restaurant( $order->restaurant_id ) ) {
+        wp_send_json_error( 'You cannot update this restaurant order.' );
+    }
+    $status_action = 'cancelled' === $status ? 'order.cancel' : 'order.status';
+    if ( ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( $status_action, $order->restaurant_id ) ) {
+        wp_send_json_error( 'Your role cannot change order status.' ); return;
     }
 
     $update = ['order_status' => $status];
@@ -378,10 +428,12 @@ function qrrs_maybe_add_item_type_column() {
 
 add_action('wp_ajax_qrrs_waiter_poll', 'qrrs_waiter_poll');
 function qrrs_waiter_poll() {
+    check_ajax_referer( 'qrrs_nonce_action', 'security' );
+    if ( ! is_user_logged_in() ) wp_send_json_error( 'Please log in again.' );
     global $wpdb;
     $res_id    = intval($_POST['res_id']    ?? 0);
-    $waiter_id = intval($_POST['waiter_id'] ?? 0);
-    if (!$res_id) { wp_send_json_error('Missing res_id'); return; }
+    $waiter_id = get_current_user_id();
+    if ( ! $res_id || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $res_id ) ) { wp_send_json_error('You cannot access this restaurant.'); return; }
 
     $wp_timezone = wp_timezone();
     $local_now   = new DateTime('now', $wp_timezone);
@@ -412,9 +464,19 @@ function qrrs_waiter_poll() {
 
 add_action('wp_ajax_qrrs_get_all_order_items', 'qrrs_get_all_order_items');
 function qrrs_get_all_order_items() {
+    check_ajax_referer( 'qrrs_nonce_action', 'security' );
+    if ( ! is_user_logged_in() ) wp_send_json_error( 'Please log in again.' );
     global $wpdb;
     $order_id = intval($_POST['order_id'] ?? 0);
     if (!$order_id) { wp_send_json_error('Missing order ID'); return; }
+
+    $order_restaurant_id = $wpdb->get_var( $wpdb->prepare(
+        "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_orders WHERE id = %d",
+        $order_id
+    ) );
+    if ( ! $order_restaurant_id || ! function_exists( 'qrrs_current_user_can_operate_restaurant' ) || ! qrrs_current_user_can_operate_restaurant( $order_restaurant_id ) ) {
+        wp_send_json_error( 'You cannot view this order.' );
+    }
 
     $items = $wpdb->get_results($wpdb->prepare(
         "SELECT item_name as name, price, quantity as qty, item_type, variants_selected
@@ -438,6 +500,13 @@ function handle_qrrs_claim_qr_order() {
     global $wpdb;
     $order_id  = intval($_POST['order_id']);
     $waiter_id = get_current_user_id();
+    $order = $wpdb->get_row( $wpdb->prepare(
+        "SELECT restaurant_id, waiter_id FROM {$wpdb->prefix}qrrs_orders WHERE id = %d",
+        $order_id
+    ) );
+    if ( ! $order || intval( $order->waiter_id ) !== 0 || ! function_exists( 'qrrs_current_user_can_operate_restaurant' ) || ! qrrs_current_user_can_operate_restaurant( $order->restaurant_id ) ) {
+        wp_send_json_error( 'You cannot claim this order.' );
+    }
 
     $updated = $wpdb->update(
         $wpdb->prefix . 'qrrs_orders',

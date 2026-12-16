@@ -45,8 +45,9 @@ function qrrs_audit_action_label( $action ) {
 /** Audit page with dynamic pagination & per-page selection */
 function qrrs_audit_render( $restaurant_id ) {
     global $wpdb;
-    if ( ! current_user_can( 'administrator' ) ) {
-        echo '<div class="qrrs-aud-page"><div class="qrrs-aud-card qrrs-aud-empty-cell"><div class="qrrs-aud-empty-title">Restricted Access</div><p class="qrrs-aud-subtitle">The audit log is restricted for administrators only.</p></div></div>';
+    if ( ( ! function_exists( 'qrrs_menu_allowed' ) || ! qrrs_menu_allowed( 'audit' ) )
+        || ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $restaurant_id ) ) ) {
+        echo '<div class="qrrs-aud-page"><div class="qrrs-aud-card qrrs-aud-empty-cell"><div class="qrrs-aud-empty-title">Restricted Access</div><p class="qrrs-aud-subtitle">Your role does not have audit log access.</p></div></div>';
         return;
     }
 

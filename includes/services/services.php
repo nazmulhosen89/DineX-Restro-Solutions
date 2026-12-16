@@ -89,13 +89,15 @@ function qrrs_svc_ready( $restaurant_id, $service ) {
 }
 
 add_action( 'admin_post_qrrs_svc_save', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_is_full_admin' ) || ! qrrs_is_full_admin() ) wp_die( 'Only the restaurant admin can change services.' );
+    if ( ! is_user_logged_in() ) wp_die( 'Your role cannot change services.' );
     check_admin_referer( 'qrrs_svc_save' );
     $rid     = intval( $_POST['restaurant_id'] ?? 0 );
     $service = sanitize_key( $_POST['service'] ?? '' );
     $cat     = qrrs_svc_catalog();
     $back    = add_query_arg( [ 'tab' => 'settings', 'set' => 'services' ], home_url( '/restaurant-dashboard/' ) );
-    if ( $rid <= 0 || ! isset( $cat[ $service ] ) ) {
+    if ( $rid <= 0 || ! qrrs_user_can_use_restaurant( $rid )
+        || ( ! qrrs_is_developer_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.services', $rid ) || ! qrrs_user_can_action_at_restaurant( 'settings.services', $rid ) ) )
+        || ! isset( $cat[ $service ] ) ) {
         wp_safe_redirect( add_query_arg( 'sv', 'bad', $back ) );
         exit;
     }
@@ -190,12 +192,14 @@ function qrrs_svc_send_twilio( $rid, $service, $to, $text ) {
 }
 
 add_action( 'admin_post_qrrs_svc_test', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_is_full_admin' ) || ! qrrs_is_full_admin() ) wp_die( 'Not allowed.' );
+    if ( ! is_user_logged_in() ) wp_die( 'Not allowed.' );
     check_admin_referer( 'qrrs_svc_test' );
     $rid     = intval( $_POST['restaurant_id'] ?? 0 );
     $service = sanitize_key( $_POST['service'] ?? '' );
     $to      = preg_replace( '/[^0-9+]/', '', (string) ( $_POST['to'] ?? '' ) );
     $back    = add_query_arg( [ 'tab' => 'settings', 'set' => 'services' ], home_url( '/restaurant-dashboard/' ) );
+    if ( $rid <= 0 || ! qrrs_user_can_use_restaurant( $rid )
+        || ( ! qrrs_is_developer_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.services', $rid ) || ! qrrs_user_can_action_at_restaurant( 'settings.services', $rid ) ) ) ) wp_die( 'You cannot access services for this outlet.' );
     if ( $to === '' ) {
         wp_safe_redirect( add_query_arg( [ 'sv' => 'test_bad' ], $back ) );
         exit;

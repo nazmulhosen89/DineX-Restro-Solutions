@@ -6,7 +6,7 @@ if ( ! function_exists( 'qrrs_get_active_restaurant_id' ) ) {
     require_once QRRS_PATH . 'includes/reports/report-functions.php';
 }
 $current_res_id = qrrs_get_active_restaurant_id();
-$is_admin       = current_user_can( 'administrator' );
+$is_admin       = function_exists( 'qrrs_is_full_admin' ) && qrrs_is_full_admin();
 ?>
 
 

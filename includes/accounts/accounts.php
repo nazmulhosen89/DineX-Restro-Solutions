@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  */
 
 function qrrs_accounts_render( $rid ) {
-    if ( ! function_exists( 'qrrs_pl_user_can' ) || ! qrrs_pl_user_can() ) {
+    if ( ! function_exists( 'qrrs_menu_allowed' ) || ! qrrs_menu_allowed( 'accounts' ) ) {
         echo '<div class="qrrs-acc-restricted">
                 <div class="qrrs-acc-restricted-icon">🔒</div>
                 <h3>Restricted Access</h3>
@@ -18,17 +18,18 @@ function qrrs_accounts_render( $rid ) {
     global $wpdb;
     $rid   = intval( $rid );
     $acc   = sanitize_key( $_GET['acc'] ?? '' );
-    $tab   = in_array( $acc, [ 'hr', 'closing', 'suppliers', 'customers' ], true ) ? $acc : 'expenses';
     $base  = add_query_arg( [ 'tab' => 'accounts' ], home_url( '/restaurant-dashboard/' ) );
     $today = current_time( 'Y-m-d' );
 
-    $tabs = [
+    $all_tabs = [
         'expenses'  => '💸 Expenses',
         'suppliers' => '🚚 Suppliers',
         'customers' => '🧾 Customer Due',
         'closing'   => '🔒 Daily Closing',
         'hr'        => '👥 HR Overview',
     ];
+    $tabs = array_filter( $all_tabs, static function ( $label, $key ) { return qrrs_menu_allowed( 'accounts.' . $key ); }, ARRAY_FILTER_USE_BOTH );
+    $tab = isset( $tabs[ $acc ] ) ? $acc : ( array_key_first( $tabs ) ?: 'expenses' );
     ?>
     <?php echo function_exists( 'qrrs_hide_forms_script' ) ? qrrs_hide_forms_script() : ''; ?>
     <div class="qrrs-acc-wrapper">

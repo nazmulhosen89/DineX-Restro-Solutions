@@ -10,8 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  */
 
 function qrrs_void_panel_html( $order ) {
-    if ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'billing.void' ) ) return '';
-    if ( ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) return;
+    if ( ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( (int) $order->restaurant_id )
+        || ! function_exists( 'qrrs_user_can_menu_at_restaurant' ) || ! qrrs_user_can_menu_at_restaurant( 'billing', (int) $order->restaurant_id )
+        || ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'billing.void', (int) $order->restaurant_id ) ) return '';
     $msgs = [
         'voided'        => [ 'ok',  'Bill voided. Kitchen stock was returned.' ],
         'refunded'      => [ 'ok',  'Refund recorded.' ],
@@ -67,7 +68,7 @@ function qrrs_void_panel_html( $order ) {
 }
 
 add_action( 'admin_post_qrrs_void_refund', function () {
-    if ( ! is_user_logged_in() || ( ! function_exists( 'qrrs_can' ) ? ( ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) : ! qrrs_can( 'billing.void' ) ) ) {
+    if ( ! is_user_logged_in() ) {
         wp_die( 'You are not allowed to void or refund a bill.' );
     }
     global $wpdb;
@@ -85,6 +86,11 @@ add_action( 'admin_post_qrrs_void_refund', function () {
     $uid   = get_current_user_id();
     if ( ! $order ) {
         wp_safe_redirect( add_query_arg( 'vr_status', 'not_allowed', $back ) ); exit;
+    }
+    if ( ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( (int) $order->restaurant_id )
+        || ! function_exists( 'qrrs_user_can_menu_at_restaurant' ) || ! qrrs_user_can_menu_at_restaurant( 'billing', (int) $order->restaurant_id )
+        || ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'billing.void', (int) $order->restaurant_id ) ) {
+        wp_die( 'You are not allowed to void or refund a bill for this outlet.' );
     }
 
     if ( 'void' === $mode && 'paid' !== $order->payment_status && 'cancelled' !== $order->order_status ) {
@@ -123,8 +129,9 @@ add_action( 'admin_post_qrrs_void_refund', function () {
 
 /** Void / refund button (placed beside the collect button) with a reason popup. */
 function qrrs_void_button_html( $order ) {
-    if ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'billing.void' ) ) return '';
-    if ( ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) return;
+    if ( ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( (int) $order->restaurant_id )
+        || ! function_exists( 'qrrs_user_can_menu_at_restaurant' ) || ! qrrs_user_can_menu_at_restaurant( 'billing', (int) $order->restaurant_id )
+        || ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'billing.void', (int) $order->restaurant_id ) ) return '';
     global $wpdb;
     $id   = intval( $order->id );
     $pay  = (string) ( $order->payment_status ?? '' );

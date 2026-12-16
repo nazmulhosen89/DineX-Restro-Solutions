@@ -48,10 +48,11 @@ add_action( 'admin_post_qrrs_att_self', function () {
 } );
 
 add_action( 'admin_post_qrrs_att_manual', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) wp_die( 'Not allowed.' );
+    if ( ! is_user_logged_in() ) wp_die( 'Not allowed.' );
     check_admin_referer( 'qrrs_att_manual' );
     global $wpdb;
     $rid  = intval( $_POST['restaurant_id'] ?? 0 );
+    if ( ! function_exists( 'qrrs_hr_user_can' ) || ! qrrs_hr_user_can( 'hr.attendance', $rid ) ) wp_die( 'Not allowed.' );
     $sid  = intval( $_POST['staff_id'] ?? 0 );
     $date = sanitize_text_field( $_POST['work_date'] ?? '' );
     $in   = sanitize_text_field( $_POST['check_in'] ?? '' );

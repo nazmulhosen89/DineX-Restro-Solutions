@@ -155,10 +155,10 @@ $initial    = mb_strtoupper( mb_substr( $user_info->display_name ?: $user_info->
             </aside>
 
             <section class="qrrs-pf-main">
-                <header class="qrrs-pf-head">
+                <div class="qrrs-pf-head">
                     <h3>Personal information</h3>
                     <p>Keep your name, email and address up to date.</p>
-                </header>
+                </div>
 
                 <?php if ( $success_msg ) : ?>
                     <div class="qrrs-pf-msg qrrs-pf-msg--ok" role="status"><?php echo esc_html( $success_msg ); ?></div>

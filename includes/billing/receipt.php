@@ -108,7 +108,16 @@ body { font-family: monospace; width: <?php echo $cw; ?>mm; margin: 0 auto; padd
 add_action( 'wp_ajax_qrrs_bill_print', function () {
     check_ajax_referer( 'qr_order_nonce', 'security' );
     if ( ! is_user_logged_in() ) wp_send_json_error( 'Please log in again.' );
-    $html = qrrs_bill_html( intval( $_POST['order_id'] ?? 0 ), empty( $_POST['silent'] ) );
+    global $wpdb;
+    $order_id = absint( $_POST['order_id'] ?? 0 );
+    $restaurant_id = $order_id ? (int) $wpdb->get_var( $wpdb->prepare(
+        "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_orders WHERE id = %d",
+        $order_id
+    ) ) : 0;
+    if ( ! $restaurant_id || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $restaurant_id ) ) {
+        wp_send_json_error( 'You cannot print this bill.' );
+    }
+    $html = qrrs_bill_html( $order_id, empty( $_POST['silent'] ) );
     if ( '' === $html ) wp_send_json_error( 'Bill not found.' );
     wp_send_json_success( [ 'html' => $html ] );
 } );

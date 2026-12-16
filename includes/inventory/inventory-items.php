@@ -11,7 +11,13 @@ if ( ! $restaurant_id ) {
 }
 
 $can_manage  = qrrs_inventory_can_manage();
-$is_admin    = qrrs_inventory_is_admin();
+$is_admin    = $can_manage;
+$can_purchase = function_exists( 'qrrs_can' ) && qrrs_can( 'inventory.purchase' );
+$can_suppliers = function_exists( 'qrrs_can' ) && qrrs_can( 'inventory.supplier.manage' );
+$can_stocktake = function_exists( 'qrrs_can' ) && qrrs_can( 'inventory.stocktake' );
+$can_wastage = function_exists( 'qrrs_can' ) && qrrs_can( 'inventory.wastage' );
+$can_requisition = function_exists( 'qrrs_can' ) && qrrs_can( 'inventory.requisition' );
+$can_menu_options = function_exists( 'qrrs_can' ) && qrrs_can( 'menu.edit' );
 $can_request = qrrs_inventory_can_request();
 $section     = isset( $_GET['inv_section'] ) ? sanitize_key( $_GET['inv_section'] ) : 'overview';
 
@@ -42,11 +48,23 @@ require_once __DIR__ . '/option-setup.php';
 qrrs_supplier_handle_actions( $restaurant_id );
 
 if ( isset( $_POST['qrrs_inventory_action'] ) ) {
-    if ( ! isset( $_POST['qrrs_inventory_nonce'] ) || ( ! wp_verify_nonce( $_POST['qrrs_inventory_nonce'], 'qrrs_inventory_action' ) || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'inventory.edit' ) ) ) ) {
+    if ( ! isset( $_POST['qrrs_inventory_nonce'] ) || ! wp_verify_nonce( $_POST['qrrs_inventory_nonce'], 'qrrs_inventory_action' ) ) {
         wp_die( 'Security check failed' );
     }
 
     $action = sanitize_key( $_POST['qrrs_inventory_action'] );
+    $action_permissions = [
+        'save_category' => 'inventory.edit', 'save_item' => 'inventory.edit', 'stock_movement' => 'inventory.edit',
+        'stocktake_start' => 'inventory.stocktake', 'stocktake_save' => 'inventory.stocktake', 'stocktake_cancel' => 'inventory.stocktake', 'stocktake_finalize' => 'inventory.stocktake',
+        'variant_add_line' => 'inventory.edit', 'variant_delete_line' => 'inventory.edit',
+        'opt_add_group' => 'menu.edit', 'opt_add_value' => 'menu.edit', 'opt_delete_value' => 'menu.edit', 'opt_delete_group' => 'menu.edit', 'opt_migrate_variants' => 'menu.edit',
+        'save_purchase' => 'inventory.purchase', 'save_purchase_settings' => 'inventory.purchase',
+        'create_requisition' => 'inventory.requisition', 'requisition_action' => 'inventory.requisition',
+        'report_wastage' => 'inventory.wastage', 'approve_wastage' => 'inventory.wastage', 'reject_wastage' => 'inventory.wastage',
+    ];
+    if ( isset( $action_permissions[ $action ] ) && ( ! function_exists( 'qrrs_can' ) || ! qrrs_can( $action_permissions[ $action ] ) ) ) {
+        wp_die( 'Your role cannot perform this inventory action.' );
+    }
 
     if ( 'save_category' === $action && $is_admin ) {
         $wpdb->insert(
@@ -65,7 +83,7 @@ if ( isset( $_POST['qrrs_inventory_action'] ) ) {
     }
 
     if ( in_array( $action, [ 'stocktake_start', 'stocktake_save', 'stocktake_cancel', 'stocktake_finalize' ], true ) ) {
-        qrrs_stocktake_handle_actions( $restaurant_id, $can_manage );
+        qrrs_stocktake_handle_actions( $restaurant_id, $can_stocktake );
     }
 
     if ( in_array( $action, [ 'variant_add_line', 'variant_delete_line' ], true ) ) {
@@ -73,14 +91,14 @@ if ( isset( $_POST['qrrs_inventory_action'] ) ) {
     }
 
     if ( in_array( $action, [ 'opt_add_group', 'opt_add_value', 'opt_delete_value', 'opt_delete_group' ], true ) ) {
-        qrrs_option_handle_actions( $restaurant_id, $is_admin );
+        qrrs_option_handle_actions( $restaurant_id, $can_menu_options );
     }
 
-    if ( 'save_purchase' === $action && $can_manage ) {
+    if ( 'save_purchase' === $action && $can_purchase ) {
         qrrs_purchase_handle_save( $restaurant_id );
     }
 
-    if ( 'save_purchase_settings' === $action && $can_manage ) {
+    if ( 'save_purchase_settings' === $action && $can_purchase ) {
         qrrs_purchase_handle_settings( $restaurant_id );
     }
 
@@ -158,7 +176,7 @@ if ( isset( $_POST['qrrs_inventory_action'] ) ) {
         qrrs_inventory_redirect( $saved ? 'stock_saved' : 'error', $is_in ? 'stock-in' : 'stock-out' );
     }
 
-    if ( 'create_requisition' === $action && $can_request ) {
+    if ( 'create_requisition' === $action && $can_request && $can_requisition ) {
         $user  = wp_get_current_user();
         $roles = (array) $user->roles;
 
@@ -211,7 +229,7 @@ if ( isset( $_POST['qrrs_inventory_action'] ) ) {
         qrrs_inventory_redirect( $req_id ? 'requisition_saved' : 'error', 'requisitions' );
     }
 
-    if ( 'requisition_action' === $action && $can_manage ) {
+    if ( 'requisition_action' === $action && $can_requisition ) {
         $req_id     = intval( $_POST['requisition_id'] ?? 0 );
         $req_action = sanitize_key( $_POST['req_action'] ?? '' );
 
@@ -279,7 +297,7 @@ if ( isset( $_POST['qrrs_inventory_action'] ) ) {
     }
 
     if ( in_array( $action, [ 'report_wastage', 'approve_wastage', 'reject_wastage' ], true ) ) {
-        qrrs_wastage_handle_actions( $restaurant_id, $can_request, $can_manage );
+        qrrs_wastage_handle_actions( $restaurant_id, $can_wastage, $can_wastage );
     }
 }
 
@@ -329,6 +347,13 @@ $tabs = [
     'low-stock'       => [ 'label' => 'Low Stock',        'icon' => 'warning_amber' ],
     'ledger'          => [ 'label' => 'Stock Ledger',     'icon' => 'receipt_long' ],
 ];
+$tabs = array_filter( $tabs, static function ( $meta, $key ) use ( $restaurant_id ) {
+    return function_exists( 'qrrs_user_can_menu_at_restaurant' )
+        && qrrs_user_can_menu_at_restaurant( 'inventory.' . $key, $restaurant_id );
+}, ARRAY_FILTER_USE_BOTH );
+if ( ! isset( $tabs[ $section ] ) ) {
+    $section = (string) ( array_key_first( $tabs ) ?: 'overview' );
+}
 ?>
 
 <div class="qrrs-inv-page">
@@ -455,7 +480,7 @@ $tabs = [
 
         <?php if ( 'overview' === $section ) :
             $pset = qrrs_purchase_get_settings( $restaurant_id );
-            if ( $can_manage ) : ?>
+            if ( $can_purchase ) : ?>
                 <div class="qrrs-inv-card">
                     <h3 class="qrrs-inv-section-title">Purchase Settings</h3>
                     <form method="post">
@@ -483,7 +508,7 @@ $tabs = [
             </div>
         <?php endif; ?>
 
-        <?php if ( 'suppliers' === $section ) { qrrs_supplier_render( $restaurant_id, $can_manage ); } ?>
+        <?php if ( 'suppliers' === $section ) { qrrs_supplier_render( $restaurant_id, $can_suppliers ); } ?>
 
         <?php if ( 'items' === $section ) :
             $modal_open_default = $edit_item ? 'item' : '';
@@ -745,7 +770,7 @@ $tabs = [
             </div>
         <?php endif; ?>
 
-        <?php if ( 'stock-in' === $section ) { qrrs_purchase_render_form( $restaurant_id, $can_manage ); } ?>
+        <?php if ( 'stock-in' === $section ) { qrrs_purchase_render_form( $restaurant_id, $can_purchase ); } ?>
 
         <?php if ( 'stock-out' === $section ) : ?>
             <div class="qrrs-inv-card">
@@ -852,7 +877,7 @@ $tabs = [
                                     <?php endforeach; ?>
                                 </td>
                                 <td>
-                                    <?php if ( $can_manage && in_array( $req->status, [ 'pending', 'approved' ], true ) ) : ?>
+                                    <?php if ( $can_requisition && in_array( $req->status, [ 'pending', 'approved' ], true ) ) : ?>
                                         <form method="post" class="qrrs-inv-actions qrrs-inv-actions--compact">
                                             <?php wp_nonce_field( 'qrrs_inventory_action', 'qrrs_inventory_nonce' ); ?>
                                             <input type="hidden" name="qrrs_inventory_action" value="requisition_action">
@@ -1008,15 +1033,15 @@ $tabs = [
             <?php endif; ?>
         <?php endif; ?>
 
-        <?php if ( 'wastage' === $section ) { qrrs_wastage_render( $restaurant_id, $can_request, $can_manage ); } ?>
+        <?php if ( 'wastage' === $section ) { qrrs_wastage_render( $restaurant_id, $can_wastage, $can_wastage ); } ?>
 
-        <?php if ( 'reports' === $section ) { qrrs_reports_render( $restaurant_id, $can_manage ); } ?>
+        <?php if ( 'reports' === $section ) { qrrs_reports_render( $restaurant_id, true ); } ?>
 
-        <?php if ( 'stocktake' === $section ) { qrrs_stocktake_render( $restaurant_id, $can_manage ); } ?>
+        <?php if ( 'stocktake' === $section ) { qrrs_stocktake_render( $restaurant_id, $can_stocktake ); } ?>
 
         <?php if ( 'variant-recipes' === $section ) { qrrs_variant_render( $restaurant_id, $can_manage ); } ?>
 
-        <?php if ( 'menu-options' === $section ) { qrrs_option_render( $restaurant_id, $is_admin ); } ?>
+        <?php if ( 'menu-options' === $section ) { qrrs_option_render( $restaurant_id, $can_menu_options ); } ?>
 
         <?php if ( 'low-stock' === $section ) { qrrs_low_stock_render( $restaurant_id ); } ?>
 

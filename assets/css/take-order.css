@@ -820,6 +820,9 @@ html body:has(.qrrs-dashboard-container .pos-wrapper) .page-content {
 .qrrs-dashboard-container .pos-wrapper:not(:has(#pos-overlay[style*="none"]):has(#step-table[style*="none"])) .sidebar-right {
     display: none !important;
 }
+.qrrs-dashboard-container #step-type .cat-item[style*="display:none"] {
+    display: none !important;
+}
 @media (min-width: 992px) {
     .qrrs-dashboard-container .pos-wrapper:not(:has(#pos-overlay[style*="none"]):has(#step-table[style*="none"])) {
         grid-template-columns: 120px minmax(0, 1fr) !important;

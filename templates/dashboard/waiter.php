@@ -6,7 +6,7 @@ if ( ! is_user_logged_in() ) {
     exit;
 }
 
-if ( ! current_user_can( 'qr_waiter' ) && ! current_user_can( 'administrator' ) && ! current_user_can( 'manager' ) ) {
+if ( ! current_user_can( 'qr_waiter' ) && ! current_user_can( 'administrator' ) && ! current_user_can( 'manager' ) && ! ( function_exists( 'qrrs_is_full_admin' ) && qrrs_is_full_admin() ) ) {
     wp_die( 'Access Denied: You do not have permission to view the Waiter Terminal.', 'Permission Error' );
 }
 
@@ -18,7 +18,11 @@ $current_user      = wp_get_current_user();
 $table_tables      = $wpdb->prefix . 'qrrs_tables';
 $table_orders      = $wpdb->prefix . 'qrrs_orders';
 $table_items_db    = $wpdb->prefix . 'qrrs_order_items';
-$user_res_id       = get_user_meta( get_current_user_id(), 'restaurant_id', true ) ?: 1;
+$user_res_id       = function_exists( 'qrrs_is_full_admin' ) && qrrs_is_full_admin()
+    ? intval( qrrs_inventory_get_active_restaurant_id() )
+    : ( get_user_meta( get_current_user_id(), 'restaurant_id', true ) ?: get_user_meta( get_current_user_id(), 'assigned_restaurant', true ) );
+$waiter_services   = function_exists( 'qrrs_online_services_for' ) ? qrrs_online_services_for( intval( $user_res_id ) ) : [ 'dine_in' => true ];
+$waiter_dine_in_on = ! empty( $waiter_services['dine_in'] );
 $current_waiter_id = get_current_user_id();
 $current_tab       = isset($_GET['tab']) ? sanitize_text_field($_GET['tab']) : 'terminal';
 
@@ -66,7 +70,7 @@ $tables_data = $wpdb->get_results($wpdb->prepare("
 
 
 $where_clause = "AND (o.waiter_id = $current_waiter_id OR o.waiter_id = 0)";
-if ( current_user_can('administrator') ) {
+if ( function_exists( 'qrrs_is_full_admin' ) && qrrs_is_full_admin() ) {
     $where_clause = ""; 
 }
 $active_orders = $wpdb->get_results($wpdb->prepare("
@@ -101,7 +105,7 @@ $item_cols = $wpdb->get_col("SHOW COLUMNS FROM $table_items_db");
 $has_item_type = in_array('item_type', $item_cols);
 ?>
 
-<div id="waiter-terminal-ultra">
+<div id="waiter-terminal-ultra" data-qrrs-partial-root data-qrrs-panel-selector="#qrrs-waiter-panel">
 
     <div id="wt-att-overlay" class="wt-att-overlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Attendance">
         <div class="wt-att-box">
@@ -156,6 +160,7 @@ $has_item_type = in_array('item_type', $item_cols);
             </div>
         </div>
     </div>
+    <div id="qrrs-waiter-panel">
 <?php if ( $current_tab == 'profile' ): ?>
         <div class="wt-pf-frame">
             <?php 
@@ -205,7 +210,7 @@ $has_item_type = in_array('item_type', $item_cols);
                     }
                 ?>
                 <div class="floor-table <?php echo $is_inactive ? 'is-inactive' : ($is_occupied ? 'is-busy' : 'is-free'); ?>" <?php echo $is_inactive ? 'style="opacity:.45;"' : ''; ?>
-                    <?php if (!$is_occupied && !$is_inactive) echo 'onclick="openPopup(\'new\',null,\''.esc_js($table->table_name).'\')"'; ?>>
+                    <?php if ($waiter_dine_in_on && !$is_occupied && !$is_inactive) echo 'onclick="openPopup(\'new\',null,\''.esc_js($table->table_name).'\')"'; ?>>
                     <div class="table-name"><?php echo esc_html($table->table_name); ?></div>
                         <div class="wt-s-04">🪑 Cap: <?php echo intval($table->capacity); ?></div>
 
@@ -224,7 +229,7 @@ $has_item_type = in_array('item_type', $item_cols);
         <main class="ultra-content">
             <div class="panel-head">
                 <h2>Operational Tasks</h2>
-                <button class="add-order-btn" onclick="openPopup('new',null,null)">+ New Service Order</button>
+                <?php if ( $waiter_dine_in_on ) : ?><button class="add-order-btn" onclick="openPopup('new',null,null)">+ New Service Order</button><?php endif; ?>
             </div>
 
             <div class="service-flow-grid">
@@ -370,6 +375,7 @@ $has_item_type = in_array('item_type', $item_cols);
         </main>
         <?php endif; ?>
     </div>
+    </div>
 
 
     <div id="order-popup" class="ultra-modal" style="display:none;">
@@ -480,6 +486,7 @@ $has_item_type = in_array('item_type', $item_cols);
     const TAX_RATE = <?php echo floatval($db_tax); ?>;
     const SC_RATE  = <?php echo floatval($db_sc); ?>;
     const RES_ID   = <?php echo intval($user_res_id); ?>;
+    const DINE_IN_ENABLED = <?php echo $waiter_dine_in_on ? 'true' : 'false'; ?>;
 
     let cart          = [];
     let existingItems = [];
@@ -488,19 +495,6 @@ $has_item_type = in_array('item_type', $item_cols);
     let currentMode      = 'new';
     let currentOrderId   = null;
     let currentTableName = '';
-    let autoRefreshTimer;
-    
-    let lastOrderStatuses = {};
-
-    function syncCurrentStatuses() {
-        $('.task-card').each(function(){
-            let id = $(this).find('.task-id').text().trim();
-            let status = $(this).find('.sb-step.active span').text().trim();
-            lastOrderStatuses[id] = status;
-        });
-    }
-    syncCurrentStatuses();
-
     var _audioCtx = null;
     var _soundEnabled = (localStorage.getItem('wt_sound') === '1');
 
@@ -547,60 +541,8 @@ $has_item_type = in_array('item_type', $item_cols);
 
     function playNotificationSound() { _playBeeps([880, 1100], 'sine', 0.45); }
     function playQRSound() { _playBeeps([660, 660, 880], 'square', 0.2); }
-
-    function checkUpdates() {
-        if (!$('#order-popup').is(':hidden') || !$('#variant-modal').is(':hidden') || $('.v-modal-overlay').is(':visible')) return;
-
-        $.ajax({
-            url: window.location.href,
-            type: 'GET',
-            cache: false,
-            success: function(data) {
-                let $html = $(data);
-                let $newTasks = $html.find('.service-flow-grid');
-                let currentOrderIds = [];
-                let hasReadyStatusChange = false; 
-                let hasOtherStatusChange = false;
-                let newStatuses = {};
-
-                $newTasks.find('.task-card').each(function(){
-                    let id = $(this).find('.task-id').text().trim();
-                    let status = $(this).find('.sb-step.active span').text().trim().toLowerCase();
-                    
-                    currentOrderIds.push(id);
-                    newStatuses[id] = status;
-
-                    if (lastOrderStatuses[id] && lastOrderStatuses[id] !== status) {
-                        if (status === 'ready') {
-                            hasReadyStatusChange = true;
-                        } else {
-                            hasOtherStatusChange = true;
-                        }
-                    }
-                });
-
-                let hasNewOrder = currentOrderIds.some(id => !lastOrderStatuses.hasOwnProperty(id));
-
-                if (hasNewOrder) {
-                    playQRSound(); 
-                    showToast("🛎️ New Order Received!", "success");
-                    setTimeout(() => { location.reload(); }, 2000);
-                } 
-                else if (hasReadyStatusChange) {
-                    playNotificationSound(); 
-                    showToast("✅ Order is READY to serve!", "success");
-                    setTimeout(() => { location.reload(); }, 2500);
-                }
-                else if (hasOtherStatusChange) {
-                    showToast("🔄 Order Status Updated", "info");
-                    setTimeout(() => { location.reload(); }, 2000);
-                }
-
-                lastOrderStatuses = newStatuses;
-            }
-        });
-    }
-    setInterval(checkUpdates, 15000);
+    window.qrrsWaiterPlayNotificationSound = playNotificationSound;
+    window.qrrsWaiterPlayQRSound = playQRSound;
 
     function showToast(msg, type) {
         var t = document.getElementById('wt-toast');
@@ -608,24 +550,24 @@ $has_item_type = in_array('item_type', $item_cols);
         t.className = 'wt-toast ' + (type||'success') + ' show';
         setTimeout(function(){ t.classList.remove('show'); }, 3000);
     }
+    window.qrrsWaiterShowToast = showToast;
+    function refreshWaiterPanel() {
+        if (typeof window.qrrsRefreshPartialPanel === 'function') {
+            window.qrrsRefreshPartialPanel({ preserveScroll: true, silent: true });
+        }
+    }
 
     setInterval(function(){
         var el = document.getElementById('live-clock');
         if (el) el.innerText = new Date().toLocaleTimeString();
     }, 1000);
 
-    function startRefresh() {
-        autoRefreshTimer = setInterval(function(){
-            if ($('#order-popup').is(':hidden') && $('#variant-modal').is(':hidden') && $('.v-modal-overlay').is(':hidden'))
-                location.reload();
-        }, 60000); 
-    }
-    function stopRefresh() { clearInterval(autoRefreshTimer); }
-    startRefresh();
-
     /* =================== FIXED OPEN POPUP LOGIC =================== */
     window.openPopup = function(mode, orderId, tableName, currentStatus) {
-        stopRefresh();
+        if (mode === 'new' && !DINE_IN_ENABLED) {
+            showToast('Dine-in orders are turned off in Online & Delivery settings.', 'error');
+            return;
+        }
         currentMode      = mode;
         currentOrderId   = orderId   || null;
         currentTableName = tableName || '';
@@ -731,7 +673,7 @@ $has_item_type = in_array('item_type', $item_cols);
     window.goBackToStep1 = function() { $('#popup-step-2').hide(); $('#popup-step-1').show(); };
     window.closePopup = function() {
         $('#order-popup').fadeOut('fast');
-        cart = []; renderCart(); startRefresh();
+        cart = []; renderCart();
     };
 
     function loadMenu(cb) {
@@ -1087,7 +1029,7 @@ $has_item_type = in_array('item_type', $item_cols);
             if (res.success) {
                 closeVariant(); closePopup();
                 showToast('✅ Done!','success');
-                setTimeout(function(){ location.reload(); }, 2000);
+                setTimeout(refreshWaiterPanel, 2000);
             } else {
                 showToast('Error: '+res.data,'error');
                 if (btn){btn.disabled=false;btn.textContent='Retry';}
@@ -1100,7 +1042,7 @@ $has_item_type = in_array('item_type', $item_cols);
         function(res){
             if (res.success) {
                 showToast('Order ' + status, 'success');
-                setTimeout(function(){ location.reload(); }, 1000);
+                setTimeout(refreshWaiterPanel, 1000);
             }
         });
     };
@@ -1114,7 +1056,7 @@ $has_item_type = in_array('item_type', $item_cols);
         }, function(res) {
             if (res.success) {
                 showToast(decision === 'approve' ? 'QR order accepted' : 'QR order cancelled', 'success');
-                setTimeout(function(){ location.reload(); }, 700);
+                setTimeout(refreshWaiterPanel, 700);
             } else {
                 showToast('Error: ' + (res.data || 'Unable to review order'), 'error');
             }

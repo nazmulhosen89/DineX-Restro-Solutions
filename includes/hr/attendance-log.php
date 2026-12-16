@@ -16,12 +16,25 @@ function qrrs_attendance_enabled( $restaurant_id ) {
     return 'on' === get_option( 'qrrs_attendance_' . intval( $restaurant_id ), 'off' );
 }
 
+function qrrs_hr_user_can( $action, $restaurant_id = 0 ) {
+    $rid = absint( $restaurant_id );
+    if ( ! $rid && function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ) {
+        $rid = absint( qrrs_inventory_get_active_restaurant_id() );
+    }
+    if ( ! $rid || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $rid ) ) return false;
+    $has_hr_menu = function_exists( 'qrrs_user_can_menu_at_restaurant' )
+        && ( qrrs_user_can_menu_at_restaurant( 'accounts.hr', $rid ) || qrrs_user_can_menu_at_restaurant( 'settings.staff', $rid ) );
+    return $has_hr_menu && function_exists( 'qrrs_user_can_action_at_restaurant' )
+        && qrrs_user_can_action_at_restaurant( $action, $rid );
+}
+
 add_action( 'admin_post_qrrs_attendance_toggle', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) {
+    if ( ! is_user_logged_in() ) {
         wp_die( 'Not allowed.' );
     }
     check_admin_referer( 'qrrs_attendance_toggle' );
     $rid  = intval( $_POST['restaurant_id'] ?? 0 );
+    if ( ! qrrs_hr_user_can( 'hr.attendance', $rid ) ) wp_die( 'Not allowed.' );
     $mode = ( ( $_POST['mode'] ?? '' ) === 'on' ) ? 'on' : 'off';
     if ( $rid > 0 ) {
         update_option( 'qrrs_attendance_' . $rid, $mode );
@@ -37,7 +50,7 @@ function qrrs_hr_render( $restaurant_id ) {
     global $wpdb;
     $rid   = intval( $restaurant_id );
     $on    = qrrs_attendance_enabled( $rid );
-    $can   = function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
+    $can   = qrrs_hr_user_can( 'hr.attendance', $rid );
     $today = current_time( 'Y-m-d' );
 
     $active_staff_count = (int) $wpdb->get_var( $wpdb->prepare(

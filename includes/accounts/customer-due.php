@@ -9,7 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  */
 
 function qrrs_due_user_can() {
-    return function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
+    return function_exists( 'qrrs_menu_allowed' ) && qrrs_menu_allowed( 'accounts.customers' )
+        && function_exists( 'qrrs_can' ) && qrrs_can( 'accounts.customer.manage' );
 }
 
 function qrrs_due_key( $name, $phone ) {

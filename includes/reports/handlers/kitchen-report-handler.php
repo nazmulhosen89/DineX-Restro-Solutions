@@ -12,7 +12,8 @@ function handle_fetch_kitchen_report() {
     parse_str($_POST['formData'], $params);
     global $wpdb;
 
-    $res_id      = intval($params['restaurant_id']);
+    $res_id      = intval($params['restaurant_id'] ?? 0);
+    qrrs_report_ajax_authorize_restaurant( $res_id, 'kitchen' );
     $date_range  = isset($params['date_range']) ? sanitize_text_field($params['date_range']) : '';
     $report_type = isset($params['kitchen_report_type']) ? sanitize_text_field($params['kitchen_report_type']) : 'kot_history';
 

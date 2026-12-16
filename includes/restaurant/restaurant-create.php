@@ -1,10 +1,8 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-if ( class_exists( 'QRRS_Auth' ) && method_exists( 'QRRS_Auth', 'is_admin_only' ) ) {
-    if ( ! qrrs_is_full_admin() && false === QRRS_Auth::is_admin_only() ) {
-        return;
-    }
+if ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) {
+    wp_die( 'You are not allowed to manage restaurants.' );
 }
 
 $css_rel_path = 'assets/css/rest-creat-pro.css';
@@ -18,6 +16,15 @@ if ( defined( 'QRRS_PLUGIN_DIR' ) && defined( 'QRRS_PLUGIN_URL' ) && file_exists
 }
 
 global $wpdb;
+
+// Keep the route the user entered through when a save refreshes this page.
+$settings_context = isset( $_GET['tab'] ) && 'settings' === sanitize_key( wp_unslash( $_GET['tab'] ) );
+$restaurant_list_url = $settings_context
+    ? add_query_arg( [ 'tab' => 'settings', 'set' => 'restaurants' ], home_url( '/restaurant-dashboard/' ) )
+    : add_query_arg( 'tab', 'restaurants', home_url( '/restaurant-dashboard/' ) );
+if ( isset( $_GET['set_res'] ) && absint( $_GET['set_res'] ) ) {
+    $restaurant_list_url = add_query_arg( 'set_res', absint( $_GET['set_res'] ), $restaurant_list_url );
+}
 
 function qrrs_rcp_initials( $name ) {
     $clean = trim( (string) wp_unslash( $name ) );
@@ -35,17 +42,27 @@ function qrrs_rcp_initials( $name ) {
 }
 
 // 1. Delete
-if ( isset( $_GET['action'] ) && 'delete' === $_GET['action'] && isset( $_GET['id'] ) && current_user_can( 'administrator' ) ) {
-    if ( function_exists( 'qrrs_delete_restaurant' ) ) {
-        qrrs_delete_restaurant( intval( $_GET['id'] ) );
+if ( isset( $_GET['action'] ) && 'delete' === sanitize_key( wp_unslash( $_GET['action'] ) ) && isset( $_GET['id'] ) ) {
+    if ( ! qrrs_is_developer_admin() ) wp_die( 'Only the project administrator can delete restaurants.' );
+    $delete_id = absint( $_GET['id'] );
+    check_admin_referer( 'qrrs_delete_restaurant_' . $delete_id );
+    if ( ! $delete_id || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $delete_id ) ) {
+        wp_die( 'You cannot delete this restaurant.' );
     }
-    echo "<div class='qrrs-toast success'>Restaurant deleted successfully!</div>";
+    if ( function_exists( 'qrrs_delete_restaurant' ) && qrrs_delete_restaurant( $delete_id ) ) {
+        echo "<div class='qrrs-toast success'>Restaurant deleted successfully!</div>";
+    }
 }
 
 // 2. Toggle Status (Active / Inactive) - Direct DB update for reliable switching
 if ( isset( $_POST['qrrs_toggle_status'], $_POST['toggle_res_id'], $_POST['new_status'] ) ) {
-    $tid     = intval( $_POST['toggle_res_id'] );
-    $nstat   = 'inactive' === sanitize_key( $_POST['new_status'] ) ? 'inactive' : 'active';
+    if ( ! qrrs_is_developer_admin() ) wp_die( 'Only the project administrator can change restaurant status.' );
+    $tid     = absint( $_POST['toggle_res_id'] );
+    check_admin_referer( 'qrrs_toggle_restaurant_' . $tid );
+    if ( ! $tid || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $tid ) ) {
+        wp_die( 'You cannot change this restaurant.' );
+    }
+    $nstat   = 'inactive' === sanitize_key( wp_unslash( $_POST['new_status'] ) ) ? 'inactive' : 'active';
     $res_tbl = $wpdb->prefix . 'qrrs_restaurants';
     $updated = false;
 
@@ -70,30 +87,40 @@ if ( isset( $_POST['qrrs_toggle_status'], $_POST['toggle_res_id'], $_POST['new_s
 $edit_mode = false;
 $res_data  = null;
 if ( isset( $_GET['action'] ) && 'edit' === $_GET['action'] && isset( $_GET['id'] ) ) {
+    if ( ! qrrs_is_developer_admin() ) wp_die( 'Only the project administrator can edit restaurants.' );
     $edit_mode = true;
-    $res_data  = function_exists( 'qrrs_get_restaurant' ) ? qrrs_get_restaurant( intval( $_GET['id'] ) ) : null;
+    $edit_id   = absint( $_GET['id'] );
+    if ( ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $edit_id ) ) {
+        wp_die( 'You cannot edit this restaurant.' );
+    }
+    $res_data  = function_exists( 'qrrs_get_restaurant' ) ? qrrs_get_restaurant( $edit_id ) : null;
 }
 
 // 3. Save / Update
 if ( isset( $_POST['save_restaurant'] ) ) {
-    $post_id = intval( $_POST['edit_res_id'] ?? 0 );
+    check_admin_referer( 'qrrs_save_restaurant' );
+    if ( ! qrrs_is_developer_admin() ) wp_die( 'Only the project administrator can manage restaurants.' );
+    $post_id = absint( $_POST['edit_res_id'] ?? 0 );
     if ( $post_id > 0 && function_exists( 'qrrs_update_restaurant_settings' ) ) {
+        if ( ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $post_id ) ) {
+            wp_die( 'You cannot edit this restaurant.' );
+        }
         $updated = qrrs_update_restaurant_settings( $post_id, $_POST );
         if ( $updated ) {
             echo "<div class='qrrs-toast success'>Restaurant updated successfully!</div>";
             $edit_mode = false;
             $res_data  = null;
-            echo "<script>
+            echo '<script>
                 setTimeout(function(){
-                    window.location.href='?tab=restaurants';
+                    window.location.href=' . wp_json_encode( $restaurant_list_url ) . ';
                 }, 1200);
-            </script>";
+            </script>';
         }
     } else {
         if ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_limit_reached( 'restaurants' ) ) {
             echo "<div class='qrrs-toast error'>Free version allows only 1 restaurant. Upgrade to Pro to add more restaurants.</div>";
-        } elseif ( ! current_user_can( 'administrator' ) ) {
-            echo "<div class='qrrs-toast error'>Only the WordPress administrator can create a restaurant.</div>";
+        } elseif ( ! qrrs_is_developer_admin() ) {
+            echo "<div class='qrrs-toast error'>Only the project administrator can create a restaurant.</div>";
         } elseif ( function_exists( 'qrrs_create_restaurant' ) ) {
             $res_id = qrrs_create_restaurant( $_POST );
             if ( $res_id ) {
@@ -105,9 +132,7 @@ if ( isset( $_POST['save_restaurant'] ) ) {
 
 $all_res       = function_exists( 'qrrs_get_all_restaurants' ) ? qrrs_get_all_restaurants() : [];
 $can_use_ids  = function_exists( 'qrrs_user_restaurant_ids' ) ? qrrs_user_restaurant_ids() : [];
-if ( ! current_user_can( 'administrator' ) ) {
-    $all_res = array_values( array_filter( (array) $all_res, function ( $r ) use ( $can_use_ids ) { return in_array( intval( $r->id ), $can_use_ids, true ); } ) );
-}
+$all_res = array_values( array_filter( (array) $all_res, function ( $r ) use ( $can_use_ids ) { return in_array( intval( $r->id ), $can_use_ids, true ); } ) );
 $total_count   = is_array( $all_res ) ? count( $all_res ) : 0;
 $active_count  = 0;
 $kitchen_count = 0;
@@ -133,7 +158,7 @@ $limit_reached = ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_lim
             <p class="qrrs-rcp-subtitle">Manage every outlet, its kitchen setup, tax and billing details.</p>
         </div>
 
-        <?php if ( current_user_can( 'administrator' ) ) : ?><button
+        <?php if ( qrrs_is_developer_admin() ) : ?><button
             type="button"
             class="qrrs-rcp-btn qrrs-rcp-btn--primary"
             id="qrrs-open-add-modal"
@@ -231,6 +256,7 @@ $limit_reached = ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_lim
                         <form class="qrrs-rcp-m0" method="POST">
                             <input type="hidden" name="toggle_res_id" value="<?php echo intval( $res->id ); ?>">
                             <input type="hidden" name="new_status" value="<?php echo esc_attr( $next_status ); ?>">
+                            <?php wp_nonce_field( 'qrrs_toggle_restaurant_' . intval( $res->id ) ); ?>
                             <button
                                 type="submit"
                                 name="qrrs_toggle_status"
@@ -281,7 +307,7 @@ $limit_reached = ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_lim
                             <span>Edit</span>
                         </button>
                         <a
-                            href="?tab=restaurants&action=delete&id=<?php echo intval( $res->id ); ?>"
+                            href="<?php echo esc_url( wp_nonce_url( add_query_arg( [ 'action' => 'delete', 'id' => intval( $res->id ) ], $restaurant_list_url ), 'qrrs_delete_restaurant_' . intval( $res->id ) ) ); ?>"
                             class="qrrs-rcp-btn qrrs-rcp-btn--danger-outline"
                             onclick="return confirm('Are you sure you want to delete this restaurant?')"
                         >
@@ -352,6 +378,7 @@ $limit_reached = ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_lim
         </div>
 
         <form method="POST" id="qrrs-restaurant-form">
+            <?php wp_nonce_field( 'qrrs_save_restaurant' ); ?>
             <input type="hidden" name="edit_res_id" id="qrrs_edit_res_id" value="0">
 
             <!-- Step 1: Outlet & Kitchen -->

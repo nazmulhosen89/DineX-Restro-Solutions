@@ -67,6 +67,7 @@ function qrrs_self_slip_html( $order_id, $paid = true ) {
 
 function qrrs_ajax_confirm_self_payment() {
     check_ajax_referer( 'qr_order_nonce', 'security' );
+    if ( ! is_user_logged_in() ) wp_send_json_error( 'Please log in again.' );
     global $wpdb;
     $order_id = intval( $_POST['order_id'] ?? 0 );
     $t = $wpdb->prefix . 'qrrs_orders';
@@ -112,7 +113,16 @@ add_action( 'wp_ajax_qrrs_confirm_self_payment', 'qrrs_ajax_confirm_self_payment
 add_action( 'wp_ajax_qrrs_self_slip', function () {
     check_ajax_referer( 'qr_order_nonce', 'security' );
     if ( ! is_user_logged_in() ) wp_send_json_error( 'Please log in again.' );
-    $html = qrrs_self_slip_html( intval( $_POST['order_id'] ?? 0 ), false );
+    global $wpdb;
+    $order_id = absint( $_POST['order_id'] ?? 0 );
+    $restaurant_id = $order_id ? (int) $wpdb->get_var( $wpdb->prepare(
+        "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_orders WHERE id = %d",
+        $order_id
+    ) ) : 0;
+    if ( ! $restaurant_id || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $restaurant_id ) ) {
+        wp_send_json_error( 'You cannot view this order slip.' );
+    }
+    $html = qrrs_self_slip_html( $order_id, false );
     if ( '' === $html ) wp_send_json_error( 'Order not found.' );
     wp_send_json_success( [ 'html' => $html ] );
 } );

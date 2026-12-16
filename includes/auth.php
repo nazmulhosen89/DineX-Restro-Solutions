@@ -34,6 +34,10 @@ class QRRS_Auth {
                 'name' => __( 'Restaurant Admin', 'qr-restaurant-system' ),
                 'caps' => [ 'read' => true ]
             ],
+            'qr_outlet_admin' => [
+                'name' => __( 'Outlet Admin', 'qr-restaurant-system' ),
+                'caps' => [ 'read' => true ]
+            ],
             'qr_support' => [
                 'name' => __( 'Support Staff', 'qr-restaurant-system' ),
                 'caps' => [ 'read' => true ]
@@ -71,7 +75,7 @@ class QRRS_Auth {
         $user_roles = (array) $user->roles;
 
         // every management role and the support role land on the restaurant dashboard
-        $dashboard_roles = [ 'administrator', 'qr_manager', 'qr_restaurant_admin', 'qr_cashier', 'qr_support' ];
+        $dashboard_roles = [ 'administrator', 'qr_manager', 'qr_restaurant_admin', 'qr_outlet_admin', 'qr_cashier', 'qr_support' ];
 
         if ( array_intersect( $dashboard_roles, $user_roles ) ) {
             wp_redirect( home_url( '/restaurant-dashboard/' ) );
@@ -104,7 +108,7 @@ class QRRS_Auth {
 
 
     public static function is_admin_only() {
-        if ( ! current_user_can( 'administrator' ) ) {
+        if ( ! ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() ) ) {
             wp_die( __( 'This action is restricted to the Administrator / Restaurant only.', 'qr-restaurant-system' ) );
         }
     }
@@ -115,10 +119,11 @@ class QRRS_Auth {
         $page = isset( $GLOBALS['pagenow'] ) ? $GLOBALS['pagenow'] : '';
         if ( in_array( $page, [ 'admin-post.php', 'admin-ajax.php', 'async-upload.php', 'media-upload.php' ], true ) ) return;
 
-        if ( is_admin() && ! current_user_can( 'administrator' ) ) {
+        $is_developer_admin = function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
+        if ( is_admin() && ! $is_developer_admin ) {
             // a restaurant user who opens wp-admin goes back to the restaurant dashboard, not the home page
             $is_system = ! empty( array_intersect(
-                [ 'qr_manager', 'qr_waiter', 'qr_kitchen', 'qr_cashier', 'qr_restaurant_admin', 'qr_support' ],
+                [ 'qr_manager', 'qr_waiter', 'qr_kitchen', 'qr_cashier', 'qr_restaurant_admin', 'qr_outlet_admin', 'qr_support' ],
                 (array) wp_get_current_user()->roles
             ) );
             wp_redirect( $is_system ? home_url( '/restaurant-dashboard/' ) : home_url() );
@@ -127,7 +132,7 @@ class QRRS_Auth {
     }
 
     public function hide_admin_bar_for_staff() {
-        return current_user_can( 'administrator' );
+        return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
     }
 }
 

@@ -164,7 +164,7 @@ function qrrs_verify_local_pro_key( $key ) {
 }
 
 function qrrs_handle_license_post() {
-    if ( ! current_user_can( 'administrator' ) ) {
+    if ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) {
         return;
     }
 

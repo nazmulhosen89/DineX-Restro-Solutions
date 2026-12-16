@@ -14,7 +14,8 @@ function handle_fetch_item_wise_report() {
     parse_str($_POST['formData'], $params);
     global $wpdb;
 
-    $res_id      = intval($params['restaurant_id']);
+    $res_id      = intval($params['restaurant_id'] ?? 0);
+    qrrs_report_ajax_authorize_restaurant( $res_id, 'items' );
     $date_range  = isset($params['date_range']) ? sanitize_text_field($params['date_range']) : '';
     $category_id = isset($params['category_id']) ? sanitize_text_field($params['category_id']) : 'all';
 

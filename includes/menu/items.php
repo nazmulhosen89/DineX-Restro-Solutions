@@ -8,23 +8,14 @@ $res_table   = $wpdb->prefix . 'qrrs_restaurants';
 
 $can_menu = ! function_exists( 'qrrs_can' ) || qrrs_can( 'menu.edit' );
 
-/**
- * 1. Restaurant ID Logic
- */
-if ( current_user_can( 'administrator' ) ) {
-    if ( session_status() === PHP_SESSION_NONE && ! session_id() ) {
-        session_start();
-    }
-    $current_res_id = isset( $_SESSION['qrrs_active_res_id'] ) ? intval( $_SESSION['qrrs_active_res_id'] ) : 0;
-} else {
-    $current_res_id = intval( get_user_meta( get_current_user_id(), 'assigned_restaurant', true ) );
-}
+/** Resolve the selected outlet for admins and the fixed assignment for staff. */
+$current_res_id = function_exists( 'qrrs_inventory_get_active_restaurant_id' )
+    ? intval( qrrs_inventory_get_active_restaurant_id() )
+    : intval( get_user_meta( get_current_user_id(), 'assigned_restaurant', true ) );
 
 $edit_id   = isset( $_GET['edit_id'] ) ? intval( $_GET['edit_id'] ) : 0;
-$edit_item = $edit_id ? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$items_table} WHERE id = %d", $edit_id ) ) : null;
-if ( $edit_item && ! $current_res_id ) {
-    $current_res_id = intval( $edit_item->restaurant_id );
-}
+$edit_item = ( $edit_id && $current_res_id ) ? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$items_table} WHERE id = %d AND restaurant_id = %d", $edit_id, $current_res_id ) ) : null;
+if ( $edit_id && ! $edit_item && $current_res_id ) wp_die( 'You cannot edit an item from another restaurant.' );
 
 if ( ! $current_res_id ) {
     echo '<div class="qrrs-itm-empty-state"><h3>Please select a restaurant from the dashboard first.</h3></div>';
@@ -62,10 +53,24 @@ if ( isset( $_POST['save_item_action'] ) ) {
     }
 
     $post_edit_id = isset( $_POST['edit_id'] ) ? intval( $_POST['edit_id'] ) : 0;
-    $post_res_id  = isset( $_POST['restaurant_id'] ) ? intval( $_POST['restaurant_id'] ) : $current_res_id;
+    $post_res_id  = $current_res_id;
+    if ( ! $post_res_id || ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $post_res_id ) ) ) {
+        wp_die( 'You cannot manage items for this restaurant.' );
+    }
+    if ( $post_edit_id > 0 && ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$items_table} WHERE id = %d AND restaurant_id = %d", $post_edit_id, $post_res_id ) ) ) {
+        wp_die( 'You cannot edit an item from another restaurant.' );
+    }
+    $posted_category_id = absint( $_POST['category_id'] ?? 0 );
+    if ( $posted_category_id && ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$cat_table} WHERE id = %d AND restaurant_id = %d", $posted_category_id, $post_res_id ) ) ) {
+        wp_die( 'The selected category does not belong to this restaurant.' );
+    }
+    $posted_stock_item_id = ! empty( $_POST['track_stock'] ) ? absint( $_POST['stock_item_id'] ?? 0 ) : 0;
+    if ( $posted_stock_item_id && ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}qrrs_inventory_items WHERE id = %d AND restaurant_id = %d", $posted_stock_item_id, $post_res_id ) ) ) {
+        wp_die( 'The selected stock item does not belong to this restaurant.' );
+    }
     $data         = [
         'restaurant_id' => $post_res_id,
-        'category_id'   => isset( $_POST['category_id'] ) ? intval( $_POST['category_id'] ) : 0,
+        'category_id'   => $posted_category_id,
         'item_name'     => isset( $_POST['item_name'] ) ? sanitize_text_field( wp_unslash( $_POST['item_name'] ) ) : '',
         'price'         => isset( $_POST['price'] ) ? floatval( $_POST['price'] ) : 0,
         'item_image'    => isset( $_POST['image'] ) ? esc_url_raw( wp_unslash( $_POST['image'] ) ) : '',
@@ -74,15 +79,15 @@ if ( isset( $_POST['save_item_action'] ) ) {
         'prep_time'     => isset( $_POST['prep_time'] ) ? sanitize_text_field( wp_unslash( $_POST['prep_time'] ) ) : '',
         'is_available'  => isset( $_POST['is_available'] ) ? 1 : 0,
         'is_tax_free'   => isset( $_POST['is_tax_free'] ) ? 1 : 0,
-        'stock_item_id' => isset( $_POST['track_stock'] ) ? intval( $_POST['stock_item_id'] ?? 0 ) : 0,
+        'stock_item_id' => $posted_stock_item_id,
         'stock_qty'     => isset( $_POST['track_stock'] ) ? floatval( $_POST['stock_qty'] ?? 0 ) : 0,
     ];
 
     $saved_item_id = 0;
 
     if ( $post_edit_id > 0 ) {
-        $old_item = $wpdb->get_row( $wpdb->prepare( "SELECT price, restaurant_id FROM {$items_table} WHERE id = %d", $post_edit_id ) );
-        $result   = $wpdb->update( $items_table, $data, [ 'id' => $post_edit_id ] );
+        $old_item = $wpdb->get_row( $wpdb->prepare( "SELECT price, restaurant_id FROM {$items_table} WHERE id = %d AND restaurant_id = %d", $post_edit_id, $post_res_id ) );
+        $result   = $wpdb->update( $items_table, $data, [ 'id' => $post_edit_id, 'restaurant_id' => $post_res_id ] );
         if ( false !== $result && $old_item && (float) $old_item->price !== (float) $data['price'] && function_exists( 'qrrs_audit' ) ) {
             qrrs_audit( 'item_price_changed', 'menu_item', $post_edit_id, [ 'from' => (float) $old_item->price, 'to' => (float) $data['price'] ], (int) $old_item->restaurant_id );
         }

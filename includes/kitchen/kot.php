@@ -59,6 +59,14 @@ add_action( 'wp_ajax_qrrs_kot_print', function () {
     check_ajax_referer( 'qr_order_nonce', 'security' );
     if ( ! is_user_logged_in() ) wp_send_json_error( 'Please log in again.' );
     $order_id = intval( $_POST['order_id'] ?? 0 );
+    global $wpdb;
+    $restaurant_id = $order_id ? (int) $wpdb->get_var( $wpdb->prepare(
+        "SELECT restaurant_id FROM {$wpdb->prefix}qrrs_orders WHERE id = %d",
+        $order_id
+    ) ) : 0;
+    if ( ! $restaurant_id || ! function_exists( 'qrrs_current_user_can_access_kitchen' ) || ! qrrs_current_user_can_access_kitchen( $restaurant_id ) ) {
+        wp_send_json_error( 'You cannot print this kitchen ticket.' );
+    }
     $html = qrrs_kot_html( $order_id, empty( $_POST['silent'] ) );
     if ( '' === $html ) wp_send_json_error( 'Order not found.' );
     wp_send_json_success( [ 'html' => $html ] );

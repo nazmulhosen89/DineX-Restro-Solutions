@@ -15,7 +15,7 @@ define( 'QRRS_ATT_PREFIX', 'QRRS-ATT:' );
 /** Manager: make a new one-time token for this restaurant. */
 add_action( 'wp_ajax_qrrs_att_token', function () {
     check_ajax_referer( 'qr_order_nonce', 'security' );
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) {
+    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_hr_user_can' ) || ! qrrs_hr_user_can( 'hr.attendance' ) ) {
         wp_send_json_error( 'Only a manager can show the attendance QR.' );
     }
     $rid = intval( qrrs_inventory_get_active_restaurant_id() );
@@ -68,7 +68,7 @@ add_action( 'wp_ajax_qrrs_att_scan', function () {
 
 /** Manager panel: the QR code that staff scan. Shown only to a manager or admin. */
 function qrrs_att_manager_qr_render( $restaurant_id ) {
-    if ( ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() ) return;
+    if ( ! function_exists( 'qrrs_hr_user_can' ) || ! qrrs_hr_user_can( 'hr.attendance', $restaurant_id ) ) return;
     ?>
     <script src="<?php echo esc_url( QRRS_URL . 'assets/vendor/qrcodejs/qrcode.min.js' ); ?>"></script>
     <div class="qrrs-hr-panel qrrs-hr-qr-box">

@@ -7,7 +7,7 @@ if ( ! is_user_logged_in() ) {
 }
 
 // 2
-if ( ! current_user_can( 'qr_kitchen' ) && ! current_user_can( 'administrator' ) && ! current_user_can( 'manager' ) ) {
+if ( ! current_user_can( 'qr_kitchen' ) && ! current_user_can( 'administrator' ) && ! current_user_can( 'manager' ) && ! ( function_exists( 'qrrs_is_full_admin' ) && qrrs_is_full_admin() ) ) {
     wp_die( 'Access Denied: You do not have permission to view the Waiter Terminal.', 'Permission Error' );
 }
 
@@ -17,7 +17,7 @@ $sound_url    = QRRS_URL . 'assets/sounds/notification 01.mp3';
 ?>
 
 
-<div class="kitchen-wrapper">
+<div class="kitchen-wrapper" data-qrrs-partial-root data-qrrs-panel-selector="#qrrs-kitchen-panel">
 
     <div id="kt-att-overlay" class="wt-att-overlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Attendance">
         <div class="wt-att-box">
@@ -65,6 +65,7 @@ $sound_url    = QRRS_URL . 'assets/sounds/notification 01.mp3';
         </div>
     </div>
 
+    <div id="qrrs-kitchen-panel">
     <?php if ($current_tab === 'profile'): ?>
         <div style="max-width:800px; margin:0 auto; background:#fff; padding:30px; border-radius:12px; color:#333;">
             <?php
@@ -92,6 +93,7 @@ $sound_url    = QRRS_URL . 'assets/sounds/notification 01.mp3';
         </div>
         <div id="kitchen-display-grid" class="kitchen-grid"></div>
     <?php endif; ?>
+    </div>
 </div>
 
 <audio id="orderNotificationSound" preload="auto">
@@ -184,7 +186,7 @@ function buildItemsHtml(items) {
 
 // ✅ Main fetch function
 function loadKitchenOrders() {
-    if ('<?php echo esc_js($current_tab); ?>' !== 'orders') return;
+    if (new URLSearchParams(window.location.search).get('tab') !== 'orders') return;
 
     jQuery.post(qrrs_vars.ajax_url, {
         action:   'fetch_kitchen_orders',
@@ -302,7 +304,6 @@ jQuery(document).on('click', function(e) {
 
 jQuery(document).ready(function() {
     loadKitchenOrders();
-    setInterval(loadKitchenOrders, 5000);
 });
 </script>
 

@@ -61,7 +61,10 @@ function qrrs_stocktake_handle_actions( $restaurant_id, $can_manage ) {
     $item_t = $wpdb->prefix . 'qrrs_inventory_items';
     $action = sanitize_key( $_POST['qrrs_inventory_action'] ?? '' );
 
-    if ( ! isset( $_POST['qrrs_inventory_nonce'] ) || ( ! wp_verify_nonce( $_POST['qrrs_inventory_nonce'], 'qrrs_inventory_action' ) || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'inventory.edit' ) ) ) ) {
+    if ( ! isset( $_POST['qrrs_inventory_nonce'] ) || ! wp_verify_nonce( $_POST['qrrs_inventory_nonce'], 'qrrs_inventory_action' )
+        || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $restaurant_id )
+        || ! function_exists( 'qrrs_user_can_menu_at_restaurant' ) || ! qrrs_user_can_menu_at_restaurant( 'inventory.stocktake', $restaurant_id )
+        || ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'inventory.stocktake', $restaurant_id ) ) {
         wp_die( 'Security check failed' );
     }
     if ( ! $can_manage ) {

@@ -9,12 +9,9 @@ $today        = current_time('Y-m-d');
 /**
  * Restaurant ID Logic (Admin Session + Staff Logic)
  */
-if ( current_user_can('administrator') ) {
-    if ( ! session_id() ) session_start();
-    $active_res_id = isset($_SESSION['qrrs_active_res_id']) ? intval($_SESSION['qrrs_active_res_id']) : 0;
-} else {
-    $active_res_id = get_user_meta(get_current_user_id(), 'assigned_restaurant', true);
-}
+$active_res_id = function_exists( 'qrrs_inventory_get_active_restaurant_id' )
+    ? intval( qrrs_inventory_get_active_restaurant_id() )
+    : intval( get_user_meta( get_current_user_id(), 'assigned_restaurant', true ) );
 
 if (!$active_res_id) {
     echo '<div class="billing-empty-notice"><h3>❌ Please select a restaurant from the dashboard first.</h3></div>';

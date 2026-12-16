@@ -7,12 +7,14 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  *  - Split payments: bills paid with more than one method, with the amount of each method.
  */
 
-function qrrs_dsr_user_can() {
-    return function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
+function qrrs_dsr_user_can( $restaurant_id ) {
+    return function_exists( 'qrrs_user_can_use_restaurant' ) && qrrs_user_can_use_restaurant( $restaurant_id )
+        && function_exists( 'qrrs_user_can_menu_at_restaurant' ) && qrrs_user_can_menu_at_restaurant( 'reports.payment', $restaurant_id )
+        && function_exists( 'qrrs_user_can_action_at_restaurant' ) && qrrs_user_can_action_at_restaurant( 'reports.view', $restaurant_id );
 }
 
 function qrrs_discount_split_render( $rid ) {
-    if ( ! qrrs_dsr_user_can() ) {
+    if ( ! qrrs_dsr_user_can( $rid ) ) {
         echo '<div class="qrrs-card" style="padding:20px;">This report is for managers and admins.</div>';
         return;
     }

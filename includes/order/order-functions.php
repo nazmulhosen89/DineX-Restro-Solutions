@@ -16,8 +16,14 @@ function qrrs_get_restaurant_kitchen_settings( $restaurant_id ) {
 }
 
 function qrrs_current_user_can_operate_restaurant( $restaurant_id ) {
-    if ( current_user_can( 'administrator' ) ) {
+    if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() ) {
         return true;
+    }
+
+    $user = wp_get_current_user();
+    if ( $user && ! empty( array_intersect( [ 'qr_restaurant_admin', 'qr_outlet_admin' ], (array) $user->roles ) ) ) {
+        return function_exists( 'qrrs_user_can_use_restaurant' ) && qrrs_user_can_use_restaurant( $restaurant_id )
+            && function_exists( 'qrrs_user_can_menu_at_restaurant' ) && qrrs_user_can_menu_at_restaurant( 'orders', $restaurant_id );
     }
 
     global $wpdb;
@@ -27,12 +33,19 @@ function qrrs_current_user_can_operate_restaurant( $restaurant_id ) {
         $restaurant_id
     ) );
 
-    return in_array( $role, [ 'qr_manager', 'qr_waiter' ], true );
+    return in_array( $role, [ 'qr_restaurant_admin', 'qr_outlet_admin', 'qr_manager', 'qr_waiter' ], true )
+        && function_exists( 'qrrs_user_can_menu_at_restaurant' ) && qrrs_user_can_menu_at_restaurant( 'orders', $restaurant_id );
 }
 
 function qrrs_current_user_can_view_delivery_customer( $restaurant_id ) {
-    if ( current_user_can( 'administrator' ) ) {
+    if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() ) {
         return true;
+    }
+
+    $user = wp_get_current_user();
+    if ( $user && ! empty( array_intersect( [ 'qr_restaurant_admin', 'qr_outlet_admin' ], (array) $user->roles ) ) ) {
+        return function_exists( 'qrrs_user_can_use_restaurant' ) && qrrs_user_can_use_restaurant( $restaurant_id )
+            && function_exists( 'qrrs_user_can_menu_at_restaurant' ) && qrrs_user_can_menu_at_restaurant( 'orders', $restaurant_id );
     }
 
     global $wpdb;
@@ -40,12 +53,18 @@ function qrrs_current_user_can_view_delivery_customer( $restaurant_id ) {
         "SELECT id FROM {$wpdb->prefix}qrrs_staff WHERE user_id = %d AND restaurant_id = %d AND staff_role = 'qr_manager' AND status = 'active' LIMIT 1",
         get_current_user_id(),
         $restaurant_id
-    ) );
+    ) ) && function_exists( 'qrrs_user_can_menu_at_restaurant' ) && qrrs_user_can_menu_at_restaurant( 'orders', $restaurant_id );
 }
 
 function qrrs_current_user_can_access_kitchen( $restaurant_id ) {
-    if ( current_user_can( 'administrator' ) ) {
+    if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() ) {
         return true;
+    }
+
+    $user = wp_get_current_user();
+    if ( $user && ! empty( array_intersect( [ 'qr_restaurant_admin', 'qr_outlet_admin' ], (array) $user->roles ) ) ) {
+        return function_exists( 'qrrs_user_can_use_restaurant' ) && qrrs_user_can_use_restaurant( $restaurant_id )
+            && function_exists( 'qrrs_user_can_menu_at_restaurant' ) && qrrs_user_can_menu_at_restaurant( 'orders', $restaurant_id );
     }
 
     global $wpdb;
@@ -55,7 +74,8 @@ function qrrs_current_user_can_access_kitchen( $restaurant_id ) {
         $restaurant_id
     ) );
 
-    return in_array( $role, [ 'qr_kitchen', 'qr_manager' ], true );
+    return in_array( $role, [ 'qr_restaurant_admin', 'qr_outlet_admin', 'qr_kitchen', 'qr_manager' ], true )
+        && function_exists( 'qrrs_user_can_menu_at_restaurant' ) && qrrs_user_can_menu_at_restaurant( 'orders', $restaurant_id );
 }
 
 
@@ -333,10 +353,6 @@ function qrrs_review_qr_order() {
     if ( ! $order_id || ! in_array( $decision, [ 'approve', 'cancel' ], true ) ) {
         wp_send_json_error( 'Invalid review request.' );
     }
-    if ( 'cancel' === $decision && function_exists( 'qrrs_can' ) && ! qrrs_can( 'order.cancel' ) ) {
-        wp_send_json_error( 'Your role cannot cancel orders.' );
-    }
-
     $orders_table = $wpdb->prefix . 'qrrs_orders';
     $order = $wpdb->get_row( $wpdb->prepare(
         "SELECT id, restaurant_id, order_source, order_status FROM $orders_table WHERE id = %d",
@@ -347,6 +363,10 @@ function qrrs_review_qr_order() {
     }
     if ( ! qrrs_current_user_can_operate_restaurant( $order->restaurant_id ) ) {
         wp_send_json_error( 'You do not have permission to review this order.' );
+    }
+    $review_action = 'cancel' === $decision ? 'order.cancel' : 'order.status';
+    if ( ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( $review_action, $order->restaurant_id ) ) {
+        wp_send_json_error( 'Your role cannot review this order.' );
     }
 
     $kitchen_settings = qrrs_get_restaurant_kitchen_settings( $order->restaurant_id );
@@ -445,10 +465,13 @@ function qrrs_final_order_status_update() {
         wp_send_json_error( 'Unknown order status.' );
         exit;
     }
-
     $order = $wpdb->get_row( $wpdb->prepare( "SELECT restaurant_id, order_status FROM $order_table WHERE id = %d", $order_id ) );
     if ( ! $order || ! qrrs_current_user_can_operate_restaurant( $order->restaurant_id ) ) {
         wp_send_json_error( 'You do not have permission to update this order.' );
+    }
+    $status_action = 'cancelled' === $status ? 'order.cancel' : 'order.status';
+    if ( ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( $status_action, $order->restaurant_id ) ) {
+        wp_send_json_error( 'Your role cannot change this order status.' );
     }
     if ( $order->order_status === 'awaiting_verification' ) {
         wp_send_json_error( 'Approve or cancel QR orders before changing their status.' );

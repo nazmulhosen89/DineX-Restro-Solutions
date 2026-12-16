@@ -5,12 +5,9 @@ global $wpdb;
 $table_db = $wpdb->prefix . 'qrrs_tables';
 $res_db   = $wpdb->prefix . 'qrrs_restaurants';
 
-if ( current_user_can('administrator') ) {
-    if ( ! session_id() ) session_start();
-    $active_res_id = isset($_SESSION['qrrs_active_res_id']) ? intval($_SESSION['qrrs_active_res_id']) : 0;
-} else {
-    $active_res_id = get_user_meta(get_current_user_id(), 'assigned_restaurant', true);
-}
+$active_res_id = function_exists( 'qrrs_inventory_get_active_restaurant_id' )
+    ? intval( qrrs_inventory_get_active_restaurant_id() )
+    : intval( get_user_meta( get_current_user_id(), 'assigned_restaurant', true ) );
 
 if (!$active_res_id) {
     echo '<div class="tables-empty-notice"><h3>❌ Please select a restaurant from the dashboard first.</h3></div>';
@@ -19,7 +16,15 @@ if (!$active_res_id) {
 
 // Add table
 if ( isset($_POST['add_table']) ) {
-    $res_id   = intval($_POST['restaurant_id']);
+    check_admin_referer( 'qrrs_add_table_' . $active_res_id );
+    if ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $active_res_id ) ) {
+        wp_die( 'You cannot add tables to this restaurant.' );
+    }
+    if ( ! function_exists( 'qrrs_user_can_menu_at_restaurant' ) || ! qrrs_user_can_menu_at_restaurant( 'tables', $active_res_id )
+        || ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'tables.manage', $active_res_id ) ) {
+        wp_die( 'Your role cannot manage tables.' );
+    }
+    $res_id   = $active_res_id;
     $t_name   = sanitize_text_field($_POST['table_name']);
     $capacity = intval($_POST['capacity']);
     $qr_token = wp_generate_password(12, false);
@@ -37,6 +42,14 @@ if ( isset($_POST['add_table']) ) {
 // Toggle table status (Active / Inactive)
 if ( isset($_GET['action']) && $_GET['action'] == 'toggle_status' && isset($_GET['id']) ) {
     $table_id = intval($_GET['id']);
+    check_admin_referer( 'qrrs_toggle_table_' . $table_id );
+    if ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $active_res_id ) ) {
+        wp_die( 'You cannot change tables for this restaurant.' );
+    }
+    if ( ! function_exists( 'qrrs_user_can_menu_at_restaurant' ) || ! qrrs_user_can_menu_at_restaurant( 'tables', $active_res_id )
+        || ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'tables.manage', $active_res_id ) ) {
+        wp_die( 'Your role cannot manage tables.' );
+    }
     $current_status = $wpdb->get_var($wpdb->prepare("SELECT status FROM $table_db WHERE id = %d AND restaurant_id = %d", $table_id, $active_res_id));
 
     $new_status = ($current_status == 'inactive') ? 'available' : 'inactive';
@@ -53,12 +66,14 @@ $active_res_name = $wpdb->get_var($wpdb->prepare("SELECT restaurant_name FROM $r
 
 
 
-<div class="qrrs-card">
+<?php $can_manage_tables = function_exists( 'qrrs_user_can_action_at_restaurant' ) && qrrs_user_can_action_at_restaurant( 'tables.manage', $active_res_id ); ?>
+<?php if ( $can_manage_tables ) : ?><div class="qrrs-card">
     <div class="card-header">
         <h3><span class="material-icons-outlined">add_circle</span> Add New Table for <?php echo esc_html($active_res_name); ?></h3>
     </div>
 
     <form method="POST" class="qrrs-form">
+        <?php wp_nonce_field( 'qrrs_add_table_' . $active_res_id ); ?>
         <div class="qrrs-form-grid">
             <div class="form-col">
                 <label>Current Restaurant</label>
@@ -83,7 +98,7 @@ $active_res_name = $wpdb->get_var($wpdb->prepare("SELECT restaurant_name FROM $r
             </div>
         </div>
     </form>
-</div>
+</div><?php endif; ?>
 
 <div class="qrrs-card-table">
     <div class="card-header">
@@ -166,10 +181,12 @@ $active_res_name = $wpdb->get_var($wpdb->prepare("SELECT restaurant_name FROM $r
                     </td>
 
                     <td class="is-right">
-                        <a href="?tab=tables&action=toggle_status&id=<?php echo intval($row->id); ?>"
+                        <?php if ( $can_manage_tables ) : ?>
+                        <a href="<?php echo esc_url( wp_nonce_url( add_query_arg( [ 'tab' => 'tables', 'action' => 'toggle_status', 'id' => intval( $row->id ) ], home_url( '/restaurant-dashboard/' ) ), 'qrrs_toggle_table_' . intval( $row->id ) ) ); ?>"
                            class="table-toggle-btn <?php echo $is_inactive ? 'to-active' : 'to-inactive'; ?>">
                             <?php echo $is_inactive ? 'Set Active' : 'Set Inactive'; ?>
                         </a>
+                        <?php else : ?><span class="table-status-badge">View only</span><?php endif; ?>
                     </td>
                 </tr>
                 <?php endforeach; else: ?>

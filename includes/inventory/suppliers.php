@@ -35,7 +35,9 @@ function qrrs_supplier_handle_actions( $restaurant_id ) {
     global $wpdb;
     $table = $wpdb->prefix . 'qrrs_suppliers';
 
-    if ( ! qrrs_inventory_can_manage() ) {
+    if ( ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $restaurant_id )
+        || ! function_exists( 'qrrs_user_can_menu_at_restaurant' ) || ! qrrs_user_can_menu_at_restaurant( 'inventory.suppliers', $restaurant_id )
+        || ! function_exists( 'qrrs_user_can_action_at_restaurant' ) || ! qrrs_user_can_action_at_restaurant( 'inventory.supplier.manage', $restaurant_id ) ) {
         return;
     }
 

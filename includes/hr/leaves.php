@@ -25,10 +25,11 @@ function qrrs_leave_days_used( $restaurant_id, $staff_id, $type_id, $year ) {
 }
 
 add_action( 'admin_post_qrrs_leave_save', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'hr.leave' ) ) ) wp_die( 'Not allowed.' );
+    if ( ! is_user_logged_in() ) wp_die( 'Not allowed.' );
     check_admin_referer( 'qrrs_leave_save' );
     global $wpdb;
     $rid   = intval( $_POST['restaurant_id'] ?? 0 );
+    if ( ! function_exists( 'qrrs_hr_user_can' ) || ! qrrs_hr_user_can( 'hr.leave', $rid ) ) wp_die( 'Not allowed.' );
     $sid   = intval( $_POST['staff_id'] ?? 0 );
     $tid   = sanitize_key( $_POST['leave_type_id'] ?? '' );
     $start = sanitize_text_field( $_POST['start_date'] ?? '' );
@@ -61,11 +62,12 @@ add_action( 'admin_post_qrrs_leave_save', function () {
 } );
 
 add_action( 'admin_post_qrrs_leave_remove', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_inventory_can_manage' ) || ! qrrs_inventory_can_manage() || ( function_exists( 'qrrs_can' ) && ! qrrs_can( 'hr.leave' ) ) ) wp_die( 'Not allowed.' );
+    if ( ! is_user_logged_in() ) wp_die( 'Not allowed.' );
     global $wpdb;
     $id  = intval( $_POST['leave_id'] ?? 0 );
     check_admin_referer( 'qrrs_leave_remove_' . $id );
     $rid = intval( $_POST['restaurant_id'] ?? 0 );
+    if ( ! function_exists( 'qrrs_hr_user_can' ) || ! qrrs_hr_user_can( 'hr.leave', $rid ) ) wp_die( 'Not allowed.' );
     $wpdb->delete( $wpdb->prefix . 'qrrs_leaves', [ 'id' => $id, 'restaurant_id' => $rid ] );
     if ( function_exists( 'qrrs_audit' ) ) qrrs_audit( 'leave_removed', 'leave', $id, [], $rid );
     wp_safe_redirect( add_query_arg( [ 'tab' => 'accounts', 'acc' => 'hr', 'lv_leave' => 'removed' ], home_url( '/restaurant-dashboard/' ) ) ); exit;
@@ -74,7 +76,7 @@ add_action( 'admin_post_qrrs_leave_remove', function () {
 function qrrs_leaves_render( $restaurant_id ) {
     global $wpdb;
     $rid   = intval( $restaurant_id );
-    $can   = function_exists( 'qrrs_inventory_can_manage' ) && qrrs_inventory_can_manage();
+    $can   = function_exists( 'qrrs_hr_user_can' ) && qrrs_hr_user_can( 'hr.leave', $rid );
     $today = current_time( 'Y-m-d' );
     $week  = wp_date( 'Y-m-d', strtotime( $today ) + 7 * DAY_IN_SECONDS );
     $types = qrrs_leave_types_get( $rid );

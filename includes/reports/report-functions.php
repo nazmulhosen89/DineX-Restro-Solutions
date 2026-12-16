@@ -1,26 +1,32 @@
 <?php
 // includes/reports/report-functions.php
 
+/** Stop direct report AJAX requests from reading another outlet or bypassing report permissions. */
+function qrrs_report_ajax_authorize_restaurant( $restaurant_id, $section = '' ) {
+    $restaurant_id = absint( $restaurant_id );
+    if ( ! is_user_logged_in() || ! $restaurant_id || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $restaurant_id ) ) {
+        wp_send_json_error( 'You cannot view reports for this restaurant.' );
+    }
+    if ( function_exists( 'qrrs_user_can_action_at_restaurant' ) && ! qrrs_user_can_action_at_restaurant( 'reports.view', $restaurant_id ) ) {
+        wp_send_json_error( 'Your role cannot view reports.' );
+    }
+    if ( $section && function_exists( 'qrrs_user_can_menu_at_restaurant' ) && ! qrrs_user_can_menu_at_restaurant( 'reports.' . sanitize_key( $section ), $restaurant_id ) ) {
+        wp_send_json_error( 'Your role cannot view this report section.' );
+    }
+}
+
+if ( ! function_exists( 'qrrs_get_active_restaurant_id' ) ) {
+    function qrrs_get_active_restaurant_id() {
+        if ( function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ) {
+            return intval( qrrs_inventory_get_active_restaurant_id() );
+        }
+        return intval( get_user_meta( get_current_user_id(), 'assigned_restaurant', true ) );
+    }
+}
+
 function get_qrrs_active_restaurant_name() {
     global $wpdb;
-
-    if ( ! session_id() ) {
-        session_start();
-    }
-
-    $user_id = get_current_user_id();
-    $restaurant_id = 0;
-
-    if ( current_user_can('administrator') ) {
-        $restaurant_id = isset( $_SESSION['qrrs_active_res_id'] ) ? intval( $_SESSION['qrrs_active_res_id'] ) : 0;
-    } else {
-        $staff_table = $wpdb->prefix . 'qrrs_staff'; 
-        
-        $restaurant_id = $wpdb->get_var( $wpdb->prepare(
-            "SELECT restaurant_id FROM $staff_table WHERE user_id = %d AND status = 'active' LIMIT 1", 
-            $user_id
-        ) );
-    }
+    $restaurant_id = qrrs_get_active_restaurant_id();
 
     if ( $restaurant_id > 0 ) {
         $res_table = $wpdb->prefix . 'qrrs_restaurants';

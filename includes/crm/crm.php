@@ -471,8 +471,11 @@ add_action( 'init', function () {
     if ( empty( $_POST['crm_action'] ) || ! is_user_logged_in() ) {
         return;
     }
-    $is_admin = current_user_can( 'administrator' ) || ( function_exists( 'is_super_admin' ) && is_super_admin() );
     $rid      = function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? qrrs_inventory_get_active_restaurant_id() : 0;
+    $is_admin = function_exists( 'qrrs_user_can_menu_at_restaurant' )
+        && qrrs_user_can_menu_at_restaurant( 'crm', $rid )
+        && function_exists( 'qrrs_user_can_action_at_restaurant' )
+        && qrrs_user_can_action_at_restaurant( 'crm.manage', $rid );
     qrrs_crm_handle_actions( $rid, $is_admin );
 } );
 
