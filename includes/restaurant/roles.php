@@ -94,7 +94,7 @@ function qrrs_is_project_admin( $uid = 0 ) {
 }
 
 function qrrs_protected_menu_keys() {
-    return [];
+    return [ 'settings.license', 'settings.restaurants', 'restaurants', 'license', 'backup' ];
 }
 
 function qrrs_menu_role_defaults( $base ) {
@@ -488,9 +488,9 @@ function qrrs_role_has_menu( $role, $menu_key ) {
 function qrrs_menu_allowed( $tab ) {
     if ( ! is_user_logged_in() ) return false;
     if ( in_array( $tab, qrrs_protected_menu_keys(), true ) || 'license' === $tab ) {
-        return qrrs_is_project_admin();
+        return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
     }
-    if ( qrrs_is_project_admin() ) return true;
+    if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() ) return true;
     $rid = function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? intval( qrrs_inventory_get_active_restaurant_id() ) : 0;
     if ( qrrs_user_can_menu_at_restaurant( $tab, $rid ) ) return true;
     foreach ( qrrs_menu_parent_map() as $child => $parent ) {
@@ -502,7 +502,9 @@ function qrrs_menu_allowed( $tab ) {
 function qrrs_tab_allowed( $tab ) {
     if ( 'denied' === $tab ) return true;
     if ( in_array( $tab, [ 'profile', 'attendance' ], true ) ) return qrrs_menu_allowed( $tab );
-    if ( in_array( $tab, [ 'restaurants', 'license', 'backup' ], true ) ) return qrrs_is_project_admin();
+    if ( in_array( $tab, [ 'restaurants', 'license', 'backup' ], true ) ) {
+        return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
+    }
     $settings_permissions = [
         'add-staff'       => 'settings.staff',
         'online-settings' => 'settings.online',
@@ -883,32 +885,51 @@ function qrrs_roles_render( $restaurant_id ) {
 
                 <div>
                     <div class="rl-sec-label">What this role can do</div>
-                    <div id="rl-tab-groups">
+                    <div id="rl-menu-cards">
                         <?php
-                        foreach ( $main_menus as $__pk => $__pl ) :
-                            $__kids = array_keys( array_filter( $pmap, static function ( $p ) use ( $__pk ) {
-                                return $p === $__pk;
-                            } ) );
-                            if ( empty( $__kids ) ) continue;
+                        $__pm   = qrrs_menu_parent_map();
+                        $__map  = [ 'Order' => 'orders', 'Billing' => 'billing', 'Accounts' => 'accounts', 'Tables & Rooms' => 'tables',
+                                    'CRM' => 'crm', 'Settings' => 'settings', 'Project admin' => 'settings', 'Reports' => 'reports',
+                                    'Inventory' => 'inventory', 'Items' => 'items' ];
+                        $__blocks = preg_split( '/(?=<div class="rl-act-group")/', qrrs_action_pills( [] ), -1, PREG_SPLIT_NO_EMPTY );
+                        $__by     = [];
+                        foreach ( $__blocks as $__b ) {
+                            if ( preg_match( '/data-mod-group="([^"]*)"/', $__b, $__mm ) ) {
+                                $__mod  = html_entity_decode( $__mm[1], ENT_QUOTES, 'UTF-8' );
+                                $__key  = $__map[ $__mod ] ?? sanitize_key( $__mod );
+                                $__by[ $__key ][] = $__b;
+                            }
+                        }
+                        foreach ( $cat as $__pk => $__pl ) :
+                            if ( ( $__pm[ $__pk ] ?? '' ) !== '' ) continue;
+                            $__kids = array_keys( array_filter( $__pm, static function ( $p ) use ( $__pk ) { return $p === $__pk; } ) );
+                            $__acts = $__by[ $__pk ] ?? [];
+                            if ( empty( $__kids ) && empty( $__acts ) ) continue;
                             ?>
-                            <div class="rl-tab-group" data-parent="<?php echo esc_attr( $__pk ); ?>">
-                                <div class="rl-tab-group-head"><span><?php echo esc_html( ( $icons[ $__pk ] ?? '•' ) . ' ' . $__pl ); ?></span></div>
-                                <div class="rl-tab-grid">
-                                    <?php foreach ( $__kids as $__ck ) :
-                                        if ( ! isset( $cat[ $__ck ] ) ) continue;
-                                        $__tab = trim( preg_replace( '/^.*›\s*/u', '', (string) $cat[ $__ck ] ) );
-                                        ?>
-                                        <label class="rl-tab-tile" data-menu-key="<?php echo esc_attr( $__ck ); ?>">
-                                            <input type="checkbox" name="menus[]" value="<?php echo esc_attr( $__ck ); ?>">
-                                            <span><?php echo esc_html( $__tab ); ?></span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </div>
+                            <div class="rl-mcard" data-menu="<?php echo esc_attr( $__pk ); ?>">
+                                <div class="rl-mcard-head"><span><?php echo esc_html( ( $icons[ $__pk ] ?? '•' ) . ' ' . $__pl ); ?></span></div>
+                                <?php if ( ! empty( $__kids ) ) : ?>
+                                    <div class="rl-tab-grid">
+                                        <?php foreach ( $__kids as $__ck ) :
+                                            if ( ! isset( $cat[ $__ck ] ) ) continue;
+                                            $__tab = trim( preg_replace( '/^.*›\s*/u', '', (string) $cat[ $__ck ] ) );
+                                            ?>
+                                            <label class="rl-tab-tile" data-menu-key="<?php echo esc_attr( $__ck ); ?>">
+                                                <input type="checkbox" name="menus[]" value="<?php echo esc_attr( $__ck ); ?>">
+                                                <span><?php echo esc_html( $__tab ); ?></span>
+                                            </label>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
+                                <?php foreach ( $__acts as $__ab ) { echo $__ab; } ?>
                             </div>
                         <?php endforeach; ?>
-                    </div>
-                    <div id="rl-drawer-actions">
-                        <?php echo qrrs_action_pills( [] ); ?>
+                        <?php if ( ! empty( $__by['other'] ) || ! empty( $__by[''] ) ) : ?>
+                            <div class="rl-mcard" data-menu="other">
+                                <div class="rl-mcard-head"><span>Other</span></div>
+                                <?php foreach ( array_merge( $__by['other'] ?? [], $__by[''] ?? [] ) as $__ab ) { echo $__ab; } ?>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
 
@@ -989,10 +1010,10 @@ function qrrs_roles_render( $restaurant_id ) {
                 }
             });
 
-            var totalSubTabs = $("#rl-tab-groups .rl-tab-tile input[type='checkbox']:checked").length;
+            var totalSubTabs = $("#rl-menu-cards .rl-tab-tile input[type='checkbox']:checked").length;
 
             var totalActCount = 0;
-            $("#rl-drawer-actions .rl-act-group").each(function(){
+            $("#rl-menu-cards .rl-act-group").each(function(){
                 var $grp = $(this);
                 var $boxes = $grp.find("input[name='actions[]']");
                 var checkedInGrp = $boxes.filter(":checked").length;
@@ -1018,7 +1039,7 @@ function qrrs_roles_render( $restaurant_id ) {
         function openDrawer(mode, roleKey) {
             $("#rl-drawer-form")[0].reset();
             $("#rl-drawer-form input[name='menus[]']").prop("checked", false);
-            $("#rl-drawer-actions input[type='checkbox']").prop("checked", false);
+            $("#rl-menu-cards input[type='checkbox']").prop("checked", false);
             roleBeingEdited = mode === "edit" ? (roleKey || "") : "";
             $(".rl-tpl-btn").each(function(){
                 var tplBase = $(this).attr("data-tpl");
@@ -1039,7 +1060,7 @@ function qrrs_roles_render( $restaurant_id ) {
                     $("#rl-drawer-form input[name='menus[]'][value='" + mk + "']").prop("checked", true);
                 });
                 (r.actions || []).forEach(function(ak){
-                    $("#rl-drawer-actions input[name='actions[]'][value='" + ak + "']").prop("checked", true);
+                    $("#rl-menu-cards input[name='actions[]'][value='" + ak + "']").prop("checked", true);
                 });
             } else {
                 $("#rl-drawer-title").text("Add role");
@@ -1103,12 +1124,12 @@ function qrrs_roles_render( $restaurant_id ) {
             if (!tpl) return;
             setLoginBase(tpl.base);
             $("#rl-drawer-form input[name='menus[]']").prop("checked", false);
-            $("#rl-drawer-actions input[type='checkbox']").prop("checked", false);
+            $("#rl-menu-cards input[type='checkbox']").prop("checked", false);
             (tpl.menus || []).forEach(function(mk){
                 $("#rl-drawer-form input[name='menus[]'][value='" + mk + "']").prop("checked", true);
             });
             (tpl.actions || []).forEach(function(ak){
-                $("#rl-drawer-actions input[name='actions[]'][value='" + ak + "']").prop("checked", true);
+                $("#rl-menu-cards input[name='actions[]'][value='" + ak + "']").prop("checked", true);
             });
             syncDrawerUI();
         });
@@ -1126,7 +1147,7 @@ function qrrs_roles_render( $restaurant_id ) {
             syncDrawerUI();
         });
 
-        $(document).on("change input", "#rl-drawer-form input[name='menus[]'], #rl-drawer-actions input[type='checkbox'], #rl_f_name", syncDrawerUI);
+        $(document).on("change input", "#rl-drawer-form input[name='menus[]'], #rl-menu-cards input[type='checkbox'], #rl_f_name", syncDrawerUI);
 
         $(".rl-quick-active-cb").on("change", function(){
             $(this).closest("form.rl-quick-toggle-form").trigger("submit");
