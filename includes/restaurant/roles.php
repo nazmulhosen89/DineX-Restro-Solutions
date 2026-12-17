@@ -534,6 +534,45 @@ function qrrs_tab_allowed( $tab ) {
     return qrrs_menu_allowed( $tab );
 }
 
+/* ==========================================================================
+   ROLE LEVELS: who may add or edit a role.
+   WordPress administrator: everything.
+   Restaurant admin (3): adds roles, edits every role below level 3.
+   Outlet admin (2): edits a role only when given "Roles" access, and only below level 2.
+   Manager (1) and others (0): edit only when given "Roles" access, below their own level.
+   ========================================================================== */
+function qrrs_role_rank_of_base( $base ) {
+    return [ 'qr_restaurant_admin' => 3, 'qr_outlet_admin' => 2, 'qr_manager' => 1 ][ $base ] ?? 0;
+}
+function qrrs_user_role_rank( $user_id = 0 ) {
+    $user_id = absint( $user_id ) ?: get_current_user_id();
+    $user    = get_userdata( $user_id );
+    if ( ! $user ) return -1;
+    if ( user_can( $user_id, 'administrator' ) ) return 99;
+    if ( in_array( 'qr_restaurant_admin', (array) $user->roles, true ) ) return 3;
+    $rid = (int) get_user_meta( $user_id, 'assigned_restaurant', true );
+    $key = function_exists( 'qrrs_user_role_key' ) ? qrrs_user_role_key( $user ) : '';
+    $row = $rid ? qrrs_role_find( $rid, $key ) : null;
+    return qrrs_role_rank_of_base( $row['base'] ?? $key );
+}
+function qrrs_user_can_manage_roles( $rid ) {
+    $uid = get_current_user_id();
+    if ( ! $uid ) return false;
+    if ( user_can( $uid, 'administrator' ) ) return true;
+    if ( in_array( 'qr_restaurant_admin', (array) wp_get_current_user()->roles, true ) ) return true;
+    return qrrs_user_can_menu_at_restaurant( 'settings.roles', $rid ) && qrrs_user_can_action_at_restaurant( 'settings.roles', $rid );
+}
+function qrrs_user_can_edit_role( $row, $rid ) {
+    if ( user_can( get_current_user_id(), 'administrator' ) ) return true;
+    if ( ! qrrs_user_can_manage_roles( $rid ) ) return false;
+    return qrrs_user_role_rank() > qrrs_role_rank_of_base( $row['base'] ?? ( $row['key'] ?? '' ) );
+}
+function qrrs_user_can_add_role( $base, $rid ) {
+    if ( user_can( get_current_user_id(), 'administrator' ) ) return true;
+    if ( ! qrrs_user_can_manage_roles( $rid ) ) return false;
+    return qrrs_user_role_rank() > qrrs_role_rank_of_base( $base );
+}
+
 add_action( 'admin_post_qrrs_role_save', function () {
     $is_project_admin = qrrs_is_project_admin();
     if ( ! is_user_logged_in() ) wp_die( 'Not allowed.' );
@@ -574,6 +613,14 @@ add_action( 'admin_post_qrrs_role_save', function () {
     }
 
     $list  = qrrs_roles_get( $rid );
+    $__existing = null;
+    foreach ( $list as $__r ) {
+        if ( $key && isset( $__r['key'] ) && $__r['key'] === $key ) { $__existing = $__r; break; }
+    }
+    if ( $__existing ? ! qrrs_user_can_edit_role( $__existing, $rid ) : ! qrrs_user_can_add_role( $base, $rid ) ) {
+        wp_safe_redirect( add_query_arg( 'rl', 'denied', $back ) );
+        exit;
+    }
     $row   = [
         'key'     => $key ?: 'r_' . substr( md5( uniqid( '', true ) ), 0, 8 ),
         'name'    => substr( $name, 0, 60 ),
@@ -733,7 +780,7 @@ function qrrs_roles_render( $restaurant_id ) {
                 <h2>Roles &amp; menu access</h2>
                 <p>Decide what menus each role can open at <strong><?php echo esc_html( $res_name ? wp_unslash( $res_name ) : 'this outlet' ); ?></strong>.</p>
             </div>
-            <button type="button" class="rl-add-btn" id="rl-open-add">+ Add role</button>
+            <?php if ( qrrs_user_can_manage_roles( $rid ) ) : ?><button type="button" class="rl-add-btn" id="rl-open-add">+ Add role</button><?php endif; ?>
         </div>
 
         <?php if ( 'saved' === $st ) : ?>
@@ -779,9 +826,9 @@ function qrrs_roles_render( $restaurant_id ) {
                     </div>
 
                     <div class="rl-card-foot">
-                        <button type="button" class="rl-edit-btn rl-open-edit" data-role-key="<?php echo esc_attr( $r['key'] ); ?>">Edit</button>
+                        <?php if ( qrrs_user_can_edit_role( $r, $rid ) ) : ?><button type="button" class="rl-edit-btn rl-open-edit" data-role-key="<?php echo esc_attr( $r['key'] ); ?>">Edit</button><?php else : ?><button type="button" class="rl-edit-btn rl-open-edit is-readonly" data-role-key="<?php echo esc_attr( $r['key'] ); ?>" data-readonly="1">View</button><?php endif; ?>
 
-                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="rl-quick-toggle-form rl-m0">
+                        <?php if ( qrrs_user_can_edit_role( $r, $rid ) ) : ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="rl-quick-toggle-form rl-m0">
                             <input type="hidden" name="action" value="qrrs_role_save">
                             <input type="hidden" name="restaurant_id" value="<?php echo intval( $rid ); ?>">
                             <input type="hidden" name="role_key" value="<?php echo esc_attr( $r['key'] ); ?>">
@@ -802,7 +849,7 @@ function qrrs_roles_render( $restaurant_id ) {
                                     <span class="rl-slider"></span>
                                 </span>
                             </label>
-                        </form>
+                        </form><?php endif; ?>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -954,6 +1001,7 @@ function qrrs_roles_render( $restaurant_id ) {
     <script>
     jQuery(function($){
         var ROLES_DATA    = <?php echo wp_json_encode( $roles_payload ); ?>;
+        var CAN_ASSIGN_ADMIN = <?php echo qrrs_is_project_admin() ? 'true' : 'false'; ?>;
         var TEMPLATES     = <?php echo wp_json_encode( $templates ); ?>;
         var MENU_PARENTS  = <?php echo wp_json_encode( $pmap ); ?>;
         var roleBeingEdited = "";
@@ -993,8 +1041,8 @@ function qrrs_roles_render( $restaurant_id ) {
             $("#rl-login-cards .rl-login-opt").each(function(){
                 var cardBase = $(this).attr("data-base");
                 var adminBase = cardBase === "qr_restaurant_admin" || cardBase === "qr_outlet_admin";
-                $(this).prop("disabled", adminBase && roleBeingEdited !== cardBase)
-                    .toggleClass("is-disabled", adminBase && roleBeingEdited !== cardBase)
+                $(this).prop("disabled", adminBase && !CAN_ASSIGN_ADMIN && roleBeingEdited !== cardBase)
+                    .toggleClass("is-disabled", adminBase && !CAN_ASSIGN_ADMIN && roleBeingEdited !== cardBase)
                     .toggleClass("on", cardBase === val);
             });
         }
@@ -1036,8 +1084,14 @@ function qrrs_roles_render( $restaurant_id ) {
             }
         }
 
+        function setDrawerReadonly(ro) {
+            var $f = $("#rl-drawer-form");
+            $f.find("input, select, textarea, button").prop("disabled", !!ro);
+            $("#rl-submit-role").toggle(!ro);
+            $("#rl-drawer-title").text(ro ? "View role" : $("#rl-drawer-title").text());
+        }
         function openDrawer(mode, roleKey) {
-            $("#rl-drawer-form")[0].reset();
+            $("#rl-drawer-form")[0].reset(); $("#rl-drawer-form").find("input, select, textarea, button").prop("disabled", false); $("#rl-submit-role").show();
             $("#rl-drawer-form input[name='menus[]']").prop("checked", false);
             $("#rl-menu-cards input[type='checkbox']").prop("checked", false);
             roleBeingEdited = mode === "edit" ? (roleKey || "") : "";
@@ -1082,7 +1136,7 @@ function qrrs_roles_render( $restaurant_id ) {
         }
 
         $("#rl-open-add").on("click", function(){ openDrawer("add", ""); });
-        $(".rl-open-edit").on("click", function(){ openDrawer("edit", $(this).attr("data-role-key")); });
+        $(".rl-open-edit").on("click", function(){ var ro = $(this).attr("data-readonly") === "1"; openDrawer("edit", $(this).attr("data-role-key")); setDrawerReadonly(ro); });
         $("#rl-close-drawer, #rl-cancel-drawer, #rl-scrim").on("click", closeDrawer);
 
         $(document).on("keydown", function(e){
