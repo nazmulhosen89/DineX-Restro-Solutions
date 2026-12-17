@@ -761,3 +761,61 @@
 .rl-tab-tile:hover { border-color: var(--rl-accent); }
 .rl-tab-tile input { accent-color: var(--rl-accent); width: 16px; height: 16px; margin: 0; flex: 0 0 auto; }
 .rl-tab-tile:has(input:checked) { border-color: var(--rl-accent); background: var(--rl-accent-soft); }
+
+/* ==========================================================================
+   ONE CARD PER MENU: each main menu shows its tabs and its actions together.
+   ========================================================================== */
+#rl-menu-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.rl-mcard { border-radius: 16px; border: 1px solid var(--rl-border); background: var(--rl-surface-2); padding: 14px; min-width: 0; }
+.rl-mcard-head { font-size: 14px; font-weight: 800; color: var(--rl-text); margin-bottom: 10px; }
+.rl-mcard .rl-tab-grid { margin-bottom: 10px; }
+@media (min-width: 576px) { #rl-menu-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 992px) { #rl-menu-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
+
+
+/* ==========================================================================
+   INSIDE A MENU CARD: the card title is the menu (Reports). The action row
+   under it says "Actions", so the same name does not appear twice.
+   ========================================================================== */
+.rl-mcard .rl-act-group { margin-top: 4px; }
+.rl-mcard .rl-act-group-head { margin-bottom: 8px; padding-top: 10px; border-top: 1px dashed var(--rl-border); }
+.rl-mcard .rl-act-group-title { font-size: 0; }
+.rl-mcard .rl-act-group-title::after { content: "Actions"; font-size: 12.5px; font-weight: 800; color: var(--rl-text); }
+.rl-mcard .rl-act-group-count { font-size: 11.5px; color: var(--rl-muted); }
+
+/* ==========================================================================
+   LOGIN TYPE CARDS: the ones not chosen are calm cards; the chosen one is
+   highlighted with the accent colour and a tick. (Overrides the general
+   button colours of the dashboard.)
+   ========================================================================== */
+.rl-login-grid .rl-login-opt,
+.rl-login-grid button.rl-login-opt {
+    position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 64px;
+    padding: 12px 14px 12px 14px; margin: 0; border-radius: 14px;
+    background: var(--rl-surface) !important; color: var(--rl-text) !important;
+    border: 1.5px solid var(--rl-border-strong) !important; box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+    font: inherit; text-align: left; cursor: pointer;
+    transition: transform .18s cubic-bezier(.2, .8, .2, 1), border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+.rl-login-grid .rl-login-opt:hover {
+    transform: translateY(-1px); border-color: var(--rl-accent) !important;
+    box-shadow: 0 8px 18px -14px color-mix(in srgb, var(--rl-accent) 60%, transparent);
+}
+.rl-login-grid .rl-login-opt:focus-visible { outline: 2px solid var(--rl-accent); outline-offset: 2px; }
+.rl-login-grid .rl-login-opt b { display: block; font-size: 13.5px; font-weight: 800; color: var(--rl-text); }
+.rl-login-grid .rl-login-opt span { display: block; font-size: 12px; font-weight: 500; color: var(--rl-muted); }
+
+/* the chosen one */
+.rl-login-grid .rl-login-opt.on,
+.rl-login-grid button.rl-login-opt.on {
+    background: var(--rl-accent-soft) !important; color: var(--rl-text) !important;
+    border-color: var(--rl-accent) !important;
+    box-shadow: 0 0 0 3px var(--rl-accent-soft), 0 12px 22px -16px var(--rl-accent);
+}
+.rl-login-grid .rl-login-opt.on b { color: var(--rl-accent); }
+.rl-login-grid .rl-login-opt.on::after {
+    content: '✓'; position: absolute; top: 9px; right: 10px; width: 22px; height: 22px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900;
+    color: #fff; background: var(--rl-accent);
+}
+@media (prefers-reduced-motion: reduce) { .rl-login-grid .rl-login-opt { transition: none !important; transform: none !important; } }
