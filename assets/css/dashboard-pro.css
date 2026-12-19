@@ -390,3 +390,104 @@
         margin-top: 2px;
     }
 }
+
+
+
+
+
+/* ==========================================================================
+   SETTINGS TAB BAR (Restaurants, Staff, Online & Delivery, ...).
+   Paste at the END of dashboard-pro.css (or enqueue this file after it).
+   Colours come from the dashboard tokens (--dx-*), so it follows the theme
+   button in light and dark. Four screen sizes:
+     general        below 576px  phone: one row that swipes sideways
+     min-width 576  large phone: the tabs wrap onto two rows
+     min-width 768  tablet: the tabs wrap onto a few rows, with more room
+     min-width 992  desktop: all tabs on one row
+   ========================================================================== */
+
+.qrrs-set-tabs {
+    display: flex; flex-wrap: nowrap; gap: 8px; margin: 0 0 18px; padding: 4px 2px 8px;
+    overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity; scrollbar-width: none;
+}
+.qrrs-set-tabs::-webkit-scrollbar { display: none; }
+
+.qrrs-set-tab {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+    height: 40px; padding: 0 16px 0 8px; border-radius: 999px; text-decoration: none; scroll-snap-align: start;
+    font-size: 13.5px; font-weight: 700; white-space: nowrap; color: var(--dx-text);
+    background: var(--dx-surface); border: 1px solid var(--dx-border);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+    transition: transform .18s cubic-bezier(.2, .8, .2, 1), border-color .18s ease, background-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.qrrs-set-tab:hover {
+    border-color: var(--dx-accent); color: var(--dx-accent); transform: translateY(-1px);
+    box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--dx-accent) 55%, transparent);
+}
+.qrrs-set-tab:active { transform: scale(.97); }
+.qrrs-set-tab:focus-visible { outline: 2px solid var(--dx-accent); outline-offset: 2px; }
+
+/* the icon sits in a small round chip */
+.qrrs-set-tab-ico {
+    width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1;
+    background: var(--dx-surface-2); border: 1px solid var(--dx-border);
+    transition: background-color .18s ease, border-color .18s ease, transform .25s cubic-bezier(.34, 1.56, .64, 1);
+}
+.qrrs-set-tab:hover .qrrs-set-tab-ico { transform: scale(1.12) rotate(-6deg); }
+
+/* the current section is filled with the accent colour */
+.qrrs-set-tab.is-active {
+    color: #fff; border-color: transparent;
+    background: linear-gradient(135deg, var(--dx-accent), color-mix(in srgb, var(--dx-accent) 70%, #f59e0b));
+    box-shadow: 0 10px 22px -12px var(--dx-accent);
+}
+.qrrs-set-tab.is-active .qrrs-set-tab-ico {
+    background: rgba(255, 255, 255, .22); border-color: rgba(255, 255, 255, .35);
+}
+.qrrs-set-tab.is-active:hover { transform: translateY(-1px); }
+
+
+/* ---------- the bar stays in view while a long section is scrolled ---------- */
+.qrrs-set-tabs {
+    position: sticky; top: 8px; z-index: 40;
+    margin-left: -4px; margin-right: -4px; padding-left: 6px; padding-right: 6px;
+    background: color-mix(in srgb, var(--dx-surface) 82%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
+    border-radius: 16px; box-shadow: 0 10px 24px -18px rgba(15, 23, 42, .45);
+}
+
+/* ---------- screen sizes ---------- */
+
+/* 576px and up: large phone: the tabs wrap */
+@media (min-width: 576px) {
+    .qrrs-set-tabs { flex-wrap: wrap; overflow: visible; padding-bottom: 6px; }
+    .qrrs-set-tab { height: 42px; }
+}
+
+/* 768px and up: tablet: a little more room, the label reads clearly */
+@media (min-width: 768px) {
+    .qrrs-set-tabs { gap: 10px; margin-bottom: 22px; top: 12px; }
+    .qrrs-set-tab { height: 44px; padding: 0 18px 0 9px; font-size: 14px; }
+    .qrrs-set-tab-ico { width: 30px; height: 30px; flex-basis: 30px; font-size: 15px; }
+}
+
+/* 992px and up: desktop: all the tabs on one row */
+@media (min-width: 992px) {
+    .qrrs-set-tabs { flex-wrap: nowrap; overflow: visible; top: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .qrrs-set-tab, .qrrs-set-tab-ico { transition: none !important; }
+    .qrrs-set-tab:hover, .qrrs-set-tab:hover .qrrs-set-tab-ico { transform: none; }
+}
+
+/* ==========================================================================
+   A SECTION THE PERSON MAY NOT USE: shown, dimmed, and not clickable.
+   ========================================================================== */
+.qrrs-set-tab.is-locked {
+    opacity: .55; cursor: not-allowed; pointer-events: none; box-shadow: none;
+    background: var(--dx-surface-2); border-style: dashed;
+}
+.qrrs-set-tab.is-locked:hover { transform: none; border-color: var(--dx-border); color: var(--dx-text); }

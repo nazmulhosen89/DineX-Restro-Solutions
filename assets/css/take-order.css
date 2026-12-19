@@ -1122,7 +1122,7 @@
         display: none;
     }
     .qrrs-dashboard-container #cart-list { max-height: none; }
-    .qrrs-dashboard-container .item-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; flex: none; min-height: auto; overflow: visible; padding-bottom: 0; }
+    .qrrs-dashboard-container .item-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important; gap: 14px; flex: none; min-height: auto; overflow: visible; padding-bottom: 0; }
     .qrrs-dashboard-container .item-img { height: 130px; min-height: 130px; }
     .qrrs-dashboard-container .selection-card { width: min(680px, 92%); }
     .qrrs-dashboard-container #step-table { width: min(880px, 94vw) !important; max-width: 96vw !important; }

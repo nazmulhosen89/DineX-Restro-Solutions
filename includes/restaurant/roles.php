@@ -335,6 +335,7 @@ function qrrs_default_roles() {
 
 function qrrs_roles_get( $restaurant_id ) {
     $list = get_option( 'qrrs_roles_' . intval( $restaurant_id ), null );
+    $__saved_opt = is_array( $list ) ? $list : [];
     if ( ! is_array( $list ) ) {
         $list = qrrs_default_roles();
     }
@@ -348,12 +349,13 @@ function qrrs_roles_get( $restaurant_id ) {
     }
     $parent_map = qrrs_menu_parent_map();
     foreach ( $list as &$role ) {
-        $menus = array_map( 'sanitize_key', (array) ( $role['menus'] ?? [] ) );
+        $__is_saved = in_array( (string) ( $role['key'] ?? '' ), array_map( static function ( $x ) { return (string) ( $x['key'] ?? '' ); }, $__saved_opt ), true );
+        $menus = qrrs_repair_menu_keys( array_map( 'qrrs_clean_menu_key', (array) ( $role['menus'] ?? [] ) ) );
         foreach ( array_unique( array_values( $parent_map ) ) as $parent ) {
             $children = array_keys( array_filter( $parent_map, static function ( $mapped_parent ) use ( $parent ) {
                 return $mapped_parent === $parent;
             } ) );
-            if ( in_array( $parent, $menus, true ) ) {
+            if ( ! $__is_saved && in_array( $parent, $menus, true ) ) {
                 foreach ( $children as $child ) {
                     if ( ! in_array( $child, qrrs_protected_menu_keys(), true ) ) {
                         $menus[] = $child;
@@ -454,7 +456,7 @@ function qrrs_user_role_key( $user ) {
 }
 
 function qrrs_user_can_menu_at_restaurant( $menu_key, $restaurant_id, $user_id = 0 ) {
-    $menu_key = sanitize_key( $menu_key );
+    $menu_key = qrrs_clean_menu_key( $menu_key );   // keeps the dot, e.g. settings.staff
     $user_id  = absint( $user_id ) ?: get_current_user_id();
     if ( in_array( $menu_key, qrrs_protected_menu_keys(), true ) || 'license' === $menu_key ) {
         return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin( $user_id );
@@ -481,8 +483,25 @@ function qrrs_user_can_action_at_restaurant( $action, $restaurant_id, $user_id =
 }
 
 function qrrs_role_has_menu( $role, $menu_key ) {
-    $menus = array_map( 'sanitize_key', (array) ( $role['menus'] ?? [] ) );
+    $menus = qrrs_repair_menu_keys( array_map( 'qrrs_clean_menu_key', (array) ( $role['menus'] ?? [] ) ) );
     return in_array( $menu_key, $menus, true );
+}
+
+/** Old saved roles have menu keys without their dot (settingsstaff). This puts the dot back, so old saves keep working. */
+function qrrs_repair_menu_keys( $keys ) {
+    $catalog = array_keys( qrrs_menu_catalog() );
+    $by_flat = [];
+    foreach ( $catalog as $c ) { $by_flat[ str_replace( '.', '', $c ) ] = $c; }
+    $out = [];
+    foreach ( (array) $keys as $k ) {
+        if ( in_array( $k, $catalog, true ) ) { $out[] = $k; continue; }
+        $out[] = $by_flat[ str_replace( '.', '', $k ) ] ?? $k;
+    }
+    return array_values( array_unique( $out ) );
+}
+/** Cleans a menu key but keeps its dot, so "reports.sales" and "settings.staff" are not broken. */
+function qrrs_clean_menu_key( $value ) {
+    return preg_replace( '/[^a-z0-9_.\-]/', '', strtolower( sanitize_text_field( (string) $value ) ) );
 }
 
 function qrrs_menu_allowed( $tab ) {
@@ -494,7 +513,7 @@ function qrrs_menu_allowed( $tab ) {
     $rid = function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? intval( qrrs_inventory_get_active_restaurant_id() ) : 0;
     if ( qrrs_user_can_menu_at_restaurant( $tab, $rid ) ) return true;
     foreach ( qrrs_menu_parent_map() as $child => $parent ) {
-        if ( $parent === sanitize_key( $tab ) && qrrs_user_can_menu_at_restaurant( $child, $rid ) ) return true;
+        if ( $parent === qrrs_clean_menu_key( $tab ) && qrrs_user_can_menu_at_restaurant( $child, $rid ) ) return true;
     }
     return false;
 }
@@ -595,7 +614,7 @@ add_action( 'admin_post_qrrs_role_save', function () {
         wp_die( 'Only the Project Super Admin can create or assign administrator login types.' );
     }
 
-    $menus   = array_values( array_diff( array_intersect( array_map( 'sanitize_key', (array) ( $_POST['menus'] ?? [] ) ), array_keys( qrrs_menu_catalog() ) ), qrrs_protected_menu_keys() ) );
+    $menus   = array_values( array_diff( array_intersect( qrrs_repair_menu_keys( array_map( 'qrrs_clean_menu_key', (array) ( $_POST['menus'] ?? [] ) ) ), array_keys( qrrs_menu_catalog() ) ), qrrs_protected_menu_keys() ) );
     $active  = ! empty( $_POST['active'] ) ? 1 : 0;
     $actions = array_values( array_intersect( array_map( static function ( $action ) {
         return preg_replace( '/[^a-z0-9_.-]/', '', strtolower( sanitize_text_field( wp_unslash( (string) $action ) ) ) );
@@ -1090,7 +1109,7 @@ function qrrs_roles_render( $restaurant_id ) {
             $("#rl-submit-role").toggle(!ro);
             $("#rl-drawer-title").text(ro ? "View role" : $("#rl-drawer-title").text());
         }
-        function openDrawer(mode, roleKey) {
+        function rlOpenDrawer(mode, roleKey) {
             $("#rl-drawer-form")[0].reset(); $("#rl-drawer-form").find("input, select, textarea, button").prop("disabled", false); $("#rl-submit-role").show();
             $("#rl-drawer-form input[name='menus[]']").prop("checked", false);
             $("#rl-menu-cards input[type='checkbox']").prop("checked", false);
@@ -1130,17 +1149,17 @@ function qrrs_roles_render( $restaurant_id ) {
             setTimeout(function(){ $("#rl_f_name").trigger("focus"); }, 120);
         }
 
-        function closeDrawer() {
+        function rlCloseDrawer() {
             $("#rl-drawer").removeClass("open");
             $("#rl-scrim").removeClass("show");
         }
 
-        $("#rl-open-add").on("click", function(){ openDrawer("add", ""); });
-        $(".rl-open-edit").on("click", function(){ var ro = $(this).attr("data-readonly") === "1"; openDrawer("edit", $(this).attr("data-role-key")); setDrawerReadonly(ro); });
+        $("#rl-open-add").on("click", function(){ rlOpenDrawer("add", ""); });
+        $(".rl-open-edit").on("click", function(){ var ro = $(this).attr("data-readonly") === "1"; rlOpenDrawer("edit", $(this).attr("data-role-key")); setDrawerReadonly(ro); });
         $("#rl-close-drawer, #rl-cancel-drawer, #rl-scrim").on("click", closeDrawer);
 
         $(document).on("keydown", function(e){
-            if (e.key === "Escape" && $("#rl-drawer").hasClass("open")) closeDrawer();
+            if (e.key === "Escape" && $("#rl-drawer").hasClass("open")) rlCloseDrawer();
         });
 
         $("#rl-login-cards .rl-login-opt").on("click", function(){

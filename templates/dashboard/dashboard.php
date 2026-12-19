@@ -249,6 +249,14 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                     ];
                     echo '<nav class="qrrs-set-tabs" aria-label="Settings sections">';
                     foreach ( $settings_sections as $key => $info ) {
+                        // a section the person has no access to is shown, but locked
+                        $__mk = 'settings.' . $key;
+                        if ( array_key_exists( $__mk, qrrs_menu_catalog() ) && ! qrrs_menu_allowed( $__mk ) ) {
+                            echo '<span class="qrrs-set-tab is-locked" aria-disabled="true" title="No access to this section">'
+                                . '<span class="qrrs-set-tab-ico" aria-hidden="true">🔒</span>'
+                                . '<span class="qrrs-set-tab-txt">' . esc_html( $info[0] ) . '</span></span>';
+                            continue;
+                        }
                         $on   = ( $key === $settings_sub );
                         $href = add_query_arg( [ 'tab' => 'settings', 'set' => $key ], home_url( '/restaurant-dashboard/' ) );
                         echo '<a href="' . esc_url( $href ) . '" class="qrrs-set-tab' . ( $on ? ' is-active' : '' ) . '"' . ( $on ? ' aria-current="page"' : '' ) . '>'
