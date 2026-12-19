@@ -1,9 +1,14 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-if ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) {
-    wp_die( 'You are not allowed to manage restaurants.' );
+// what this person may do here comes from the role's ticks: "Create, edit, or delete outlets"
+if ( ! function_exists( 'qrrs_rc_notice' ) ) {
+    function qrrs_rc_notice( $msg ) {
+        echo "<div class='qrrs-toast error'>" . esc_html( $msg ) . "</div>";
+    }
 }
+$__rc_rid     = function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? intval( qrrs_inventory_get_active_restaurant_id() ) : 0;
+$__can_manage = function_exists( 'qrrs_user_can_action_at_restaurant' ) && qrrs_user_can_action_at_restaurant( 'restaurant.manage', $__rc_rid );
 
 $css_rel_path = 'assets/css/rest-creat-pro.css';
 if ( defined( 'QRRS_PLUGIN_DIR' ) && defined( 'QRRS_PLUGIN_URL' ) && file_exists( QRRS_PLUGIN_DIR . $css_rel_path ) ) {
@@ -42,12 +47,12 @@ function qrrs_rcp_initials( $name ) {
 }
 
 // 1. Delete
-if ( isset( $_GET['action'] ) && 'delete' === sanitize_key( wp_unslash( $_GET['action'] ) ) && isset( $_GET['id'] ) ) {
-    if ( ! qrrs_is_developer_admin() ) wp_die( 'Only the project administrator can delete restaurants.' );
+if ( isset( $_GET['action'] ) && 'delete' === sanitize_key( wp_unslash( $_GET['action'] ) ) && isset( $_GET['id'] ) && $__can_manage ) {
+    if ( ! $__can_manage ) { qrrs_rc_notice( 'Only the project administrator can delete restaurants.' ); return; }
     $delete_id = absint( $_GET['id'] );
     check_admin_referer( 'qrrs_delete_restaurant_' . $delete_id );
     if ( ! $delete_id || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $delete_id ) ) {
-        wp_die( 'You cannot delete this restaurant.' );
+        { qrrs_rc_notice( 'You cannot delete this restaurant.' ); return; }
     }
     if ( function_exists( 'qrrs_delete_restaurant' ) && qrrs_delete_restaurant( $delete_id ) ) {
         echo "<div class='qrrs-toast success'>Restaurant deleted successfully!</div>";
@@ -56,11 +61,11 @@ if ( isset( $_GET['action'] ) && 'delete' === sanitize_key( wp_unslash( $_GET['a
 
 // 2. Toggle Status (Active / Inactive) - Direct DB update for reliable switching
 if ( isset( $_POST['qrrs_toggle_status'], $_POST['toggle_res_id'], $_POST['new_status'] ) ) {
-    if ( ! qrrs_is_developer_admin() ) wp_die( 'Only the project administrator can change restaurant status.' );
+    if ( ! $__can_manage ) { qrrs_rc_notice( 'Only the project administrator can change restaurant status.' ); return; }
     $tid     = absint( $_POST['toggle_res_id'] );
     check_admin_referer( 'qrrs_toggle_restaurant_' . $tid );
     if ( ! $tid || ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $tid ) ) {
-        wp_die( 'You cannot change this restaurant.' );
+        { qrrs_rc_notice( 'You cannot change this restaurant.' ); return; }
     }
     $nstat   = 'inactive' === sanitize_key( wp_unslash( $_POST['new_status'] ) ) ? 'inactive' : 'active';
     $res_tbl = $wpdb->prefix . 'qrrs_restaurants';
@@ -87,11 +92,11 @@ if ( isset( $_POST['qrrs_toggle_status'], $_POST['toggle_res_id'], $_POST['new_s
 $edit_mode = false;
 $res_data  = null;
 if ( isset( $_GET['action'] ) && 'edit' === $_GET['action'] && isset( $_GET['id'] ) ) {
-    if ( ! qrrs_is_developer_admin() ) wp_die( 'Only the project administrator can edit restaurants.' );
+    if ( ! $__can_manage ) { qrrs_rc_notice( 'Only the project administrator can edit restaurants.' ); return; }
     $edit_mode = true;
     $edit_id   = absint( $_GET['id'] );
     if ( ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $edit_id ) ) {
-        wp_die( 'You cannot edit this restaurant.' );
+        { qrrs_rc_notice( 'You cannot edit this restaurant.' ); return; }
     }
     $res_data  = function_exists( 'qrrs_get_restaurant' ) ? qrrs_get_restaurant( $edit_id ) : null;
 }
@@ -99,11 +104,11 @@ if ( isset( $_GET['action'] ) && 'edit' === $_GET['action'] && isset( $_GET['id'
 // 3. Save / Update
 if ( isset( $_POST['save_restaurant'] ) ) {
     check_admin_referer( 'qrrs_save_restaurant' );
-    if ( ! qrrs_is_developer_admin() ) wp_die( 'Only the project administrator can manage restaurants.' );
+    if ( ! $__can_manage ) { qrrs_rc_notice( 'Only the project administrator can manage restaurants.' ); return; }
     $post_id = absint( $_POST['edit_res_id'] ?? 0 );
     if ( $post_id > 0 && function_exists( 'qrrs_update_restaurant_settings' ) ) {
         if ( ! function_exists( 'qrrs_user_can_use_restaurant' ) || ! qrrs_user_can_use_restaurant( $post_id ) ) {
-            wp_die( 'You cannot edit this restaurant.' );
+            { qrrs_rc_notice( 'You cannot edit this restaurant.' ); return; }
         }
         $updated = qrrs_update_restaurant_settings( $post_id, $_POST );
         if ( $updated ) {
@@ -119,8 +124,10 @@ if ( isset( $_POST['save_restaurant'] ) ) {
     } else {
         if ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_limit_reached( 'restaurants' ) ) {
             echo "<div class='qrrs-toast error'>Free version allows only 1 restaurant. Upgrade to Pro to add more restaurants.</div>";
-        } elseif ( ! qrrs_is_developer_admin() ) {
+        } elseif ( ! $__can_manage ) {
             echo "<div class='qrrs-toast error'>Only the project administrator can create a restaurant.</div>";
+        } elseif ( ! $__can_manage ) {
+            echo "<div class='qrrs-toast error'>Only the WordPress administrator can create a restaurant.</div>";
         } elseif ( function_exists( 'qrrs_create_restaurant' ) ) {
             $res_id = qrrs_create_restaurant( $_POST );
             if ( $res_id ) {
@@ -158,7 +165,7 @@ $limit_reached = ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_lim
             <p class="qrrs-rcp-subtitle">Manage every outlet, its kitchen setup, tax and billing details.</p>
         </div>
 
-        <?php if ( qrrs_is_developer_admin() ) : ?><button
+        <?php if ( $__can_manage ) : ?><button
             type="button"
             class="qrrs-rcp-btn qrrs-rcp-btn--primary"
             id="qrrs-open-add-modal"

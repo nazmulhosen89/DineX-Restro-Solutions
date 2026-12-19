@@ -94,7 +94,7 @@ function qrrs_is_project_admin( $uid = 0 ) {
 }
 
 function qrrs_protected_menu_keys() {
-    return [ 'settings.license', 'settings.restaurants', 'restaurants', 'license', 'backup' ];
+    return [];   // nothing is locked: each role has exactly the menus ticked for it
 }
 
 function qrrs_menu_role_defaults( $base ) {
@@ -458,7 +458,7 @@ function qrrs_user_role_key( $user ) {
 function qrrs_user_can_menu_at_restaurant( $menu_key, $restaurant_id, $user_id = 0 ) {
     $menu_key = qrrs_clean_menu_key( $menu_key );   // keeps the dot, e.g. settings.staff
     $user_id  = absint( $user_id ) ?: get_current_user_id();
-    if ( in_array( $menu_key, qrrs_protected_menu_keys(), true ) || 'license' === $menu_key ) {
+    if ( in_array( $menu_key, qrrs_protected_menu_keys(), true ) ) {
         return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin( $user_id );
     }
     if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin( $user_id ) ) return true;
@@ -506,7 +506,7 @@ function qrrs_clean_menu_key( $value ) {
 
 function qrrs_menu_allowed( $tab ) {
     if ( ! is_user_logged_in() ) return false;
-    if ( in_array( $tab, qrrs_protected_menu_keys(), true ) || 'license' === $tab ) {
+    if ( in_array( $tab, qrrs_protected_menu_keys(), true ) ) {
         return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
     }
     if ( function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin() ) return true;
@@ -521,9 +521,6 @@ function qrrs_menu_allowed( $tab ) {
 function qrrs_tab_allowed( $tab ) {
     if ( 'denied' === $tab ) return true;
     if ( in_array( $tab, [ 'profile', 'attendance' ], true ) ) return qrrs_menu_allowed( $tab );
-    if ( in_array( $tab, [ 'restaurants', 'license', 'backup' ], true ) ) {
-        return function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin();
-    }
     $settings_permissions = [
         'add-staff'       => 'settings.staff',
         'online-settings' => 'settings.online',
@@ -532,6 +529,8 @@ function qrrs_tab_allowed( $tab ) {
         'services'        => 'settings.services',
         'setup'           => 'settings.setup',
         'menu-import'     => 'settings.menu-import',
+        'restaurants'     => 'settings.restaurants',
+        'license'         => 'settings.license',
     ];
     if ( isset( $settings_permissions[ $tab ] ) ) return qrrs_menu_allowed( $settings_permissions[ $tab ] );
     if ( 'closing' === $tab ) return qrrs_menu_allowed( 'accounts.closing' );
@@ -1156,7 +1155,7 @@ function qrrs_roles_render( $restaurant_id ) {
 
         $("#rl-open-add").on("click", function(){ rlOpenDrawer("add", ""); });
         $(".rl-open-edit").on("click", function(){ var ro = $(this).attr("data-readonly") === "1"; rlOpenDrawer("edit", $(this).attr("data-role-key")); setDrawerReadonly(ro); });
-        $("#rl-close-drawer, #rl-cancel-drawer, #rl-scrim").on("click", closeDrawer);
+        $("#rl-close-drawer, #rl-cancel-drawer, #rl-scrim").on("click", rlCloseDrawer);
 
         $(document).on("keydown", function(e){
             if (e.key === "Escape" && $("#rl-drawer").hasClass("open")) rlCloseDrawer();

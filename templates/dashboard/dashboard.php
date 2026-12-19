@@ -98,18 +98,15 @@ $settings_sections = [
     'menu-import' => [ 'Menu import',     'menu-import' ],
     'license'     => [ 'License',         'license' ],
 ];
-if ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) {
-    unset( $settings_sections['restaurants'] );
-    unset( $settings_sections['license'] );
-}
+// every section stays in the list; a section the person may not use is shown locked, not removed
+$__locked_sec = [];
 foreach ( $settings_sections as $__settings_key => $__settings_info ) {
-    if ( function_exists( 'qrrs_tab_allowed' ) && ! qrrs_tab_allowed( $__settings_info[1] ) ) unset( $settings_sections[ $__settings_key ] );
+    $__locked_sec[ $__settings_key ] = function_exists( 'qrrs_tab_allowed' ) ? ! qrrs_tab_allowed( $__settings_info[1] ) : false;
 }
+$__open_keys = array_keys( array_filter( $__locked_sec, static function ( $l ) { return ! $l; } ) );
 if ( 'settings' === $current_tab && qrrs_menu_allowed( 'settings' ) ) {
     $is_settings  = true;
-    $default_settings_section = function_exists( 'qrrs_is_developer_admin' ) && qrrs_is_developer_admin()
-        ? 'restaurants'
-        : ( isset( $settings_sections['staff'] ) ? 'staff' : ( array_key_first( $settings_sections ) ?: '' ) );
+    $default_settings_section = $__open_keys[0] ?? ( array_key_first( $settings_sections ) ?: '' );
     $settings_sub = isset( $_GET['set'] ) ? sanitize_key( $_GET['set'] ) : $default_settings_section;
     if ( ! isset( $settings_sections[ $settings_sub ] ) ) $settings_sub = $default_settings_section;
     if ( isset( $settings_sections[ $settings_sub ] ) ) $current_tab = $settings_sections[ $settings_sub ][1];
@@ -251,7 +248,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                     foreach ( $settings_sections as $key => $info ) {
                         // a section the person has no access to is shown, but locked
                         $__mk = 'settings.' . $key;
-                        if ( array_key_exists( $__mk, qrrs_menu_catalog() ) && ! qrrs_menu_allowed( $__mk ) ) {
+                        if ( ! empty( $__locked_sec[ $key ] ) ) {
                             echo '<span class="qrrs-set-tab is-locked" aria-disabled="true" title="No access to this section">'
                                 . '<span class="qrrs-set-tab-ico" aria-hidden="true">🔒</span>'
                                 . '<span class="qrrs-set-tab-txt">' . esc_html( $info[0] ) . '</span></span>';
@@ -300,7 +297,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                         echo "<div style='padding:40px; text-align:center;'><h3>You do not have access to this section.</h3><p>Ask the restaurant admin to give your role access.</p></div>";
                         break;
                     case 'restaurants':
-                        if ( ! qrrs_is_developer_admin() ) { QRRS_Auth::is_admin_only(); }
+                        // access is decided by the role's ticks (checked at the top of this page)
                         include QRRS_PATH . 'includes/restaurant/restaurant-create.php';
                         break;
                     case 'add-staff':
@@ -367,7 +364,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                         qrrs_crm_render( qrrs_inventory_get_active_restaurant_id(), qrrs_can( 'crm.manage' ), qrrs_menu_allowed( 'crm' ) );
                         break;
                     case 'license':
-                        if ( ! qrrs_is_developer_admin() ) { QRRS_Auth::is_admin_only(); }
+                        // access is decided by the role's ticks (checked at the top of this page)
                         qrrs_render_license_page();
                         break;
                     default:
