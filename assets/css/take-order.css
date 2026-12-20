@@ -1279,7 +1279,7 @@ html body:has(.qrrs-dashboard-container .pos-wrapper) {
 }
 
 .qrrs-dashboard-container:has(.pos-wrapper) {
-    min-height: 0 !important;
+    /* min-height: 0 !important; */
     height: auto !important;
     padding-bottom: 0 !important;
     overflow: visible !important;
