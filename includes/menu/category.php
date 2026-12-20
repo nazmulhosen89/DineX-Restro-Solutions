@@ -234,7 +234,7 @@ $categories = $wpdb->get_results(
                                         </a>
                                     </div>
                                 <?php else : ?>
-                                    <span class="qrrs-cat-view-only">View only</span>
+                                    <span class="qrrs-cat-view-only qrrs-lock" title="Locked for your role">🔒</span>
                                 <?php endif; ?>
                             </td>
                         </tr>
