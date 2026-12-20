@@ -49,8 +49,8 @@ if ( isset( $_GET['action'] ) && 'delete' === $_GET['action'] && isset( $_GET['i
     if ( ! $target_user || in_array( 'administrator', (array) $target_user->roles, true ) ) {
         wp_die( 'WordPress administrator accounts cannot be removed from restaurant staff.' );
     }
-    if ( ! empty( array_intersect( [ 'qr_restaurant_admin', 'qr_outlet_admin' ], (array) $target_user->roles ) ) && ( ! qrrs_is_project_admin() ) ) {
-        wp_die( 'Only the Project Super Admin can remove administrator accounts.' );
+    if ( ! qrrs_can_manage_admin_account( (array) $target_user->roles, intval( qrrs_inventory_get_active_restaurant_id() ) ) ) {
+        echo "<div class='qrrs-toast error'>Only the WordPress administrator can remove a restaurant admin account.</div>"; return;
     }
     if ( function_exists( 'qrrs_audit' ) ) {
         qrrs_audit( 'staff_removed', 'user', (int) $uid_to_delete, [], 0 );
@@ -74,8 +74,8 @@ if ( isset( $_GET['action'] ) && 'edit' === $_GET['action'] && isset( $_GET['id'
     if ( ! $staff_data || in_array( 'administrator', (array) $staff_data->roles, true ) ) {
         wp_die( 'WordPress administrator accounts cannot be managed from restaurant staff.' );
     }
-    if ( ! empty( array_intersect( [ 'qr_restaurant_admin', 'qr_outlet_admin' ], (array) $staff_data->roles ) ) && ( ! qrrs_is_project_admin() ) ) {
-        wp_die( 'Only the Project Super Admin can manage administrator accounts.' );
+    if ( ! qrrs_can_manage_admin_account( (array) $staff_data->roles, intval( qrrs_inventory_get_active_restaurant_id() ) ) ) {
+        echo "<div class='qrrs-toast error'>Only the WordPress administrator can change a restaurant admin account.</div>"; return;
     }
 }
 
@@ -101,9 +101,13 @@ if ( isset( $_POST['save_staff'] ) ) {
     if ( ! $selected_role || ( empty( $selected_role['active'] ) && ( ! $edit_mode || $role_key !== (string) get_user_meta( $sid, 'qrrs_role_key', true ) ) ) ) {
         wp_die( 'Select an active role for this outlet.' );
     }
-    // Only the Project Super Admin can create, assign, or modify either admin login type.
-    if ( $is_admin_login && ! $is_project_admin ) {
-        wp_die( 'Only the Project Super Admin can assign administrator login types.' );
+    // A restaurant admin login is created by the WordPress administrator only.
+    // An outlet admin login needs the "Create or reassign admin accounts" tick (or a restaurant admin / WordPress administrator).
+    if ( 'qr_restaurant_admin' === $staff_role && ! qrrs_user_is_wp_admin() ) {
+        echo "<div class='qrrs-toast error'>Only the WordPress administrator can create a restaurant admin account.</div>"; return;
+    }
+    if ( 'qr_outlet_admin' === $staff_role && ! ( qrrs_user_is_wp_admin() || qrrs_user_is_restaurant_admin() || qrrs_user_can_action_at_restaurant( 'staff.admin_accounts', $restaurant_id ) ) ) {
+        echo "<div class='qrrs-toast error'>You are not allowed to assign outlet admin accounts.</div>"; return;
     }
     $admin_restaurant_ids = [];
     if ( $is_admin_login ) {
