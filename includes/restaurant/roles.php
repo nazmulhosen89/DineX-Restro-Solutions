@@ -580,13 +580,38 @@ function qrrs_user_can_manage_roles( $rid ) {
     if ( in_array( 'qr_restaurant_admin', (array) wp_get_current_user()->roles, true ) ) return true;
     return qrrs_user_can_menu_at_restaurant( 'settings.roles', $rid ) && qrrs_user_can_action_at_restaurant( 'settings.roles', $rid );
 }
+/** WordPress administrator: full access, no ticks needed. */
+function qrrs_user_is_wp_admin( $uid = 0 ) {
+    $uid = absint( $uid ) ?: get_current_user_id();
+    return $uid && user_can( $uid, 'administrator' );
+}
+/** Restaurant admin role: the project admin that runs the whole project without WP-admin access. */
+function qrrs_user_is_restaurant_admin( $uid = 0 ) {
+    $uid = absint( $uid ) ?: get_current_user_id();
+    $u   = $uid ? get_userdata( $uid ) : null;
+    return $u && in_array( 'qr_restaurant_admin', (array) $u->roles, true );
+}
+/** May the current user change a staff account that has these WordPress roles? Restaurant admin accounts: WordPress administrator only. */
+function qrrs_can_manage_admin_account( $roles, $rid ) {
+    if ( qrrs_user_is_wp_admin() ) return true;
+    $roles = (array) $roles;
+    if ( in_array( 'qr_restaurant_admin', $roles, true ) ) return false;
+    if ( in_array( 'qr_outlet_admin', $roles, true ) ) {
+        return qrrs_user_is_restaurant_admin() || qrrs_user_can_action_at_restaurant( 'staff.admin_accounts', $rid );
+    }
+    return true;
+}
+
 function qrrs_user_can_edit_role( $row, $rid ) {
     if ( user_can( get_current_user_id(), 'administrator' ) ) return true;
+    // the Restaurant admin role itself: only the WordPress administrator edits it
+    if ( 'qr_restaurant_admin' === ( $row['base'] ?? '' ) || 'qr_restaurant_admin' === ( $row['key'] ?? '' ) ) return false;
     if ( ! qrrs_user_can_manage_roles( $rid ) ) return false;
     return qrrs_user_role_rank() > qrrs_role_rank_of_base( $row['base'] ?? ( $row['key'] ?? '' ) );
 }
 function qrrs_user_can_add_role( $base, $rid ) {
     if ( user_can( get_current_user_id(), 'administrator' ) ) return true;
+    if ( 'qr_restaurant_admin' === $base ) return false;   // a restaurant admin is created by the WordPress administrator only
     if ( ! qrrs_user_can_manage_roles( $rid ) ) return false;
     return qrrs_user_role_rank() > qrrs_role_rank_of_base( $base );
 }
