@@ -277,7 +277,7 @@ $items = $wpdb->get_results(
                                         Edit
                                     </button>
                                 <?php else : ?>
-                                    <span class="qrrs-itm-meta">View only</span>
+                                    <span class="qrrs-itm-meta qrrs-lock" title="Locked for your role">🔒</span>
                                 <?php endif; ?>
                             </td>
                         </tr>
