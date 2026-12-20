@@ -33,7 +33,7 @@ add_action( 'admin_post_qrrs_setup_save', function () {
     $step = intval( $_POST['step'] ?? 1 );
     $back = fn( $n, $ok = 1 ) => add_query_arg( [ 'tab' => 'settings', 'set' => 'setup', 'step' => $n, 'ok' => $ok ], home_url( '/restaurant-dashboard/' ) );
     if ( $rid <= 0 || ! qrrs_user_can_use_restaurant( $rid )
-        || ( ! qrrs_is_developer_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.setup', $rid ) || ! qrrs_user_can_action_at_restaurant( 'settings.setup', $rid ) ) ) ) {
+        || ( ! ( ! qrrs_user_can_menu_at_restaurant( 'settings.setup', $rid ) || ! qrrs_user_can_action_at_restaurant( 'settings.setup', $rid ) ) ) ) {
         wp_safe_redirect( $back( 1, 0 ) );
         exit;
     }

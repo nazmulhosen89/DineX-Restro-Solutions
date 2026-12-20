@@ -96,7 +96,7 @@ add_action( 'admin_post_qrrs_svc_save', function () {
     $cat     = qrrs_svc_catalog();
     $back    = add_query_arg( [ 'tab' => 'settings', 'set' => 'services' ], home_url( '/restaurant-dashboard/' ) );
     if ( $rid <= 0 || ! qrrs_user_can_use_restaurant( $rid )
-        || ( ! qrrs_is_developer_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.services', $rid ) || ! qrrs_user_can_action_at_restaurant( 'settings.services', $rid ) ) )
+        || ( ! ( ! qrrs_user_can_menu_at_restaurant( 'settings.services', $rid ) || ! qrrs_user_can_action_at_restaurant( 'settings.services', $rid ) ) )
         || ! isset( $cat[ $service ] ) ) {
         wp_safe_redirect( add_query_arg( 'sv', 'bad', $back ) );
         exit;
@@ -199,7 +199,7 @@ add_action( 'admin_post_qrrs_svc_test', function () {
     $to      = preg_replace( '/[^0-9+]/', '', (string) ( $_POST['to'] ?? '' ) );
     $back    = add_query_arg( [ 'tab' => 'settings', 'set' => 'services' ], home_url( '/restaurant-dashboard/' ) );
     if ( $rid <= 0 || ! qrrs_user_can_use_restaurant( $rid )
-        || ( ! qrrs_is_developer_admin() && ( ! qrrs_user_can_menu_at_restaurant( 'settings.services', $rid ) || ! qrrs_user_can_action_at_restaurant( 'settings.services', $rid ) ) ) ) wp_die( 'You cannot access services for this outlet.' );
+        || ( ! ( ! qrrs_user_can_menu_at_restaurant( 'settings.services', $rid ) || ! qrrs_user_can_action_at_restaurant( 'settings.services', $rid ) ) ) ) wp_die( 'You cannot access services for this outlet.' );
     if ( $to === '' ) {
         wp_safe_redirect( add_query_arg( [ 'sv' => 'test_bad' ], $back ) );
         exit;

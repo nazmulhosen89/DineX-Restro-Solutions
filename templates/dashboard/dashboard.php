@@ -118,7 +118,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
 
 <div class="qrrs-dashboard-container" data-qrrs-partial-root data-qrrs-panel-selector=".qrrs-main-content" data-qrrs-nav-sync=".qrrs-sidebar ul" data-qrrs-header-sync=".qrrs-header .header-left h1" data-qrrs-select-sync="qrrs-restaurant-switch">
     
-    <?php if ( qrrs_is_developer_admin() && $license['days_left'] <= 15 && $license['days_left'] > 0 ) : ?>
+    <?php if ( qrrs_menu_allowed( 'settings.license' ) && $license['days_left'] <= 15 && $license['days_left'] > 0 ) : ?>
         <div class="qrrs-license-popup-fixed">
             <div class="qrrs-popup-inner">
                 <div class="qrrs-popup-icon">
@@ -173,7 +173,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                 <div id="user-dropdown" class="qrrs-dropdown-menu" style="display:none; position:absolute; right:0; top:100%; background:#fff; border:1px solid #ddd; border-radius:8px; box-shadow:0 10px 15px rgba(0,0,0,0.1); width:200px; z-index:9999;">
                     <?php if ( qrrs_menu_allowed( 'profile' ) ) : ?><a href="?tab=profile" class="dropdown-item" style="display:block; padding:10px 15px; text-decoration:none; color:#333; border-bottom:1px solid #eee;">👤 My Profile</a><?php endif; ?>
                     <?php if ( qrrs_menu_allowed( 'attendance' ) ) : ?><a href="?tab=attendance" class="dropdown-item" style="display:block; padding:10px 15px; text-decoration:none; color:#333; border-bottom:1px solid #eee;">🕒 Attendance</a><?php endif; ?>
-                    <?php if ( qrrs_is_developer_admin() ) : ?>
+                    <?php if ( qrrs_menu_allowed( 'settings.license' ) ) : ?>
                         <a href="?tab=license" class="dropdown-item" style="display:block; padding:10px 15px; text-decoration:none; color:#333; border-bottom:1px solid #eee;">License Info</a>
                     <?php endif; ?>
                     <a href="<?php echo wp_logout_url(home_url('/restaurant-login/')); ?>" class="dropdown-item logout" style="display:block; padding:10px 15px; text-decoration:none; color:#d9534f;">👋 Logout</a>
@@ -301,7 +301,7 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                         include QRRS_PATH . 'includes/restaurant/restaurant-create.php';
                         break;
                     case 'add-staff':
-                        if ( ! qrrs_is_developer_admin() && ! qrrs_menu_allowed( 'settings.staff' ) ) { QRRS_Auth::is_admin_only(); }
+                        // staff: access comes from the role's ticks (checked at the top of this page)
                         include QRRS_PATH . 'includes/restaurant/add-staff.php';
                         break;
                     case 'audit':
@@ -356,9 +356,9 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                         }
                         break;
                     case 'online-settings':
-                        if ( ! qrrs_is_developer_admin() && ! qrrs_menu_allowed( 'settings.online' ) ) { QRRS_Auth::is_admin_only(); }
+                        // online: access comes from the role's ticks (checked at the top of this page)
                         require_once QRRS_PATH . 'includes/restaurant/online-settings.php';
-                        qrrs_online_render( qrrs_inventory_get_active_restaurant_id(), qrrs_is_developer_admin() || qrrs_can( 'settings.online.manage' ) );
+                        qrrs_online_render( qrrs_inventory_get_active_restaurant_id(), qrrs_can( 'settings.online.manage' ) );
                         break;
                     case 'crm':
                         qrrs_crm_render( qrrs_inventory_get_active_restaurant_id(), qrrs_can( 'crm.manage' ), qrrs_menu_allowed( 'crm' ) );

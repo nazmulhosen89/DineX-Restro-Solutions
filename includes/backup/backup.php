@@ -26,7 +26,7 @@ function qrrs_backup_options() {
 }
 
 add_action( 'admin_post_qrrs_backup_export', function () {
-    if ( ! is_user_logged_in() || ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) {
+    if ( ! is_user_logged_in() || ! qrrs_can( 'system.backup' ) ) {
         wp_die( 'Only the administrator can download a backup.' );
     }
     check_admin_referer( 'qrrs_backup_export' );
@@ -56,7 +56,7 @@ add_action( 'admin_post_qrrs_backup_export', function () {
 } );
 
 function qrrs_backup_render() {
-    if ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) {
+    if ( ! qrrs_can( 'system.backup' ) ) {
         echo '<div class="qrrs-bkp-page"><div class="qrrs-bkp-card">Backup is for the administrator only.</div></div>';
         return;
     }
