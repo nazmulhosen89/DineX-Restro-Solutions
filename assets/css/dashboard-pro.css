@@ -393,7 +393,6 @@
 
 
 
-
 /* ==========================================================================
    SETTINGS TAB BAR (Restaurants, Staff, Online & Delivery, ...).
    Paste at the END of dashboard-pro.css (or enqueue this file after it).
@@ -496,3 +495,11 @@
    ========================================================================== */
 .qrrs-ro-area { position: relative; opacity: .6; }
 .qrrs-ro-area * { pointer-events: none !important; cursor: not-allowed !important; }
+
+/* A report the person may not open: shown dimmed, not clickable. */
+.report-card.is-locked {
+    opacity: .45 !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+    filter: grayscale(.35);
+}
