@@ -998,13 +998,21 @@
    A TICK THE PERSON MAY NOT CHANGE: shown dimmed, with a "not allowed" cursor,
    and it cannot be ticked. Applies to menus, tabs and actions in the editor.
    ========================================================================== */
-#rl-drawer-form label:has(> input[type="checkbox"]:disabled),
-#rl-menu-cards label:has(> input[type="checkbox"]:disabled) {
+#rl-drawer-form label:has(input[type="checkbox"]:disabled),
+#rl-menu-cards label:has(input[type="checkbox"]:disabled) {
     opacity: .45;
     cursor: not-allowed;
     filter: grayscale(.35);
 }
-#rl-drawer-form label:has(> input[type="checkbox"]:disabled) input,
-#rl-menu-cards label:has(> input[type="checkbox"]:disabled) input {
+#rl-drawer-form label:has(input[type="checkbox"]:disabled) input,
+#rl-menu-cards label:has(input[type="checkbox"]:disabled) input {
     pointer-events: none;
 }
+
+/* A tick the person may not change: dimmed, not clickable (set in the markup). */
+.rl-locked, .rl-act-item.is-locked {
+    opacity: .45 !important;
+    cursor: not-allowed !important;
+    filter: grayscale(.35);
+}
+.rl-locked input, .rl-act-item.is-locked input { pointer-events: none; }
