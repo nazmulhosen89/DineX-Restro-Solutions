@@ -993,3 +993,18 @@
     color: var(--rl-text);
     border-color: var(--rl-border-strong);
 }
+
+/* ==========================================================================
+   A TICK THE PERSON MAY NOT CHANGE: shown dimmed, with a "not allowed" cursor,
+   and it cannot be ticked. Applies to menus, tabs and actions in the editor.
+   ========================================================================== */
+#rl-drawer-form label:has(> input[type="checkbox"]:disabled),
+#rl-menu-cards label:has(> input[type="checkbox"]:disabled) {
+    opacity: .45;
+    cursor: not-allowed;
+    filter: grayscale(.35);
+}
+#rl-drawer-form label:has(> input[type="checkbox"]:disabled) input,
+#rl-menu-cards label:has(> input[type="checkbox"]:disabled) input {
+    pointer-events: none;
+}
