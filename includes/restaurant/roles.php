@@ -260,7 +260,7 @@ function qrrs_action_pills( $selected, $prefix = '' ) {
                 <?php foreach ( $items as $k => $label ) :
                     $on        = in_array( $k, $sel, true );
                     $is_sen    = in_array( $k, $sensitive, true );
-                    $is_locked = in_array( $k, $locked_items, true );
+                    $is_locked = in_array( $k, $locked_items, true ) || ! qrrs_i_can_grant_action( $k );
                     ?>
                     <label class="rl-act-item<?php echo $is_locked ? ' is-locked' : ''; ?>">
                         <span class="rl-act-left">
@@ -1056,7 +1056,7 @@ function qrrs_roles_render( $restaurant_id ) {
                                             if ( ! isset( $cat[ $__ck ] ) ) continue;
                                             $__tab = trim( preg_replace( '/^.*›\s*/u', '', (string) $cat[ $__ck ] ) );
                                             ?>
-                                            <label class="rl-tab-tile" data-menu-key="<?php echo esc_attr( $__ck ); ?>">
+                                            <label class="rl-tab-tile<?php echo ! qrrs_i_can_grant_menu( $__ck ) ? ' rl-locked' : ''; ?>" data-menu-key="<?php echo esc_attr( $__ck ); ?>">
                                                 <input type="checkbox" name="menus[]" value="<?php echo esc_attr( $__ck ); ?>" <?php disabled( ! qrrs_i_can_grant_menu( $__ck ) ); ?>>
                                                 <span><?php echo esc_html( $__tab ); ?></span>
                                             </label>
