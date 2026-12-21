@@ -19,6 +19,7 @@ if ( ! $active_res_id ) {
 $active_res_name = get_qrrs_active_restaurant_name();
 $is_pro = function_exists( 'qrrs_is_pro' ) ? qrrs_is_pro() : true;
 $report_sections = [ 'overview', 'sales', 'orders', 'items', 'kitchen', 'staff', 'payment', 'tax', 'profit' ];
+$__report_all = $report_sections;
 $visible_report_sections = array_values( array_filter( $report_sections, static function ( $section ) {
     return function_exists( 'qrrs_menu_allowed' ) && qrrs_menu_allowed( 'reports.' . $section );
 } ) );
@@ -66,39 +67,39 @@ $pro_only_sections = [ 'overview', 'orders', 'items', 'kitchen', 'staff', 'payme
     </div> -->
 
     <div class="report-nav-grid">
-        <?php if ( in_array( 'overview', $visible_report_sections, true ) ) : ?><div class="report-card <?php echo $default_report_section === 'overview' ? 'active' : ''; ?> <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="overview">
+        <?php if ( in_array( 'overview', $__report_all, true ) ) : ?><div class="report-card <?php echo in_array( 'overview', $visible_report_sections, true ) ? '' : 'is-locked'; ?> <?php echo $default_report_section === 'overview' ? 'active' : ''; ?> <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="overview">
             <div class="card-icon">📊</div>
             <div class="card-info"><h3>Overview <?php echo ! $is_pro ? '<span class="qrrs-pro-badge">Pro</span>' : ''; ?></h3><p>Summary of all</p></div>
         </div><?php endif; ?>
-        <?php if ( in_array( 'sales', $visible_report_sections, true ) ) : ?><div class="report-card <?php echo $default_report_section === 'sales' ? 'active' : ''; ?>" data-target="sales">
+        <?php if ( in_array( 'sales', $__report_all, true ) ) : ?><div class="report-card <?php echo in_array( 'sales', $visible_report_sections, true ) ? '' : 'is-locked'; ?> <?php echo $default_report_section === 'sales' ? 'active' : ''; ?>" data-target="sales">
             <div class="card-icon">💰</div>
             <div class="card-info"><h3>Sales Report</h3><p><?php echo $is_pro ? 'Income & Revenue' : 'Last 30 days'; ?></p></div>
         </div><?php endif; ?>
-        <?php if ( in_array( 'orders', $visible_report_sections, true ) ) : ?><div class="report-card <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="orders">
+        <?php if ( in_array( 'orders', $__report_all, true ) ) : ?><div class="report-card <?php echo in_array( 'orders', $visible_report_sections, true ) ? '' : 'is-locked'; ?> <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="orders">
             <div class="card-icon">🛒</div>
             <div class="card-info"><h3>Order Report <?php echo ! $is_pro ? '<span class="qrrs-pro-badge">Pro</span>' : ''; ?></h3><p>Order Statistics</p></div>
         </div><?php endif; ?>
-        <?php if ( in_array( 'items', $visible_report_sections, true ) ) : ?><div class="report-card" data-target="items">
+        <?php if ( in_array( 'items', $__report_all, true ) ) : ?><div class="report-card <?php echo in_array( 'items', $visible_report_sections, true ) ? '' : 'is-locked'; ?>" data-target="items">
             <div class="card-icon">🍔</div>
             <div class="card-info"><h3>Item Performance</h3><p>Best Sellers</p></div>
         </div><?php endif; ?>
-        <?php if ( in_array( 'kitchen', $visible_report_sections, true ) ) : ?><div class="report-card <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="kitchen">
+        <?php if ( in_array( 'kitchen', $__report_all, true ) ) : ?><div class="report-card <?php echo in_array( 'kitchen', $visible_report_sections, true ) ? '' : 'is-locked'; ?> <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="kitchen">
             <div class="card-icon">🍳</div>
             <div class="card-info"><h3>Kitchen/KOT <?php echo ! $is_pro ? '<span class="qrrs-pro-badge">Pro</span>' : ''; ?></h3><p>Prep Time & Efficiency</p></div>
         </div><?php endif; ?>
-        <?php if ( in_array( 'staff', $visible_report_sections, true ) ) : ?><div class="report-card <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="staff">
+        <?php if ( in_array( 'staff', $__report_all, true ) ) : ?><div class="report-card <?php echo in_array( 'staff', $visible_report_sections, true ) ? '' : 'is-locked'; ?> <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="staff">
             <div class="card-icon">👥</div>
             <div class="card-info"><h3>Staff Report <?php echo ! $is_pro ? '<span class="qrrs-pro-badge">Pro</span>' : ''; ?></h3><p>Performance tracking</p></div>
         </div><?php endif; ?>
-        <?php if ( in_array( 'payment', $visible_report_sections, true ) ) : ?><div class="report-card <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="payment">
+        <?php if ( in_array( 'payment', $__report_all, true ) ) : ?><div class="report-card <?php echo in_array( 'payment', $visible_report_sections, true ) ? '' : 'is-locked'; ?> <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="payment">
             <div class="card-icon">💳</div>
             <div class="card-info"><h3>Payment Report <?php echo ! $is_pro ? '<span class="qrrs-pro-badge">Pro</span>' : ''; ?></h3><p>Method Breakdown</p></div>
         </div><?php endif; ?>
-        <?php if ( in_array( 'profit', $visible_report_sections, true ) ) : ?><div class="report-card <?php echo 'profit' === $default_report_section ? 'active' : ''; ?>" data-target="profit">
+        <?php if ( in_array( 'profit', $__report_all, true ) ) : ?><div class="report-card <?php echo in_array( 'profit', $visible_report_sections, true ) ? '' : 'is-locked'; ?> <?php echo 'profit' === $default_report_section ? 'active' : ''; ?>" data-target="profit">
             <div class="card-icon">📒</div>
             <div class="card-info"><h3>Profit &amp; Loss</h3><p>Expenses, gross and net profit</p></div>
         </div><?php endif; ?>
-        <?php if ( in_array( 'tax', $visible_report_sections, true ) ) : ?><div class="report-card <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="tax">
+        <?php if ( in_array( 'tax', $__report_all, true ) ) : ?><div class="report-card <?php echo in_array( 'tax', $visible_report_sections, true ) ? '' : 'is-locked'; ?> <?php echo ! $is_pro ? 'qrrs-pro-locked' : ''; ?>" data-target="tax">
             <div class="card-icon">📜</div>
             <div class="card-info"><h3>VAT/Service <?php echo ! $is_pro ? '<span class="qrrs-pro-badge">Pro</span>' : ''; ?></h3><p>Tax & Charges</p></div>
         </div><?php endif; ?>
