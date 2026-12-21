@@ -394,7 +394,6 @@
 
 
 
-
 /* ==========================================================================
    SETTINGS TAB BAR (Restaurants, Staff, Online & Delivery, ...).
    Paste at the END of dashboard-pro.css (or enqueue this file after it).
@@ -491,3 +490,9 @@
     background: var(--dx-surface-2); border-style: dashed;
 }
 .qrrs-set-tab.is-locked:hover { transform: none; border-color: var(--dx-border); color: var(--dx-text); }
+
+/* ==========================================================================
+   A PAGE THE PERSON MAY ONLY SEE: everything on it is shown, nothing works.
+   ========================================================================== */
+.qrrs-ro-area { position: relative; opacity: .6; }
+.qrrs-ro-area * { pointer-events: none !important; cursor: not-allowed !important; }

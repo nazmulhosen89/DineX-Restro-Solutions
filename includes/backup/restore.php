@@ -95,7 +95,7 @@ function qrrs_restore_apply( $data ) {
 
 /** Step 1: upload and check. */
 add_action( 'admin_post_qrrs_restore_upload', function () {
-    if ( ! is_user_logged_in() || ! qrrs_can( 'system.backup' ) ) wp_die( 'Only the developer administrator can restore.' );
+    if ( ! is_user_logged_in() || ! qrrs_can_restore() ) wp_die( 'Only the developer administrator can restore.' );
     check_admin_referer( 'qrrs_restore_upload' );
     $back = add_query_arg( [ 'tab' => 'backup' ], home_url( '/restaurant-dashboard/' ) );
     $f    = $_FILES['backup_file'] ?? null;
@@ -123,7 +123,7 @@ add_action( 'admin_post_qrrs_restore_upload', function () {
 
 /** Step 2: confirm, save current data, apply. */
 add_action( 'admin_post_qrrs_restore_run', function () {
-    if ( ! is_user_logged_in() || ! qrrs_can( 'system.backup' ) ) wp_die( 'Only the developer administrator can restore.' );
+    if ( ! is_user_logged_in() || ! qrrs_can_restore() ) wp_die( 'Only the developer administrator can restore.' );
     check_admin_referer( 'qrrs_restore_run' );
     $uid     = get_current_user_id();
     $back    = add_query_arg( [ 'tab' => 'backup' ], home_url( '/restaurant-dashboard/' ) );
@@ -160,7 +160,7 @@ add_action( 'admin_post_qrrs_restore_run', function () {
 
 /** Download a pre-restore backup (name checked against the private folder). */
 add_action( 'admin_post_qrrs_backup_file', function () {
-    if ( ! is_user_logged_in() || ! qrrs_can( 'system.backup' ) ) wp_die( 'Not allowed.' );
+    if ( ! is_user_logged_in() || ! qrrs_can_restore() ) wp_die( 'Not allowed.' );
     check_admin_referer( 'qrrs_backup_file' );
     $name = basename( (string) ( $_GET['file'] ?? '' ) );
     $path = qrrs_private_dir() . '/' . $name;
@@ -174,7 +174,6 @@ add_action( 'admin_post_qrrs_backup_file', function () {
 
 /** Restore section on the Backup page. */
 function qrrs_restore_render() {
-    if ( ! qrrs_can( 'system.backup' ) ) return;
     $uid    = get_current_user_id();
     $status = sanitize_key( $_GET['restore_status'] ?? '' );
     $msgs   = [

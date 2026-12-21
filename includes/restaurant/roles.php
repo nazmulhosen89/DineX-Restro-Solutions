@@ -151,7 +151,8 @@ function qrrs_action_catalog() {
         'CRM'            => [ 'crm.manage' => 'Manage customers and CRM data' ],
         'Settings'       => [ 'settings.online.manage' => 'Change online ordering settings', 'settings.roles' => 'Manage roles and their access', 'settings.services' => 'Change enabled services', 'settings.setup' => 'Run restaurant setup' ],
         'Reports'        => [ 'reports.view' => 'View reports' ],
-        'Project admin'  => [ 'restaurant.manage' => 'Create, edit, or delete outlets', 'staff.admin_accounts' => 'Create or reassign admin accounts', 'system.backup' => 'Back up or restore the project' ],
+        'Project admin'  => [ 'restaurant.manage' => 'Create, edit, or delete outlets', 'staff.admin_accounts' => 'Create or reassign admin accounts', 'system.backup' => 'Back up the project',
+        'system.restore' => 'Restore the project' ],
     ];
 }
 
@@ -170,6 +171,7 @@ function qrrs_sensitive_actions() {
         'staff.admin_accounts',
         'restaurant.manage',
         'system.backup',
+        'system.restore',
         'settings.roles',
         'settings.services',
         'settings.setup',
@@ -262,7 +264,7 @@ function qrrs_action_pills( $selected, $prefix = '' ) {
                     ?>
                     <label class="rl-act-item<?php echo $is_locked ? ' is-locked' : ''; ?>">
                         <span class="rl-act-left">
-                            <input type="checkbox" name="actions[]" value="<?php echo esc_attr( $k ); ?>" <?php checked( $on ); ?> <?php disabled( $is_locked ); ?>>
+                            <input type="checkbox" name="actions[]" value="<?php echo esc_attr( $k ); ?>" <?php checked( $on ); ?> <?php disabled( ! qrrs_i_can_grant_action( $k ) ); ?> <?php disabled( $is_locked ); ?>>
                             <span><?php echo esc_html( $label ); ?><?php echo $is_locked ? ' 🔒' : ''; ?></span>
                         </span>
                         <?php if ( $is_sen ) : ?>
@@ -499,6 +501,32 @@ function qrrs_repair_menu_keys( $keys ) {
     }
     return array_values( array_unique( $out ) );
 }
+/** What the current person may grant or remove, one menu / one action at a time (WordPress administrator: everything). */
+function qrrs_i_can_grant_menu( $key ) {
+    if ( qrrs_user_is_wp_admin() ) return true;
+    return qrrs_menu_allowed( $key );
+}
+function qrrs_i_can_grant_action( $key ) {
+    if ( qrrs_user_is_wp_admin() ) return true;
+    return qrrs_user_can_action_at_restaurant( $key, intval( qrrs_inventory_get_active_restaurant_id() ) );
+}
+/** Keeps the ticks the editor may change, and leaves the others exactly as they were. */
+function qrrs_grant_ceiling( $posted, $existing, $can_fn ) {
+    $posted   = (array) $posted;
+    $existing = (array) $existing;
+    $out      = [];
+    foreach ( array_unique( array_merge( $posted, $existing ) ) as $k ) {
+        $in_posted = in_array( $k, $posted, true );
+        $was       = in_array( $k, $existing, true );
+        if ( call_user_func( $can_fn, $k ) ) {
+            if ( $in_posted ) $out[] = $k;
+        } elseif ( $was ) {
+            $out[] = $k;
+        }
+    }
+    return array_values( array_unique( $out ) );
+}
+
 /** Cleans a menu key but keeps its dot, so "reports.sales" and "settings.staff" are not broken. */
 function qrrs_clean_menu_key( $value ) {
     return preg_replace( '/[^a-z0-9_.\-]/', '', strtolower( sanitize_text_field( (string) $value ) ) );
@@ -592,6 +620,22 @@ function qrrs_user_is_restaurant_admin( $uid = 0 ) {
     return $u && in_array( 'qr_restaurant_admin', (array) $u->roles, true );
 }
 /** May the current user change a staff account that has these WordPress roles? Restaurant admin accounts: WordPress administrator only. */
+/** Restore has its own tick, like backup. */
+function qrrs_can_restore() {
+    return qrrs_can( 'system.restore' );
+}
+
+/** Shows a page the person may not use as read-only: everything inside is disabled, nothing is hidden. */
+function qrrs_render_readonly( $callback, $action ) {
+    $can = qrrs_can( $action );
+    ob_start();
+    call_user_func( $callback );
+    $html = ob_get_clean();
+    if ( $can ) { echo $html; return; }
+    $html = preg_replace( '/<(button|input|select|textarea)\b(?![^>]*\bdisabled\b)/i', '<$1 disabled', $html );
+    echo '<div class="qrrs-ro-area" aria-disabled="true">' . $html . '</div>';
+}
+
 function qrrs_can_manage_admin_account( $roles, $rid ) {
     if ( qrrs_user_is_wp_admin() ) return true;
     $roles = (array) $roles;
@@ -664,6 +708,8 @@ add_action( 'admin_post_qrrs_role_save', function () {
         wp_safe_redirect( add_query_arg( 'rl', 'denied', $back ) );
         exit;
     }
+    $menus   = qrrs_grant_ceiling( $menus, $__existing['menus'] ?? [], 'qrrs_i_can_grant_menu' );
+    $actions = qrrs_grant_ceiling( $actions, $__existing['actions'] ?? [], 'qrrs_i_can_grant_action' );
     $row   = [
         'key'     => $key ?: 'r_' . substr( md5( uniqid( '', true ) ), 0, 8 ),
         'name'    => substr( $name, 0, 60 ),
@@ -881,7 +927,7 @@ function qrrs_roles_render( $restaurant_id ) {
                                 <input type="hidden" name="menus[]" value="<?php echo esc_attr( $m_item ); ?>">
                             <?php endforeach; ?>
                             <?php foreach ( $r_actions as $a_item ) : ?>
-                                <input type="hidden" name="actions[]" value="<?php echo esc_attr( $a_item ); ?>">
+                                <input type="hidden" name="actions[]" value="<?php echo esc_attr( $a_item ); ?>" <?php disabled( ! qrrs_i_can_grant_action( $a_item ) ); ?>>
                             <?php endforeach; ?>
                             <?php wp_nonce_field( 'qrrs_role_save' ); ?>
 
@@ -967,7 +1013,7 @@ function qrrs_roles_render( $restaurant_id ) {
                             ?>
                             <label class="rl-menu-tile<?php echo $menu_locked ? ' is-locked' : ''; ?>" data-menu-key="<?php echo esc_attr( $mk ); ?>">
                                 <span><?php echo esc_html( $ico . ' ' . $ml ); ?><?php echo $menu_locked ? ' 🔒' : ''; ?></span>
-                                <input type="checkbox" name="menus[]" value="<?php echo esc_attr( $mk ); ?>" <?php disabled( $menu_locked ); ?>>
+                                <input type="checkbox" name="menus[]" value="<?php echo esc_attr( $mk ); ?>" <?php disabled( $menu_locked || ! qrrs_i_can_grant_menu( $mk ) ); ?>>
                             </label>
                         <?php endforeach; ?>
                     </div>
@@ -1005,7 +1051,7 @@ function qrrs_roles_render( $restaurant_id ) {
                                             $__tab = trim( preg_replace( '/^.*›\s*/u', '', (string) $cat[ $__ck ] ) );
                                             ?>
                                             <label class="rl-tab-tile" data-menu-key="<?php echo esc_attr( $__ck ); ?>">
-                                                <input type="checkbox" name="menus[]" value="<?php echo esc_attr( $__ck ); ?>">
+                                                <input type="checkbox" name="menus[]" value="<?php echo esc_attr( $__ck ); ?>" <?php disabled( ! qrrs_i_can_grant_menu( $__ck ) ); ?>>
                                                 <span><?php echo esc_html( $__tab ); ?></span>
                                             </label>
                                         <?php endforeach; ?>

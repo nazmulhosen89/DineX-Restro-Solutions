@@ -56,10 +56,6 @@ add_action( 'admin_post_qrrs_backup_export', function () {
 } );
 
 function qrrs_backup_render() {
-    if ( ! qrrs_can( 'system.backup' ) ) {
-        echo '<div class="qrrs-bkp-page"><div class="qrrs-bkp-card">Backup is for the administrator only.</div></div>';
-        return;
-    }
     $tables = qrrs_backup_tables();
     $total  = 0;
     global $wpdb;

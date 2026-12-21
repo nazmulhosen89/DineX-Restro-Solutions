@@ -308,8 +308,8 @@ $nav_qs  = 'tab=' . rawurlencode( $nav_tab ) . ( $nav_set !== '' ? '&set=' . raw
                         if ( function_exists( 'qrrs_audit_render' ) ) { qrrs_audit_render( qrrs_inventory_get_active_restaurant_id() ); }
                         break;
                     case 'backup':
-                        qrrs_backup_render();
-                        if ( function_exists( 'qrrs_restore_render' ) ) { qrrs_restore_render(); }
+                        qrrs_render_readonly( 'qrrs_backup_render', 'system.backup' );
+                        if ( function_exists( 'qrrs_restore_render' ) ) { qrrs_render_readonly( 'qrrs_restore_render', 'system.restore' ); }
                         break;
                     case 'rooms':
                         if ( qrrs_room_service_enabled( qrrs_inventory_get_active_restaurant_id() ) ) {
