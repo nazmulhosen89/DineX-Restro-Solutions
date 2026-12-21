@@ -501,6 +501,12 @@ function qrrs_repair_menu_keys( $keys ) {
     }
     return array_values( array_unique( $out ) );
 }
+/** Can the current person give this login type? Only a level below their own (WordPress administrator: any). */
+function qrrs_i_can_pick_base( $base ) {
+    if ( qrrs_user_is_wp_admin() ) return true;
+    return qrrs_user_role_rank() > qrrs_role_rank_of_base( $base );
+}
+
 /** What the current person may grant or remove, one menu / one action at a time (WordPress administrator: everything). */
 function qrrs_i_can_grant_menu( $key ) {
     if ( qrrs_user_is_wp_admin() ) return true;
@@ -969,7 +975,7 @@ function qrrs_roles_render( $restaurant_id ) {
                     <input type="hidden" name="base" id="rl_f_base" value="qr_waiter">
                     <div class="rl-login-grid" id="rl-login-cards">
                         <?php foreach ( $login_cards as $bk => $card ) : ?>
-                            <button type="button" class="rl-login-opt" data-base="<?php echo esc_attr( $bk ); ?>">
+                            <button type="button" class="rl-login-opt" data-base="<?php echo esc_attr( $bk ); ?>" <?php disabled( ! qrrs_i_can_pick_base( $bk ) ); ?>>
                                 <b><?php echo esc_html( $card['title'] ); ?></b>
                                 <span><?php echo esc_html( $card['sub'] ); ?></span>
                             </button>
@@ -992,12 +998,12 @@ function qrrs_roles_render( $restaurant_id ) {
                 <div>
                     <div class="rl-sec-label">Start from a template</div>
                     <div class="rl-tpl-row">
-                        <button type="button" class="rl-tpl-btn" data-tpl="qr_restaurant_admin">Restaurant admin</button>
-                        <button type="button" class="rl-tpl-btn" data-tpl="qr_outlet_admin">Outlet admin</button>
-                        <button type="button" class="rl-tpl-btn" data-tpl="qr_manager">Manager</button>
-                        <button type="button" class="rl-tpl-btn" data-tpl="qr_waiter">Waiter</button>
-                        <button type="button" class="rl-tpl-btn" data-tpl="qr_cashier">Cashier</button>
-                        <button type="button" class="rl-tpl-btn" data-tpl="qr_kitchen">Kitchen</button>
+                        <button type="button" class="rl-tpl-btn" data-tpl="qr_restaurant_admin" <?php disabled( ! qrrs_i_can_pick_base( 'qr_restaurant_admin' ) ); ?>>Restaurant admin</button>
+                        <button type="button" class="rl-tpl-btn" data-tpl="qr_outlet_admin" <?php disabled( ! qrrs_i_can_pick_base( 'qr_outlet_admin' ) ); ?>>Outlet admin</button>
+                        <button type="button" class="rl-tpl-btn" data-tpl="qr_manager" <?php disabled( ! qrrs_i_can_pick_base( 'qr_manager' ) ); ?>>Manager</button>
+                        <button type="button" class="rl-tpl-btn" data-tpl="qr_waiter" <?php disabled( ! qrrs_i_can_pick_base( 'qr_waiter' ) ); ?>>Waiter</button>
+                        <button type="button" class="rl-tpl-btn" data-tpl="qr_cashier" <?php disabled( ! qrrs_i_can_pick_base( 'qr_cashier' ) ); ?>>Cashier</button>
+                        <button type="button" class="rl-tpl-btn" data-tpl="qr_kitchen" <?php disabled( ! qrrs_i_can_pick_base( 'qr_kitchen' ) ); ?>>Kitchen</button>
                     </div>
                 </div>
 
