@@ -170,6 +170,13 @@ $form_stock_qty    = $is_editing ? (string) ( $edit_item->stock_qty ?? 0 ) : '0'
 $form_track_stock  = ( $form_stock_item > 0 ) ? 'checked' : '';
 
 $can_recipe      = ! function_exists( 'qrrs_can_use_feature' ) || qrrs_can_use_feature( 'recipe' );
+
+// Fixed-rate outlets do not use recipes: the recipe section is hidden for them.
+$__fixed_costing = false;
+if ( $current_res_id ) {
+    $__cm = (string) $wpdb->get_var( $wpdb->prepare( "SELECT costing_mode FROM {$res_table} WHERE id = %d", $current_res_id ) );
+    $__fixed_costing = ( 'fixed' === $__cm );
+}
 $initial_recipes = ! empty( $recipe_items ) ? $recipe_items : [ null ];
 
 $per_page     = 10;
@@ -384,6 +391,7 @@ $items = $wpdb->get_results(
                         <textarea name="description" id="qrrs_item_description" rows="2" placeholder="Write a short description about this item..." class="qrrs-itm-textarea"><?php echo esc_textarea( $form_description ); ?></textarea>
                     </div>
 
+                    <?php if ( ! $__fixed_costing ) : ?>
                     <!-- Recipe Section -->
                     <div class="qrrs-itm-section-box">
                         <div class="qrrs-itm-section-top">
@@ -453,6 +461,7 @@ $items = $wpdb->get_results(
                             </div>
                         <?php endif; ?>
                     </div>
+                    <?php endif; ?>
 
                     <div class="qrrs-itm-flags-row">
                         <label class="qrrs-itm-check-label">
