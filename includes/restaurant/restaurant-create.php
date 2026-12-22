@@ -301,7 +301,7 @@ $limit_reached = ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_lim
                             data-id="<?php echo intval( $res->id ); ?>"
                             data-name="<?php echo esc_attr( $clean_name ); ?>"
                             data-logo="<?php echo esc_attr( $res->restaurant_logo ?? '' ); ?>"
-                            data-kitchen-mode="<?php echo esc_attr( $k_mode ); ?>"
+                            data-kitchen-mode="<?php echo esc_attr( $k_mode ); ?>" data-outlet-type="<?php echo esc_attr( $res->outlet_type ?? 'restaurant' ); ?>" data-costing-mode="<?php echo esc_attr( $res->costing_mode ?? 'recipe' ); ?>"
                             data-kitchen-capacity="<?php echo intval( $k_cap ); ?>"
                             data-address="<?php echo esc_attr( $clean_addr ); ?>"
                             data-phone="<?php echo esc_attr( $clean_phone ); ?>"
@@ -417,6 +417,9 @@ $limit_reached = ( function_exists( 'qrrs_free_limit_reached' ) && qrrs_free_lim
                 </div>
 
                 <div class="qrrs-rcp-grid">
+                    <div class="qrrs-rcp-field">
+                        <label class="qrrs-rcp-label" for="qrrs-outlet-type">Outlet type</label><select name="outlet_type" id="qrrs-outlet-type" class="qrrs-rcp-select"><option value="restaurant">Restaurant</option><option value="cloud_kitchen">Cloud kitchen</option><option value="bar">Bar</option><option value="mixed">Restaurant + Bar</option></select></div>
+                    <div class="qrrs-rcp-field"><label class="qrrs-rcp-label" for="qrrs-costing-mode">Food costing method</label><select name="costing_mode" id="qrrs-costing-mode" class="qrrs-rcp-select"><option value="recipe">Recipe based (stock deducted)</option><option value="fixed">Fixed making rate</option></select><span class="qrrs-rcp-help">Bar items always use a fixed rate.</span></div>
                     <div class="qrrs-rcp-field">
                         <label class="qrrs-rcp-label" for="qrrs-kitchen-mode">Food Preparation Mode</label>
                         <select name="kitchen_mode" id="qrrs-kitchen-mode" class="qrrs-rcp-select">
@@ -647,6 +650,8 @@ jQuery(function($){
             $('#qrrs_res_name').val(data.name || '');
             syncLogoUi(data.logo || '');
             $('#qrrs-kitchen-mode').val(data.kitchenMode || 'active_kitchen');
+            $('#qrrs-outlet-type').val(data.outletType || 'restaurant');
+            $('#qrrs-costing-mode').val(data.costingMode || 'recipe');
             $('#qrrs_kitchen_capacity').val(data.kitchenCapacity || 1);
             $('#qrrs_res_address').val(data.address || '');
             $('#qrrs_res_phone').val(data.phone || '');
@@ -704,6 +709,8 @@ jQuery(function($){
             name: $btn.attr('data-name'),
             logo: $btn.attr('data-logo'),
             kitchenMode: $btn.attr('data-kitchen-mode'),
+            outletType: $btn.attr('data-outlet-type'),
+            costingMode: $btn.attr('data-costing-mode'),
             kitchenCapacity: $btn.attr('data-kitchen-capacity'),
             address: $btn.attr('data-address'),
             phone: $btn.attr('data-phone'),
@@ -795,6 +802,8 @@ jQuery(function($){
         name: "<?php echo esc_js( wp_unslash( $res_data->restaurant_name ) ); ?>",
         logo: "<?php echo esc_js( $res_data->restaurant_logo ); ?>",
         kitchenMode: "<?php echo esc_js( $res_data->kitchen_mode ?? 'active_kitchen' ); ?>",
+        outletType: "<?php echo esc_js( $res_data->outlet_type ?? 'restaurant' ); ?>",
+        costingMode: "<?php echo esc_js( $res_data->costing_mode ?? 'recipe' ); ?>",
         kitchenCapacity: "<?php echo max( 1, intval( $res_data->kitchen_capacity ?? 1 ) ); ?>",
         address: "<?php echo esc_js( wp_unslash( $res_data->address ) ); ?>",
         phone: "<?php echo esc_js( wp_unslash( $res_data->phone ) ); ?>",
