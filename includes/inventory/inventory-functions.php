@@ -362,7 +362,7 @@ function qrrs_inventory_render_requisition_panel( $forced_department = '' ) {
 
     if ( isset( $_POST['qrrs_staff_requisition_action'] ) ) {
         if ( ! isset( $_POST['qrrs_staff_requisition_nonce'] ) || ! wp_verify_nonce( $_POST['qrrs_staff_requisition_nonce'], 'qrrs_staff_requisition_action' ) ) {
-            wp_die( 'Security check failed' );
+            { qrrs_page_notice( 'Security check failed' ); return; }
         }
 
         $user = wp_get_current_user();
