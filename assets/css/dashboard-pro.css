@@ -503,3 +503,11 @@
     pointer-events: none !important;
     filter: grayscale(.35);
 }
+
+/* An Accounts & HR tab the person may not open: shown dimmed, not clickable. */
+.qrrs-acc-tab-btn.is-locked {
+    opacity: .45 !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+    filter: grayscale(.35);
+}
