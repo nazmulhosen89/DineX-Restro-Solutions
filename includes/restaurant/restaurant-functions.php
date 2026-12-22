@@ -3,8 +3,32 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 
 
+/** Outlet type and costing method (the choices made when an outlet is set up). */
+function qrrs_outlet_type_clean( $v ) {
+    $v = sanitize_key( (string) $v );
+    return in_array( $v, [ 'restaurant', 'cloud_kitchen', 'bar', 'mixed' ], true ) ? $v : 'restaurant';
+}
+function qrrs_costing_mode_clean( $v ) {
+    return sanitize_key( (string) $v ) === 'fixed' ? 'fixed' : 'recipe';
+}
+/** Adds the two outlet columns to an existing database the first time they are needed. */
+function qrrs_ensure_outlet_columns() {
+    static $done = false;
+    if ( $done ) return;
+    $done = true;
+    global $wpdb;
+    $t    = $wpdb->prefix . 'qrrs_restaurants';
+    $cols = (array) $wpdb->get_col( "SHOW COLUMNS FROM {$t}", 0 );
+    if ( ! in_array( 'outlet_type', $cols, true ) ) {
+        $wpdb->query( "ALTER TABLE {$t} ADD COLUMN outlet_type varchar(20) NOT NULL DEFAULT 'restaurant'" );
+    }
+    if ( ! in_array( 'costing_mode', $cols, true ) ) {
+        $wpdb->query( "ALTER TABLE {$t} ADD COLUMN costing_mode varchar(20) NOT NULL DEFAULT 'recipe'" );
+    }
+}
 function qrrs_create_restaurant( $data ) {
-    if ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) return false;
+    if ( ! function_exists( 'qrrs_can' ) || ! qrrs_can( 'restaurant.manage' ) ) return false;
+    qrrs_ensure_outlet_columns();
     global $wpdb;
     $table_name = $wpdb->prefix . 'qrrs_restaurants';
 
@@ -17,7 +41,9 @@ function qrrs_create_restaurant( $data ) {
         $table_name,
         [
             'owner_id'               => get_current_user_id(),
-            'restaurant_name'        => sanitize_text_field( $data['res_name'] ),
+            'outlet_type'           => qrrs_outlet_type_clean( $data['outlet_type'] ?? 'restaurant' ),
+        'costing_mode'           => qrrs_costing_mode_clean( $data['costing_mode'] ?? 'recipe' ),
+        'restaurant_name'        => sanitize_text_field( $data['res_name'] ),
             'restaurant_logo'        => esc_url_raw( $data['res_logo'] ),
             'phone'                  => sanitize_text_field( $data['res_phone'] ),
             'bin_number'             => sanitize_text_field( $data['res_bin'] ),  
@@ -43,7 +69,8 @@ function qrrs_create_restaurant( $data ) {
 
 
 function qrrs_update_restaurant_settings( $restaurant_id, $data ) {
-    if ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) return false;
+    if ( ! function_exists( 'qrrs_can' ) || ! qrrs_can( 'restaurant.manage' ) ) return false;
+    qrrs_ensure_outlet_columns();
     global $wpdb;
     $table_name = $wpdb->prefix . 'qrrs_restaurants';
 
@@ -55,7 +82,9 @@ function qrrs_update_restaurant_settings( $restaurant_id, $data ) {
     $updated = $wpdb->update(
         $table_name,
         [
-            'restaurant_name'        => sanitize_text_field( $data['res_name'] ),
+            'outlet_type'           => qrrs_outlet_type_clean( $data['outlet_type'] ?? 'restaurant' ),
+        'costing_mode'           => qrrs_costing_mode_clean( $data['costing_mode'] ?? 'recipe' ),
+        'restaurant_name'        => sanitize_text_field( $data['res_name'] ),
             'restaurant_logo'        => esc_url_raw( $data['res_logo'] ),
             'phone'                  => sanitize_text_field( $data['res_phone'] ), 
             'bin_number'             => sanitize_text_field( $data['res_bin'] ),  
@@ -93,7 +122,8 @@ function qrrs_get_all_restaurants( $owner_id = null ) {
 
 
 function qrrs_delete_restaurant( $id ) {
-    if ( ! function_exists( 'qrrs_is_developer_admin' ) || ! qrrs_is_developer_admin() ) return false;
+    if ( ! function_exists( 'qrrs_can' ) || ! qrrs_can( 'restaurant.manage' ) ) return false;
+    qrrs_ensure_outlet_columns();
     global $wpdb;
     $table_name = $wpdb->prefix . 'qrrs_restaurants';
     
