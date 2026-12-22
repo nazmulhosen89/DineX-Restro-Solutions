@@ -15,7 +15,7 @@ $current_res_id = function_exists( 'qrrs_inventory_get_active_restaurant_id' )
 
 $edit_id   = isset( $_GET['edit_id'] ) ? intval( $_GET['edit_id'] ) : 0;
 $edit_item = ( $edit_id && $current_res_id ) ? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$items_table} WHERE id = %d AND restaurant_id = %d", $edit_id, $current_res_id ) ) : null;
-if ( $edit_id && ! $edit_item && $current_res_id ) wp_die( 'You cannot edit an item from another restaurant.' );
+if ( $edit_id && ! $edit_item && $current_res_id ) { qrrs_page_notice( 'You cannot edit an item from another restaurant.' ); return; }
 
 if ( ! $current_res_id ) {
     echo '<div class="qrrs-itm-empty-state"><h3>Please select a restaurant from the dashboard first.</h3></div>';
@@ -46,27 +46,27 @@ if ( $edit_id > 0 && function_exists( 'qrrs_inventory_get_recipe_items' ) ) {
 // --- 2. HANDLE SAVE / UPDATE LOGIC ---
 if ( isset( $_POST['save_item_action'] ) ) {
     if ( ! $can_menu ) {
-        wp_die( 'Your role cannot change menu items.' );
+        { qrrs_page_notice( 'Your role cannot change menu items.' ); return; }
     }
     if ( ! isset( $_POST['save_item_nonce_field'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['save_item_nonce_field'] ) ), 'save_item_nonce' ) ) {
-        wp_die( 'Security check failed' );
+        { qrrs_page_notice( 'Security check failed' ); return; }
     }
 
     $post_edit_id = isset( $_POST['edit_id'] ) ? intval( $_POST['edit_id'] ) : 0;
     $post_res_id  = $current_res_id;
     if ( ! $post_res_id || ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $post_res_id ) ) ) {
-        wp_die( 'You cannot manage items for this restaurant.' );
+        { qrrs_page_notice( 'You cannot manage items for this restaurant.' ); return; }
     }
     if ( $post_edit_id > 0 && ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$items_table} WHERE id = %d AND restaurant_id = %d", $post_edit_id, $post_res_id ) ) ) {
-        wp_die( 'You cannot edit an item from another restaurant.' );
+        { qrrs_page_notice( 'You cannot edit an item from another restaurant.' ); return; }
     }
     $posted_category_id = absint( $_POST['category_id'] ?? 0 );
     if ( $posted_category_id && ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$cat_table} WHERE id = %d AND restaurant_id = %d", $posted_category_id, $post_res_id ) ) ) {
-        wp_die( 'The selected category does not belong to this restaurant.' );
+        { qrrs_page_notice( 'The selected category does not belong to this restaurant.' ); return; }
     }
     $posted_stock_item_id = ! empty( $_POST['track_stock'] ) ? absint( $_POST['stock_item_id'] ?? 0 ) : 0;
     if ( $posted_stock_item_id && ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}qrrs_inventory_items WHERE id = %d AND restaurant_id = %d", $posted_stock_item_id, $post_res_id ) ) ) {
-        wp_die( 'The selected stock item does not belong to this restaurant.' );
+        { qrrs_page_notice( 'The selected stock item does not belong to this restaurant.' ); return; }
     }
     $data         = [
         'restaurant_id' => $post_res_id,
