@@ -614,6 +614,13 @@ function qrrs_user_can_manage_roles( $rid ) {
     if ( in_array( 'qr_restaurant_admin', (array) wp_get_current_user()->roles, true ) ) return true;
     return qrrs_user_can_menu_at_restaurant( 'settings.roles', $rid ) && qrrs_user_can_action_at_restaurant( 'settings.roles', $rid );
 }
+/** A short notice inside the page (replaces a full-page stop that breaks the layout). */
+if ( ! function_exists( 'qrrs_page_notice' ) ) {
+    function qrrs_page_notice( $msg ) {
+        echo "<div class='qrrs-toast error'>" . esc_html( $msg ) . "</div>";
+    }
+}
+
 /** WordPress administrator: full access, no ticks needed. */
 function qrrs_user_is_wp_admin( $uid = 0 ) {
     $uid = absint( $uid ) ?: get_current_user_id();
