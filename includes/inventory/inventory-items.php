@@ -347,12 +347,13 @@ $tabs = [
     'low-stock'       => [ 'label' => 'Low Stock',        'icon' => 'warning_amber' ],
     'ledger'          => [ 'label' => 'Stock Ledger',     'icon' => 'receipt_long' ],
 ];
-$tabs = array_filter( $tabs, static function ( $meta, $key ) use ( $restaurant_id ) {
+$__inv_allowed = array_filter( $tabs, static function ( $meta, $key ) use ( $restaurant_id ) {
     return function_exists( 'qrrs_user_can_menu_at_restaurant' )
         && qrrs_user_can_menu_at_restaurant( 'inventory.' . $key, $restaurant_id );
 }, ARRAY_FILTER_USE_BOTH );
-if ( ! isset( $tabs[ $section ] ) ) {
-    $section = (string) ( array_key_first( $tabs ) ?: 'overview' );
+// every tab is shown; the ones the person may not open are locked, and only allowed sections show
+if ( ! isset( $__inv_allowed[ $section ] ) ) {
+    $section = (string) ( array_key_first( $__inv_allowed ) ?: 'overview' );
 }
 ?>
 
@@ -444,7 +445,7 @@ if ( ! isset( $tabs[ $section ] ) ) {
             $is_current = ( $section === $tab_key );
             $tab_cls    = $is_current ? 'qrrs-inv-tab is-active' : 'qrrs-inv-tab';
             ?>
-            <a
+            <?php if ( ! isset( $__inv_allowed[ $tab_key ] ) ) : ?><span class="qrrs-inv-tab is-locked" aria-disabled="true"><?php echo esc_html( $tab_meta['label'] ); ?></span><?php else : ?><a
                 href="<?php echo esc_url( $tab_url ); ?>"
                 class="<?php echo esc_attr( $tab_cls ); ?>"
                 role="tab"
@@ -452,7 +453,7 @@ if ( ! isset( $tabs[ $section ] ) ) {
             >
                 <span class="material-icons-outlined" aria-hidden="true"><?php echo esc_html( $tab_meta['icon'] ); ?></span>
                 <span><?php echo esc_html( $tab_meta['label'] ); ?></span>
-            </a>
+            </a><?php endif; ?>
         <?php endforeach; ?>
     </div>
 
