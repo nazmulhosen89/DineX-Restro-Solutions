@@ -28,8 +28,10 @@ function qrrs_accounts_render( $rid ) {
         'closing'   => '🔒 Daily Closing',
         'hr'        => '👥 HR Overview',
     ];
-    $tabs = array_filter( $all_tabs, static function ( $label, $key ) { return qrrs_menu_allowed( 'accounts.' . $key ); }, ARRAY_FILTER_USE_BOTH );
-    $tab = isset( $tabs[ $acc ] ) ? $acc : ( array_key_first( $tabs ) ?: 'expenses' );
+    // every tab is shown; the ones the person may not open are locked, and only allowed tabs show content
+    $tabs    = $all_tabs;
+    $allowed = array_filter( $all_tabs, static function ( $label, $key ) { return qrrs_menu_allowed( 'accounts.' . $key ); }, ARRAY_FILTER_USE_BOTH );
+    $tab = isset( $allowed[ $acc ] ) ? $acc : ( array_key_first( $allowed ) ?: '' );
     ?>
     <?php echo function_exists( 'qrrs_hide_forms_script' ) ? qrrs_hide_forms_script() : ''; ?>
     <div class="qrrs-acc-wrapper">
@@ -46,10 +48,14 @@ function qrrs_accounts_render( $rid ) {
         <!-- Interactive Pill Navigation Tabs -->
         <div class="qrrs-acc-tabs" role="tablist" aria-label="Accounts and HR sections">
             <?php foreach ( $tabs as $key => $label ) : ?>
+                <?php if ( isset( $allowed[ $key ] ) ) : ?>
                 <a href="<?php echo esc_url( add_query_arg( 'acc', $key, $base ) ); ?>"
                    class="qrrs-acc-tab-btn <?php echo ( $tab === $key ) ? 'active' : ''; ?>">
                     <?php echo esc_html( $label ); ?>
                 </a>
+                <?php else : ?>
+                <span class="qrrs-acc-tab-btn is-locked" aria-disabled="true"><?php echo esc_html( $label ); ?></span>
+                <?php endif; ?>
             <?php endforeach; ?>
         </div>
 
