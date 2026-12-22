@@ -68,7 +68,7 @@ if ( isset( $_POST['save_category'] ) ) {
         } elseif ( $res_id <= 0 || ( function_exists( 'qrrs_user_can_use_restaurant' ) && ! qrrs_user_can_use_restaurant( $res_id ) ) ) {
             $notice_html = '<div class="qrrs-toast error">Invalid restaurant selected.</div>';
         } elseif ( $post_edit_id > 0 && ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$cat_table} WHERE id = %d AND restaurant_id = %d", $post_edit_id, $res_id ) ) ) {
-            wp_die( 'You cannot edit a category from another restaurant.' );
+            { qrrs_page_notice( 'You cannot edit a category from another restaurant.' ); return; }
         } else {
             $data_array = [
                 'restaurant_id' => $res_id,
