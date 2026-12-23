@@ -25,13 +25,25 @@ function qrrs_pl_data( $rid, $from, $to ) {
          WHERE restaurant_id = %d AND payment_status = 'refunded' AND DATE(refunded_at) BETWEEN %s AND %s",
         $rid, $from, $to
     ) );
-    $food = $wpdb->get_row( $wpdb->prepare(
-        "SELECT COALESCE(SUM(CASE WHEN movement_type = 'sale' THEN quantity_out * unit_cost
-                                  WHEN movement_type = 'sale_reversal' THEN -quantity_in * unit_cost ELSE 0 END),0) AS cost
-         FROM {$p}qrrs_stock_movements
-         WHERE restaurant_id = %d AND movement_type IN ('sale','sale_reversal') AND DATE(created_at) BETWEEN %s AND %s",
-        $rid, $from, $to
-    ) );
+    $__costing = (string) $wpdb->get_var( $wpdb->prepare( "SELECT costing_mode FROM {$p}qrrs_restaurants WHERE id = %d", $rid ) );
+    if ( 'fixed' === $__costing ) {
+        // Fixed-rate outlet: cost is the making cost saved on each sold line (at the time of sale).
+        $food = $wpdb->get_row( $wpdb->prepare(
+            "SELECT COALESCE(SUM(oi.making_cost * oi.quantity),0) AS cost
+             FROM {$p}qrrs_order_items oi
+             INNER JOIN {$p}qrrs_orders o ON o.id = oi.order_id
+             WHERE o.restaurant_id = %d AND o.payment_status = 'paid' AND DATE(o.created_at) BETWEEN %s AND %s",
+            $rid, $from, $to
+        ) );
+    } else {
+        $food = $wpdb->get_row( $wpdb->prepare(
+            "SELECT COALESCE(SUM(CASE WHEN movement_type = 'sale' THEN quantity_out * unit_cost
+                                      WHEN movement_type = 'sale_reversal' THEN -quantity_in * unit_cost ELSE 0 END),0) AS cost
+             FROM {$p}qrrs_stock_movements
+             WHERE restaurant_id = %d AND movement_type IN ('sale','sale_reversal') AND DATE(created_at) BETWEEN %s AND %s",
+            $rid, $from, $to
+        ) );
+    }
     $exp_rows = $wpdb->get_results( $wpdb->prepare(
         "SELECT category, COALESCE(SUM(amount),0) AS total FROM {$p}qrrs_expenses
          WHERE restaurant_id = %d AND expense_date BETWEEN %s AND %s GROUP BY category ORDER BY total DESC",
