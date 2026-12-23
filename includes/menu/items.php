@@ -126,6 +126,7 @@ if ( isset( $_POST['save_item_action'] ) ) {
         && function_exists( 'qrrs_can_use_feature' )
         && qrrs_can_use_feature( 'recipe' )
         && isset( $_POST['recipe_inventory_item_id'] )
+        && 'fixed' !== (string) $wpdb->get_var( $wpdb->prepare( "SELECT costing_mode FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", intval( $post_res_id ) ) ) // fixed-rate outlets keep no recipes
     ) {
         qrrs_inventory_save_menu_item_recipe(
             $post_res_id,
