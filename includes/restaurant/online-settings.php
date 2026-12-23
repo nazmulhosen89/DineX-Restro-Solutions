@@ -94,10 +94,10 @@ if ( ! function_exists( 'qrrs_pickup_is_cloud' ) ) {
 
 function qrrs_online_save( $restaurant_id ) {
     global $wpdb;
+    // Same rule the page uses to decide what can be changed; a short message instead of a full-page stop.
     if ( ! is_user_logged_in() || ! qrrs_user_can_use_restaurant( $restaurant_id )
-        || ( ! ( ! qrrs_user_can_menu_at_restaurant( 'settings.online', $restaurant_id )
-            || ! qrrs_user_can_action_at_restaurant( 'settings.online.manage', $restaurant_id ) ) ) ) {
-        wp_die( 'Your role cannot change online and delivery settings.' );
+        || ! qrrs_user_can_action_at_restaurant( 'settings.online.manage', $restaurant_id ) ) {
+        return 'online_no_permission';
     }
     if ( function_exists( 'qrrs_audit' ) && empty( $_POST['online_action'] ) ) {
         qrrs_audit( 'online_settings_saved', 'restaurant', intval( $restaurant_id ), [], intval( $restaurant_id ) );
@@ -111,7 +111,7 @@ function qrrs_online_save( $restaurant_id ) {
     $action = sanitize_key( $_POST['online_action'] ?? '' );
 
     if ( ! isset( $_POST['online_nonce'] ) || ! wp_verify_nonce( $_POST['online_nonce'], 'qrrs_online_save' ) ) {
-        wp_die( 'Security check failed' );
+        return 'online_security_failed';
     }
 
     if ( 'settings' === $action ) {
@@ -249,6 +249,8 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
         'hours_required'       => [ 'err', 'Set opening and closing time for every open day, or tick "Closed".' ],
         'area_saved'           => [ 'ok',  'Delivery area saved.' ],
         'pickup_saved'         => [ 'ok',  'Pickup point saved.' ],
+        'online_no_permission'  => [ 'err', 'Your role cannot change online and delivery settings.' ],
+        'online_security_failed' => [ 'err', 'Security check failed. Please refresh the page and try again.' ],
         'pickup_name_required' => [ 'err', 'Pickup point name is required.' ],
         'pickup_not_allowed'   => [ 'err', 'Pickup points are only for cloud kitchen outlets.' ],
         'area_name_required'   => [ 'err', 'Area name is required.' ],
