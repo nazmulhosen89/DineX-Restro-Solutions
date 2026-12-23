@@ -7,6 +7,11 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  * Half / Full sizes should be separate menu items (they have different prices), each with its own recipe.
  */
 
+function qrrs_variant_is_locked_outlet( $restaurant_id ) {
+    global $wpdb;
+    return 'fixed' === (string) $wpdb->get_var( $wpdb->prepare( "SELECT costing_mode FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", intval( $restaurant_id ) ) );
+}
+
 function qrrs_variant_redirect( $status ) {
     wp_safe_redirect( add_query_arg( [
         'tab'         => 'inventory',
@@ -33,6 +38,7 @@ function qrrs_variant_recipe_lines( $restaurant_id, $menu_item_id, $variant_name
 }
 
 function qrrs_variant_handle_actions( $restaurant_id, $can_manage ) {
+    if ( qrrs_variant_is_locked_outlet( $restaurant_id ) ) return;
     global $wpdb;
     $vr_t   = $wpdb->prefix . 'qrrs_variant_recipes';
     $item_t = $wpdb->prefix . 'qrrs_inventory_items';
@@ -90,6 +96,10 @@ function qrrs_variant_handle_actions( $restaurant_id, $can_manage ) {
 }
 
 function qrrs_variant_render( $restaurant_id, $can_manage ) {
+    if ( qrrs_variant_is_locked_outlet( $restaurant_id ) ) {
+        echo "<div class='qrrs-toast error'>Variant recipes are not used at a fixed-rate outlet.</div>";
+        return;
+    }
     global $wpdb;
     $vr_t   = $wpdb->prefix . 'qrrs_variant_recipes';
     $item_t = $wpdb->prefix . 'qrrs_inventory_items';
