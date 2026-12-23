@@ -138,6 +138,29 @@ add_action( 'wp_ajax_qrrs_public_menu', 'qrrs_ajax_public_menu' );
 add_action( 'wp_ajax_nopriv_qrrs_public_menu', 'qrrs_ajax_public_menu' );
 
 /** Public: place an online order. Every amount is calculated here. */
+/** Cloud kitchen only: minutes from a prep time text such as "15 min", "2 hours", "1 ঘণ্টা 30 মিনিট". */
+if ( ! function_exists( 'qrrs_prep_minutes' ) ) {
+    function qrrs_prep_minutes( $text ) {
+        $text = mb_strtolower( (string) $text );
+        $mins = 0;
+        if ( preg_match_all( '/(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|ঘণ্টা|ঘন্টা|m|min|mins|minute|minutes|মিনিট)/u', $text, $m, PREG_SET_ORDER ) ) {
+            foreach ( $m as $x ) {
+                $n     = (float) $x[1];
+                $unit  = $x[2];
+                $mins += in_array( $unit, [ 'h', 'hr', 'hrs', 'hour', 'hours', 'ঘণ্টা', 'ঘন্টা' ], true ) ? $n * 60 : $n;
+            }
+        }
+        return (int) round( $mins );
+    }
+}
+/** Cloud kitchen only: is this outlet a cloud kitchen? */
+if ( ! function_exists( 'qrrs_is_cloud_kitchen' ) ) {
+    function qrrs_is_cloud_kitchen( $rid ) {
+        global $wpdb;
+        return 'cloud_kitchen' === (string) $wpdb->get_var( $wpdb->prepare( "SELECT outlet_type FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", intval( $rid ) ) );
+    }
+}
+
 function qrrs_ajax_public_order() {
     $r = qrrs_public_restaurant_by_token( $_POST['token'] ?? '' );
     if ( ! $r ) {
@@ -206,6 +229,27 @@ function qrrs_ajax_public_order() {
         wp_send_json_error( 'Minimum order for this area is ' . number_format( $min_order, 2 ) . '৳.' );
     }
 
+    // Cloud kitchen: every item must reach its own minimum quantity, and the longest prep time is the ready time.
+    $ready_min = 0;
+    if ( qrrs_is_cloud_kitchen( $rid ) ) {
+        foreach ( $cart as $it ) {
+            if ( ! empty( $it['auto_free'] ) ) continue;
+            $row = $wpdb->get_row( $wpdb->prepare(
+                "SELECT item_name, min_order_qty, min_order_note, prep_time FROM {$wpdb->prefix}qrrs_items WHERE id = %d AND restaurant_id = %d",
+                intval( $it['id'] ?? 0 ), $rid
+            ) );
+            if ( ! $row ) continue;
+            $min = max( 1, (int) $row->min_order_qty );
+            if ( intval( $it['qty'] ?? 0 ) < $min ) {
+                $msg = trim( (string) $row->min_order_note ) !== ''
+                    ? $row->min_order_note
+                    : sprintf( '%s: minimum %d to order.', $row->item_name, $min );
+                wp_send_json_error( $msg );
+            }
+            $ready_min = max( $ready_min, qrrs_prep_minutes( $row->prep_time ) );
+        }
+    }
+
     $charges = qrrs_compute_charges( $rid, $checked['subtotal'], $checked['taxable'], $type, $delivery_charge );
 
     // Remember the customer for the CRM
@@ -229,12 +273,15 @@ function qrrs_ajax_public_order() {
         'delivery_address' => $room ? 'Room ' . $room->room_number : $addr,
         'delivery_note'    => $note,
     ];
-    add_filter( 'qrrs_order_placed_response', function ( $msg, $ctx ) {
+    $ready_min = isset( $ready_min ) ? (int) $ready_min : 0;
+    add_filter( 'qrrs_order_placed_response', function ( $msg, $ctx ) use ( $ready_min ) {
         return [
             'message'    => $msg,
             'track_code' => $ctx['track_code'],
             'track_url'  => add_query_arg( 'code', $ctx['track_code'], home_url( '/track-order/' ) ),
             'token_no'   => $ctx['token_no'] ?? '',
+            'ready_in'   => $ready_min > 0 ? $ready_min : 0,
+            'ready_at'   => $ready_min > 0 ? wp_date( 'h:i A', time() + $ready_min * 60 ) : '',
         ];
     }, 10, 2 );
     handle_qr_order_placement(); // sends the JSON response and exits
