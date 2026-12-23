@@ -104,6 +104,11 @@ function qrrs_ajax_public_menu() {
         "SELECT DISTINCT menu_item_id FROM {$wpdb->prefix}qrrs_menu_option_groups WHERE restaurant_id = %d AND status = 'active'",
         $rid
     ) ) );
+    $pickups = [];
+    if ( function_exists( 'qrrs_pickup_ensure_table' ) ) qrrs_pickup_ensure_table();
+    if ( qrrs_is_cloud_kitchen( $rid ) ) {
+        $pickups = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, point_name, address FROM {$wpdb->prefix}qrrs_pickup_points WHERE restaurant_id = %d AND status = 'active' ORDER BY point_name ASC", $rid ) );
+    }
     $areas = $wpdb->get_results( $wpdb->prepare(
         "SELECT id, area_name, charge, min_order FROM {$wpdb->prefix}qrrs_delivery_areas
          WHERE restaurant_id = %d AND status = 'active' ORDER BY area_name ASC",
@@ -129,6 +134,8 @@ function qrrs_ajax_public_menu() {
             'variant_offers' => function_exists( 'qrrs_variant_offers_for_item' ) ? qrrs_variant_offers_for_item( $rid, (int) $i->id ) : [],
             'offer_names'    => function_exists( 'qrrs_offer_names_for_item' ) ? qrrs_offer_names_for_item( $rid, (int) $i->id ) : [],
         ], $items ),
+        'cloud'      => qrrs_is_cloud_kitchen( $rid ),
+        'pickups'    => qrrs_is_cloud_kitchen( $rid ) ? array_map( fn( $pp ) => [ 'id' => (int) $pp->id, 'name' => $pp->point_name, 'address' => (string) $pp->address ], $pickups ) : [],
         'areas'      => array_map( fn( $a ) => [
             'id' => (int) $a->id, 'name' => $a->area_name, 'charge' => (float) $a->charge, 'min' => (float) $a->min_order,
         ], $areas ),
@@ -221,6 +228,24 @@ function qrrs_ajax_public_order() {
     if ( ! is_array( $cart ) || empty( $cart ) ) {
         wp_send_json_error( 'Your cart is empty.' );
     }
+    $pickup_label = '';
+    if ( qrrs_is_cloud_kitchen( $rid ) ) {
+        if ( ! in_array( $type, [ 'take_out', 'delivery' ], true ) ) {
+            wp_send_json_error( 'Online orders are pickup or delivery only.' );
+        }
+        if ( 'take_out' === $type ) {
+            if ( function_exists( 'qrrs_pickup_ensure_table' ) ) qrrs_pickup_ensure_table();
+            $pp = $wpdb->get_row( $wpdb->prepare(
+                "SELECT point_name, address FROM {$wpdb->prefix}qrrs_pickup_points WHERE id = %d AND restaurant_id = %d AND status = 'active'",
+                intval( $_POST['pickup_id'] ?? 0 ), $rid
+            ) );
+            if ( ! $pp ) {
+                wp_send_json_error( 'Please choose a pickup point.' );
+            }
+            $pickup_label = 'Pickup: ' . $pp->point_name . ( $pp->address ? ' - ' . $pp->address : '' );
+        }
+    }
+
     $checked = qrrs_validate_order_items( $rid, $cart );
     if ( is_string( $checked ) ) {
         wp_send_json_error( $checked );
@@ -270,7 +295,7 @@ function qrrs_ajax_public_order() {
         'grand_total'      => $charges['grand'],
         'customer_name'    => $name,
         'customer_phone'   => $phone,
-        'delivery_address' => $room ? 'Room ' . $room->room_number : $addr,
+        'delivery_address' => $room ? 'Room ' . $room->room_number : ( $pickup_label !== '' ? $pickup_label : $addr ),
         'delivery_note'    => $note,
     ];
     $ready_min = isset( $ready_min ) ? (int) $ready_min : 0;
