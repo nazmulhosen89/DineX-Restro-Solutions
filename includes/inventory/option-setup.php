@@ -1,4 +1,28 @@
 <?php
+/** Is the outlet on fixed-rate costing? (then recipe factor is hidden and making charge is used) */
+if ( ! function_exists( 'qrrs_outlet_is_fixed' ) ) {
+    function qrrs_outlet_is_fixed( $rid = 0 ) {
+        global $wpdb;
+        $rid = $rid ?: ( function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? intval( qrrs_inventory_get_active_restaurant_id() ) : 0 );
+        if ( ! $rid ) return false;
+        return 'fixed' === (string) $wpdb->get_var( $wpdb->prepare( "SELECT costing_mode FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", $rid ) );
+    }
+}
+/** Adds the making charge column to the option values table the first time it is needed. */
+if ( ! function_exists( 'qrrs_ensure_making_charge_column' ) ) {
+    function qrrs_ensure_making_charge_column() {
+        static $done = false;
+        if ( $done ) return;
+        $done = true;
+        global $wpdb;
+        $t    = $wpdb->prefix . 'qrrs_menu_option_values';
+        $cols = (array) $wpdb->get_col( "SHOW COLUMNS FROM {$t}", 0 );
+        if ( ! in_array( 'making_charge', $cols, true ) ) {
+            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN making_charge decimal(12,2) NOT NULL DEFAULT 0" );
+        }
+    }
+}
+
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
@@ -93,7 +117,8 @@ function qrrs_option_handle_actions( $restaurant_id, $is_admin ) {
         }
         $name   = sanitize_text_field( wp_unslash( $_POST['value_name'] ?? '' ) );
         $price  = floatval( $_POST['price'] ?? 0 );
-        $factor = floatval( $_POST['recipe_factor'] ?? 1 );
+        $factor = isset( $_POST['recipe_factor'] ) ? floatval( $_POST['recipe_factor'] ) : 1;
+        $making = max( 0, floatval( $_POST['making_charge'] ?? 0 ) );
         if ( '' === trim( $name ) ) {
             qrrs_option_redirect( 'option_name_required', $menu_id );
         }
@@ -106,6 +131,7 @@ function qrrs_option_handle_actions( $restaurant_id, $is_admin ) {
         if ( 'addon' === $group->group_type ) {
             $factor = 1;
         }
+        qrrs_ensure_making_charge_column();
         $wpdb->insert( $v_t, [
             'restaurant_id' => $restaurant_id,
             'group_id'      => $group_id,
@@ -113,6 +139,7 @@ function qrrs_option_handle_actions( $restaurant_id, $is_admin ) {
             'value_name'    => $name,
             'price'         => round( $price, 2 ),
             'recipe_factor' => round( $factor, 4 ),
+            'making_charge' => round( $making, 2 ),
             'sort_order'    => intval( $_POST['sort_order'] ?? 0 ),
             'status'        => 'active',
         ] );
@@ -280,7 +307,8 @@ function qrrs_option_render( $restaurant_id, $is_admin ) {
                             <tr>
                                 <th>Option</th>
                                 <th>Price (৳) <?php echo $is_size ? '(Full Price)' : '(Extra)'; ?></th>
-                                <?php if ( $is_size ) : ?><th>Recipe Factor</th><?php endif; ?>
+                                <?php if ( $is_size && ! qrrs_outlet_is_fixed() ) : ?><th>Recipe Factor</th>
+                                <?php endif; ?>
                                 <th>Action</th>
                             </tr>
                         </thead>
@@ -288,8 +316,9 @@ function qrrs_option_render( $restaurant_id, $is_admin ) {
                         <?php foreach ( $g->values as $v ) : ?>
                             <tr>
                                 <td><span class="qrrs-inv-item-name"><?php echo esc_html( $v->value_name ); ?></span></td>
-                                <td><?php echo esc_html( number_format( (float) $v->price, 2 ) ); ?></td>
-                                <?php if ( $is_size ) : ?>
+                                <td><?php echo esc_html( number_format( (float) $v->price, 2 ) ); ?>
+                                    <?php if ( qrrs_outlet_is_fixed() ) : ?><div class="qrrs-inv-item-meta">Making: <?php echo esc_html( number_format( (float) ( $v->making_charge ?? 0 ), 2 ) ); ?></div><?php endif; ?></td>
+                                <?php if ( $is_size && ! qrrs_outlet_is_fixed() ) : ?>
                                     <td><?php echo esc_html( rtrim( rtrim( number_format( (float) $v->recipe_factor, 4, '.', '' ), '0' ), '.' ) ); ?></td>
                                 <?php endif; ?>
                                 <td>
@@ -317,7 +346,8 @@ function qrrs_option_render( $restaurant_id, $is_admin ) {
                     <input type="hidden" name="group_id" value="<?php echo intval( $g->id ); ?>">
                     <input type="text" name="value_name" placeholder="<?php echo $is_size ? 'e.g. Half' : 'e.g. Extra Cheese'; ?>" required class="qrrs-inv-input qrrs-inv-input--narrow">
                     <input type="number" name="price" step="0.01" min="0" placeholder="<?php echo $is_size ? 'Full price' : 'Extra price'; ?>" required class="qrrs-inv-input qrrs-inv-input--narrow">
-                    <?php if ( $is_size ) : ?>
+                    <?php if ( qrrs_outlet_is_fixed() ) : ?><input type="number" name="making_charge" step="0.01" min="0" placeholder="Making charge" class="qrrs-inv-input qrrs-inv-input--narrow" title="Making charge (fixed cost per portion)"><?php endif; ?>
+                    <?php if ( $is_size && ! qrrs_outlet_is_fixed() ) : ?>
                         <input type="number" name="recipe_factor" step="0.0001" min="0.0001" value="1" required class="qrrs-inv-input qrrs-inv-input--narrow" title="Half = 0.5, Full = 1">
                     <?php endif; ?>
                     <button type="submit" class="qrrs-inv-btn qrrs-inv-btn--secondary">
