@@ -347,7 +347,9 @@ $tabs = [
     'low-stock'       => [ 'label' => 'Low Stock',        'icon' => 'warning_amber' ],
     'ledger'          => [ 'label' => 'Stock Ledger',     'icon' => 'receipt_long' ],
 ];
-$__inv_allowed = array_filter( $tabs, static function ( $meta, $key ) use ( $restaurant_id ) {
+$__vr_fixed = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT costing_mode = 'fixed' FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", $restaurant_id ) );
+$__inv_allowed = array_filter( $tabs, static function ( $meta, $key ) use ( $restaurant_id, $__vr_fixed ) {
+    if ( 'variant-recipes' === $key && $__vr_fixed ) return false; // fixed-rate outlets do not use recipes
     return function_exists( 'qrrs_user_can_menu_at_restaurant' )
         && qrrs_user_can_menu_at_restaurant( 'inventory.' . $key, $restaurant_id );
 }, ARRAY_FILTER_USE_BOTH );
