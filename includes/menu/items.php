@@ -301,7 +301,7 @@ $items = $wpdb->get_results(
                                         data-name="<?php echo esc_attr( $row->item_name ); ?>"
                                         data-price="<?php echo esc_attr( $row->price ); ?>"
                                         data-portion="<?php echo esc_attr( $row->portion_size ?? '' ); ?>"
-                                        data-prep="<?php echo esc_attr( $row->prep_time ?? '' ); ?>"
+                                        data-prep="<?php echo esc_attr( $row->prep_time ?? '' ); ?>" data-min-qty="<?php echo intval( $row->min_order_qty ?? 1 ); ?>" data-min-note="<?php echo esc_attr( $row->min_order_note ?? '' ); ?>"
                                         data-image="<?php echo esc_attr( $row->item_image ?? '' ); ?>"
                                         data-description="<?php echo esc_attr( $row->description ?? '' ); ?>"
                                         data-tax-free="<?php echo intval( $row->is_tax_free ?? 0 ); ?>"
@@ -591,6 +591,8 @@ jQuery(document).ready(function($) {
         $('#qrrs_item_price').val('');
         $('#qrrs_item_portion').val('');
         $('#qrrs_item_prep_time').val('');
+        $('#qrrs_item_min_qty').val(1);
+        $('#qrrs_item_min_note').val('');
         $('#img_val').val('');
         $('#preview').attr('src', placeholderImg);
         $('#qrrs_item_description').val('');
@@ -621,6 +623,8 @@ jQuery(document).ready(function($) {
         $('#qrrs_item_price').val($btn.data('price') || '');
         $('#qrrs_item_portion').val($btn.data('portion') || '');
         $('#qrrs_item_prep_time').val($btn.data('prep') || '');
+    $('#qrrs_item_min_qty').val($btn.data('minQty') || 1);
+    $('#qrrs_item_min_note').val($btn.data('minNote') || '');
         $('#img_val').val(img);
         $('#preview').attr('src', img ? img : placeholderImg);
         $('#qrrs_item_description').val($btn.data('description') || '');
