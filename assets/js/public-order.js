@@ -314,12 +314,14 @@
         S.cart = []; updateBar(); renderGrid();
         var code = info && info.track_code ? info.track_code : '';
         var link = info && info.track_url ? info.track_url : '';
+        var readyAt = info && info.ready_at ? info.ready_at : '';
         openSheet('<div class="qpo-sheet-body qpo-success"><div class="tick">✓</div><h3>Thank you!</h3>'
             + (info && info.token_no
                 ? '<div style="font-size:13px; color:#9ca3af; margin-top:12px;">Your token</div>'
                   + '<div style="font-size:44px; font-weight:800; color:#f97316;">' + esc(info.token_no) + '</div>'
                   + '<p>Pay at the counter and show this token.</p>'
                 : '<p>Your order has been received. Our staff will confirm it shortly.</p>')
+            + (readyAt ? '<div style="margin-top:12px; font-size:15px;">Ready around <strong>' + esc(readyAt) + '</strong></div>' : '')
             + (code ? '<div style="margin:16px 0 8px; font-size:13px; color:#9ca3af;">Your order code</div>'
                     + '<div style="font-size:30px; font-weight:800; letter-spacing:.2em; color:#f97316;">' + esc(code) + '</div>'
                     + '<p style="font-size:13px;">Keep this code. Use it with your mobile number to track your order.</p>'
