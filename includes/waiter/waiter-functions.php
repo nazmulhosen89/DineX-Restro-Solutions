@@ -1,4 +1,35 @@
 <?php
+/** Adds the making cost column to order lines the first time it is needed. */
+if ( ! function_exists( 'qrrs_order_items_ensure_making_cost' ) ) {
+    function qrrs_order_items_ensure_making_cost() {
+        static $done = false;
+        if ( $done ) return;
+        $done = true;
+        global $wpdb;
+        $t    = $wpdb->prefix . 'qrrs_order_items';
+        $cols = (array) $wpdb->get_col( "SHOW COLUMNS FROM {$t}", 0 );
+        if ( ! in_array( 'making_cost', $cols, true ) ) {
+            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN making_cost decimal(12,2) NOT NULL DEFAULT 0" );
+        }
+    }
+}
+/** Making cost of one sold line at today's rate: sum of the chosen size options. Fixed-rate outlets only. */
+if ( ! function_exists( 'qrrs_order_line_making_cost' ) ) {
+    function qrrs_order_line_making_cost( $item_id, $size_value_ids ) {
+        qrrs_order_items_ensure_making_cost();
+        global $wpdb;
+        $rid = function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? intval( qrrs_inventory_get_active_restaurant_id() ) : 0;
+        if ( ! $rid ) return 0;
+        $mode = (string) $wpdb->get_var( $wpdb->prepare( "SELECT costing_mode FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", $rid ) );
+        if ( 'fixed' !== $mode ) return 0;
+        $ids = array_filter( array_map( 'intval', explode( ',', (string) $size_value_ids ) ) );
+        if ( empty( $ids ) ) return 0;
+        $in  = implode( ',', $ids );
+        $sum = (float) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(making_charge),0) FROM {$wpdb->prefix}qrrs_menu_option_values WHERE menu_item_id = %d AND id IN ({$in})", intval( $item_id ) ) );
+        return round( $sum, 2 );
+    }
+}
+
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 add_action( 'wp_ajax_qrrs_get_waiter_menu',        'qrrs_get_waiter_menu' );
@@ -218,7 +249,8 @@ function qrrs_submit_waiter_order() {
                 'item_id'           => intval($item['id']),
                 'item_name'         => sanitize_text_field($item['name']),
                 'price'             => function_exists( 'qrrs_offer_price_for_order_item' ) ? qrrs_offer_price_for_order_item( $order_id, intval( $item['id'] ?? 0 ), floatval( $item['price'] ), $item['size_value_ids'] ?? '', intval( $item['qty'] ?? 1 ) ) : floatval( $item['price'] ),
-                'quantity'          => intval($item['qty']),
+                'making_cost'        => qrrs_order_line_making_cost( intval($item['id']), $item['size_value_ids'] ?? '' ),
+                 'quantity'          => intval($item['qty']),
                 'variants_selected' => sanitize_text_field($item['variants_selected'] ?? ''),
                 'size_value_ids'    => sanitize_text_field($item['size_value_ids'] ?? ''),
                 'size_name'         => sanitize_text_field($item['size_name'] ?? ''),
@@ -248,7 +280,8 @@ function qrrs_submit_waiter_order() {
                 'item_id'           => intval($item['id']),
                 'item_name'         => sanitize_text_field($item['name']),
                 'price'             => function_exists( 'qrrs_offer_price_for_order_item' ) ? qrrs_offer_price_for_order_item( $order_id, intval( $item['id'] ?? 0 ), floatval( $item['price'] ), $item['size_value_ids'] ?? '', intval( $item['qty'] ?? 1 ) ) : floatval( $item['price'] ),
-                'quantity'          => intval($item['qty']),
+                'making_cost'        => qrrs_order_line_making_cost( intval($item['id']), $item['size_value_ids'] ?? '' ),
+                 'quantity'          => intval($item['qty']),
                 'variants_selected' => sanitize_text_field($item['variants_selected'] ?? ''),
                 'size_value_ids'    => sanitize_text_field($item['size_value_ids'] ?? ''),
                 'size_name'         => sanitize_text_field($item['size_name'] ?? ''),
@@ -297,6 +330,7 @@ function qrrs_submit_waiter_order() {
                     'item_id'           => $item_id,
                     'item_name'         => sanitize_text_field($item['name']),
                     'price'             => function_exists( 'qrrs_offer_price_for_order_item' ) ? qrrs_offer_price_for_order_item( $order_id, intval( $item['id'] ?? 0 ), floatval( $item['price'] ), $item['size_value_ids'] ?? '', intval( $item['qty'] ?? 1 ) ) : floatval( $item['price'] ),
+                    'making_cost'       => qrrs_order_line_making_cost( intval( $item_id ), $item['size_value_ids'] ?? '' ),
                     'quantity'          => $qty,
                     'variants_selected' => $variants,
                     'size_value_ids'    => sanitize_text_field($item['size_value_ids'] ?? ''),
