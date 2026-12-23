@@ -1,4 +1,23 @@
 <?php
+/** Adds the minimum-order columns to the menu items table the first time they are needed. */
+if ( ! function_exists( 'qrrs_items_ensure_min_columns' ) ) {
+    function qrrs_items_ensure_min_columns() {
+        static $done = false;
+        if ( $done ) return;
+        $done = true;
+        global $wpdb;
+        $t    = $wpdb->prefix . 'qrrs_items';
+        $cols = (array) $wpdb->get_col( "SHOW COLUMNS FROM {$t}", 0 );
+        if ( ! in_array( 'min_order_qty', $cols, true ) ) {
+            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN min_order_qty int NOT NULL DEFAULT 1" );
+        }
+        if ( ! in_array( 'min_order_note', $cols, true ) ) {
+            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN min_order_note varchar(190) NOT NULL DEFAULT ''" );
+        }
+    }
+}
+qrrs_items_ensure_min_columns();
+
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 global $wpdb;
@@ -77,6 +96,8 @@ if ( isset( $_POST['save_item_action'] ) ) {
         'description'   => isset( $_POST['description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['description'] ) ) : '',
         'portion_size'  => isset( $_POST['portion_size'] ) ? sanitize_text_field( wp_unslash( $_POST['portion_size'] ) ) : '',
         'prep_time'     => isset( $_POST['prep_time'] ) ? sanitize_text_field( wp_unslash( $_POST['prep_time'] ) ) : '',
+        'min_order_qty'  => max( 1, intval( $_POST['min_order_qty'] ?? 1 ) ),
+        'min_order_note' => sanitize_text_field( wp_unslash( $_POST['min_order_note'] ?? '' ) ),
         'is_available'  => isset( $_POST['is_available'] ) ? 1 : 0,
         'is_tax_free'   => isset( $_POST['is_tax_free'] ) ? 1 : 0,
         'stock_item_id' => $posted_stock_item_id,
@@ -160,6 +181,8 @@ $form_item_name    = $is_editing ? (string) $edit_item->item_name : '';
 $form_price        = $is_editing ? (string) $edit_item->price : '';
 $form_portion      = $is_editing ? (string) $edit_item->portion_size : '';
 $form_prep_time    = $is_editing ? (string) $edit_item->prep_time : '';
+    $form_min_qty    = $is_editing ? max( 1, intval( $edit_item->min_order_qty ?? 1 ) ) : 1;
+    $form_min_note   = $is_editing ? (string) ( $edit_item->min_order_note ?? '' ) : '';
 $form_image        = ( $is_editing && ! empty( $edit_item->item_image ) ) ? (string) $edit_item->item_image : '';
 $preview_img       = $form_image !== '' ? $form_image : $placeholder_img;
 $form_description  = $is_editing ? (string) $edit_item->description : '';
@@ -372,6 +395,16 @@ $items = $wpdb->get_results(
                         <div class="qrrs-itm-field">
                             <label class="qrrs-itm-label" for="qrrs_item_prep_time">Prep Time</label>
                             <input type="text" name="prep_time" id="qrrs_item_prep_time" placeholder="e.g. 15 min" value="<?php echo esc_attr( $form_prep_time ); ?>" class="qrrs-itm-input">
+                        </div>
+
+                        <div class="qrrs-itm-field">
+                            <label class="qrrs-itm-label" for="qrrs_item_min_qty">Minimum order (qty)</label>
+                            <input type="number" name="min_order_qty" id="qrrs_item_min_qty" min="1" step="1" value="<?php echo intval( $form_min_qty ); ?>" class="qrrs-itm-input">
+                        </div>
+
+                        <div class="qrrs-itm-field qrrs-itm-field--wide">
+                            <label class="qrrs-itm-label" for="qrrs_item_min_note">Message shown to customer</label>
+                            <input type="text" name="min_order_note" id="qrrs_item_min_note" placeholder="e.g. Minimum 4 plates to order" value="<?php echo esc_attr( $form_min_note ); ?>" class="qrrs-itm-input">
                         </div>
 
                         <div class="qrrs-itm-field">
