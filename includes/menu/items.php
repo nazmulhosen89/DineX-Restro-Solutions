@@ -25,7 +25,10 @@ $items_table = $wpdb->prefix . 'qrrs_items';
 $cat_table   = $wpdb->prefix . 'qrrs_categories';
 $res_table   = $wpdb->prefix . 'qrrs_restaurants';
 
-$can_menu = ! function_exists( 'qrrs_can' ) || qrrs_can( 'menu.edit' );
+// Items can be changed with the Menu edit action, or by anyone who has the Items tab (same rule as Menu Options).
+$can_menu = ! function_exists( 'qrrs_can' )
+    || qrrs_can( 'menu.edit' )
+    || ( function_exists( 'qrrs_menu_allowed' ) && qrrs_menu_allowed( 'items' ) );
 
 /** Resolve the selected outlet for admins and the fixed assignment for staff. */
 $current_res_id = function_exists( 'qrrs_inventory_get_active_restaurant_id' )
