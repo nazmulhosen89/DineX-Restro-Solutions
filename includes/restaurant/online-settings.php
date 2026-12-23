@@ -64,6 +64,34 @@ function qrrs_online_services_for( $restaurant_id ) {
 }
 
 /** Saves the form. Returns a message key. */
+/** Pickup points table (cloud kitchen). Created the first time it is needed. */
+if ( ! function_exists( 'qrrs_pickup_ensure_table' ) ) {
+    function qrrs_pickup_ensure_table() {
+        static $done = false;
+        if ( $done ) return;
+        $done = true;
+        global $wpdb;
+        $t       = $wpdb->prefix . 'qrrs_pickup_points';
+        $charset = $wpdb->get_charset_collate();
+        $wpdb->query( "CREATE TABLE IF NOT EXISTS {$t} (
+            id bigint(20) NOT NULL AUTO_INCREMENT,
+            restaurant_id bigint(20) NOT NULL,
+            point_name varchar(150) NOT NULL,
+            address varchar(255) NOT NULL DEFAULT '',
+            status varchar(20) NOT NULL DEFAULT 'active',
+            PRIMARY KEY (id),
+            KEY restaurant_id (restaurant_id)
+        ) {$charset};" );
+    }
+}
+/** Pickup points are for cloud kitchen outlets only. */
+if ( ! function_exists( 'qrrs_pickup_is_cloud' ) ) {
+    function qrrs_pickup_is_cloud( $rid ) {
+        global $wpdb;
+        return 'cloud_kitchen' === (string) $wpdb->get_var( $wpdb->prepare( "SELECT outlet_type FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", intval( $rid ) ) );
+    }
+}
+
 function qrrs_online_save( $restaurant_id ) {
     global $wpdb;
     if ( ! is_user_logged_in() || ! qrrs_user_can_use_restaurant( $restaurant_id )
@@ -77,6 +105,8 @@ function qrrs_online_save( $restaurant_id ) {
     $r_t    = $wpdb->prefix . 'qrrs_restaurants';
     $h_t    = $wpdb->prefix . 'qrrs_business_hours';
     $a_t    = $wpdb->prefix . 'qrrs_delivery_areas';
+    $p_t    = $wpdb->prefix . 'qrrs_pickup_points';
+    qrrs_pickup_ensure_table();
     $rid    = intval( $restaurant_id );
     $action = sanitize_key( $_POST['online_action'] ?? '' );
 
@@ -126,6 +156,26 @@ function qrrs_online_save( $restaurant_id ) {
             ) );
         }
         return 'settings_saved';
+    }
+
+    if ( 'add_pickup' === $action ) {
+        if ( ! qrrs_pickup_is_cloud( $rid ) ) return 'pickup_not_allowed';
+        $pname = sanitize_text_field( wp_unslash( $_POST['point_name'] ?? '' ) );
+        $paddr = sanitize_textarea_field( wp_unslash( $_POST['point_address'] ?? '' ) );
+        if ( '' === trim( $pname ) ) return 'pickup_name_required';
+        $wpdb->insert( $p_t, [ 'restaurant_id' => $rid, 'point_name' => $pname, 'address' => $paddr, 'status' => 'active' ] );
+        return 'pickup_saved';
+    }
+
+    if ( 'update_pickup' === $action ) {
+        if ( ! qrrs_pickup_is_cloud( $rid ) ) return 'pickup_not_allowed';
+        $pid   = intval( $_POST['pickup_id'] ?? 0 );
+        $pname = sanitize_text_field( wp_unslash( $_POST['point_name'] ?? '' ) );
+        $paddr = sanitize_textarea_field( wp_unslash( $_POST['point_address'] ?? '' ) );
+        $pst   = ( 'inactive' === ( $_POST['status'] ?? '' ) ) ? 'inactive' : 'active';
+        if ( '' === trim( $pname ) ) return 'pickup_name_required';
+        $wpdb->update( $p_t, [ 'point_name' => $pname, 'address' => $paddr, 'status' => $pst ], [ 'id' => $pid, 'restaurant_id' => $rid ] );
+        return 'pickup_saved';
     }
 
     if ( 'add_area' === $action ) {
@@ -198,6 +248,9 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
         'settings_saved'       => [ 'ok',  'Settings saved.' ],
         'hours_required'       => [ 'err', 'Set opening and closing time for every open day, or tick "Closed".' ],
         'area_saved'           => [ 'ok',  'Delivery area saved.' ],
+        'pickup_saved'         => [ 'ok',  'Pickup point saved.' ],
+        'pickup_name_required' => [ 'err', 'Pickup point name is required.' ],
+        'pickup_not_allowed'   => [ 'err', 'Pickup points are only for cloud kitchen outlets.' ],
         'area_name_required'   => [ 'err', 'Area name is required.' ],
         'area_value_invalid'   => [ 'err', 'Charge and minimum order must be 0 or more.' ],
         'token_changed'        => [ 'ok',  'New link created. The old link and QR code will stop working.' ],
@@ -419,6 +472,60 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                 </div>
             </div>
         </form>
+
+        <?php if ( qrrs_pickup_is_cloud( $rid ) ) :
+            qrrs_pickup_ensure_table();
+            $pickups = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_pickup_points WHERE restaurant_id = %d ORDER BY point_name ASC", $rid ) );
+            $pickups = is_array( $pickups ) ? $pickups : [];
+            ?>
+        <section class="qrrs-od-panel" id="qrrs-od-pickup-panel">
+            <div class="qrrs-od-panel-head">
+                <div>
+                    <h3>Pickup points</h3>
+                    <p>Customers choose one of these points when they pick up an order.</p>
+                </div>
+            </div>
+            <?php if ( empty( $pickups ) ) : ?>
+                <div class="qrrs-od-empty">No pickup point yet. Add the points customers can pick up from.</div>
+            <?php endif; ?>
+            <?php foreach ( $pickups as $pp ) : ?>
+                <form method="post" action="<?php echo esc_url( $base ); ?>" class="qrrs-od-add-area">
+                    <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
+                    <input type="hidden" name="online_action" value="update_pickup">
+                    <input type="hidden" name="pickup_id" value="<?php echo intval( $pp->id ); ?>">
+                    <div class="qrrs-od-field">
+                        <label>Name</label>
+                        <input type="text" name="point_name" value="<?php echo esc_attr( wp_unslash( $pp->point_name ) ); ?>" required>
+                    </div>
+                    <div class="qrrs-od-field">
+                        <label>Address</label>
+                        <input type="text" name="point_address" value="<?php echo esc_attr( wp_unslash( $pp->address ) ); ?>">
+                    </div>
+                    <div class="qrrs-od-field">
+                        <label>Status</label>
+                        <select name="status">
+                            <option value="active" <?php selected( $pp->status, 'active' ); ?>>Active</option>
+                            <option value="inactive" <?php selected( $pp->status, 'inactive' ); ?>>Inactive</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">Save</button>
+                </form>
+            <?php endforeach; ?>
+            <form method="post" action="<?php echo esc_url( $base ); ?>" class="qrrs-od-add-area">
+                <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
+                <input type="hidden" name="online_action" value="add_pickup">
+                <div class="qrrs-od-field">
+                    <label for="qrrs_od_pickup_name">Pickup point name</label>
+                    <input id="qrrs_od_pickup_name" type="text" name="point_name" placeholder="e.g. Uttarkhan shop" required>
+                </div>
+                <div class="qrrs-od-field">
+                    <label for="qrrs_od_pickup_addr">Address</label>
+                    <input id="qrrs_od_pickup_addr" type="text" name="point_address" placeholder="Optional">
+                </div>
+                <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">+ Add pickup point</button>
+            </form>
+        </section>
+        <?php endif; ?>
 
         <!-- Delivery Areas (Inline Edit Card Mode) -->
         <section class="qrrs-od-panel" id="qrrs-od-areas-panel">
