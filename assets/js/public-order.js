@@ -256,9 +256,12 @@
         var areaSel = '<select id="qpo-area" class="qpo-input"><option value="">Choose your area</option>' + S.data.areas.map(function (a) {
             return '<option value="' + a.id + '">' + esc(a.name) + ' — delivery ' + money(a.charge) + (a.min ? ', min ' + money(a.min) : '') + '</option>';
         }).join('') + '</select>';
+        var pickSel = '<select id="qpo-pickup" class="qpo-input"><option value="">Choose pickup point</option>' + (S.data.pickups || []).map(function (p) {
+            return '<option value="' + p.id + '">' + esc(p.name) + (p.address ? ' — ' + esc(p.address) : '') + '</option>';
+        }).join('') + '</select>';
         var h = '<div class="qpo-sheet-head"><h2>Checkout</h2><button class="qpo-x" data-act="close">×</button></div><div class="qpo-sheet-body" id="qpo-body">'
             + '<div class="qpo-sec"><h3>Your order</h3><div id="qpo-lines">' + cartRows() + '</div></div>'
-            + '<div class="qpo-sec"><h3>How would you like it</h3>' + seg + '</div>'
+            + '<div class="qpo-sec"><h3>How would you like it</h3>' + seg + (S.type === 'take_out' && S.data.cloud ? pickSel : '') + '</div>'
             + '<div class="qpo-sec"><h3>Your details</h3>'
             + '<input id="qpo-cname" class="qpo-input" placeholder="Full name *" maxlength="100">'
             + '<input id="qpo-phone" class="qpo-input" placeholder="Mobile number * (e.g. 01XXXXXXXXX)" inputmode="tel" maxlength="20">'
@@ -344,6 +347,12 @@
             if (!area) { err.textContent = 'Please choose your delivery area.'; return; }
             if (addr.length < 5) { err.textContent = 'Please enter your full delivery address.'; return; }
             data.area_id = area; data.delivery_address = addr;
+        }
+        if (S.type === 'take_out' && S.data.cloud) {
+            var pkEl = document.getElementById('qpo-pickup');
+            var pk = pkEl ? pkEl.value : '';
+            if (!pk) { err.textContent = 'Please choose a pickup point.'; return; }
+            data.pickup_id = pk;
         }
         var btn = $('qpo-submit'); btn.disabled = true; btn.textContent = 'Placing order...'; S.busy = true;
         post('qrrs_public_order', data).then(function (j) {
