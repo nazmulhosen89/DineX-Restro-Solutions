@@ -56,6 +56,11 @@ function qrrs_order_stock_deduct( $order_id ) {
     }
     $rid = intval( $order->restaurant_id );
 
+    // Fixed-rate outlets do not use recipes: nothing is taken from stock on sale.
+    if ( 'fixed' === (string) $wpdb->get_var( $wpdb->prepare( "SELECT costing_mode FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", $rid ) ) ) {
+        return true;
+    }
+
     $wpdb->query( 'START TRANSACTION' );
 
     $lines = $wpdb->get_results( $wpdb->prepare(
