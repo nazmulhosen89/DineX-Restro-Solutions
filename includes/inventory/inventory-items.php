@@ -17,7 +17,9 @@ $can_suppliers = function_exists( 'qrrs_can' ) && qrrs_can( 'inventory.supplier.
 $can_stocktake = function_exists( 'qrrs_can' ) && qrrs_can( 'inventory.stocktake' );
 $can_wastage = function_exists( 'qrrs_can' ) && qrrs_can( 'inventory.wastage' );
 $can_requisition = function_exists( 'qrrs_can' ) && qrrs_can( 'inventory.requisition' );
-$can_menu_options = function_exists( 'qrrs_can' ) && qrrs_can( 'menu.edit' );
+// Menu Options can be changed by anyone with the Menu Options tab, or with the Menu edit action.
+$can_menu_options = ( function_exists( 'qrrs_can' ) && qrrs_can( 'menu.edit' ) )
+    || ( function_exists( 'qrrs_user_can_menu_at_restaurant' ) && qrrs_user_can_menu_at_restaurant( 'inventory.menu-options', $restaurant_id ) );
 $can_request = qrrs_inventory_can_request();
 $section     = isset( $_GET['inv_section'] ) ? sanitize_key( $_GET['inv_section'] ) : 'overview';
 
@@ -62,8 +64,11 @@ if ( isset( $_POST['qrrs_inventory_action'] ) ) {
         'create_requisition' => 'inventory.requisition', 'requisition_action' => 'inventory.requisition',
         'report_wastage' => 'inventory.wastage', 'approve_wastage' => 'inventory.wastage', 'reject_wastage' => 'inventory.wastage',
     ];
-    if ( isset( $action_permissions[ $action ] ) && ( ! function_exists( 'qrrs_can' ) || ! qrrs_can( $action_permissions[ $action ] ) ) ) {
-        wp_die( 'Your role cannot perform this inventory action.' );
+    // Menu option actions (opt_*) are checked by the Menu Options page itself (Menu Options tab or Menu edit).
+    $is_option_action = 0 === strpos( $action, 'opt_' );
+    if ( isset( $action_permissions[ $action ] ) && ! $is_option_action && ( ! function_exists( 'qrrs_can' ) || ! qrrs_can( $action_permissions[ $action ] ) ) ) {
+        if ( function_exists( 'qrrs_page_notice' ) ) qrrs_page_notice( 'Your role cannot perform this inventory action.' );
+        return;
     }
 
     if ( 'save_category' === $action && $is_admin ) {
@@ -1044,7 +1049,18 @@ if ( ! isset( $__inv_allowed[ $section ] ) ) {
 
         <?php if ( 'variant-recipes' === $section ) { qrrs_variant_render( $restaurant_id, $can_manage ); } ?>
 
-        <?php if ( 'menu-options' === $section ) { qrrs_option_render( $restaurant_id, $can_menu_options ); } ?>
+        <?php if ( 'menu-options' === $section ) {
+    if ( $can_menu_options ) {
+        qrrs_option_render( $restaurant_id, true );
+    } else {
+        // Visible but read-only without the Menu Options tick.
+        ob_start();
+        qrrs_option_render( $restaurant_id, true );
+        $__mo_html = ob_get_clean();
+        $__mo_html = preg_replace( '/<(button|input|select|textarea)\b(?![^>]*\bdisabled\b)/i', '<$1 disabled', $__mo_html );
+        echo '<div class="qrrs-ro-area" aria-disabled="true">' . $__mo_html . '</div>';
+    }
+} ?>
 
         <?php if ( 'low-stock' === $section ) { qrrs_low_stock_render( $restaurant_id ); } ?>
 
