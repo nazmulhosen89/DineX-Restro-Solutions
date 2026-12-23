@@ -475,6 +475,34 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
             </div>
         </form>
 
+        <style>
+            #qrrs-od-areas-panel .qrrs-od-areas,
+            #qrrs-od-pickup-panel .qrrs-od-pickup-grid {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 14px;
+            }
+            .qrrs-od-pickup-card { display: flex; flex-direction: column; gap: 10px; }
+            .qrrs-od-pickup-card .qrrs-od-field { display: flex; flex-direction: column; gap: 4px; }
+            @media (max-width: 992px) {
+                #qrrs-od-areas-panel .qrrs-od-areas,
+                #qrrs-od-pickup-panel .qrrs-od-pickup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            }
+            @media (max-width: 576px) {
+                #qrrs-od-areas-panel .qrrs-od-areas,
+                #qrrs-od-pickup-panel .qrrs-od-pickup-grid { grid-template-columns: 1fr; }
+            }
+        </style>
+        <?php
+        $__return_to = sanitize_key( wp_unslash( $_POST['return_to'] ?? '' ) );
+        if ( in_array( $__return_to, [ 'qrrs-od-areas-panel', 'qrrs-od-pickup-panel' ], true ) ) : ?>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var el = document.getElementById('<?php echo esc_js( $__return_to ); ?>');
+                if (el) { el.scrollIntoView({ block: 'start' }); }
+            });
+        </script>
+        <?php endif; ?>
         <?php if ( qrrs_pickup_is_cloud( $rid ) ) :
             qrrs_pickup_ensure_table();
             $pickups = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_pickup_points WHERE restaurant_id = %d ORDER BY point_name ASC", $rid ) );
@@ -490,10 +518,12 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
             <?php if ( empty( $pickups ) ) : ?>
                 <div class="qrrs-od-empty">No pickup point yet. Add the points customers can pick up from.</div>
             <?php endif; ?>
+            <div class="qrrs-od-areas qrrs-od-pickup-grid">
             <?php foreach ( $pickups as $pp ) : ?>
-                <form method="post" action="<?php echo esc_url( $base ); ?>" class="qrrs-od-add-area">
+                <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-od-area qrrs-od-pickup-card">
                     <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
                     <input type="hidden" name="online_action" value="update_pickup">
+                    <input type="hidden" name="return_to" value="qrrs-od-pickup-panel">
                     <input type="hidden" name="pickup_id" value="<?php echo intval( $pp->id ); ?>">
                     <div class="qrrs-od-field">
                         <label>Name</label>
@@ -513,9 +543,11 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                     <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">Save</button>
                 </form>
             <?php endforeach; ?>
-            <form method="post" action="<?php echo esc_url( $base ); ?>" class="qrrs-od-add-area">
+            </div>
+            <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-od-add-area">
                 <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
                 <input type="hidden" name="online_action" value="add_pickup">
+                <input type="hidden" name="return_to" value="qrrs-od-pickup-panel">
                 <div class="qrrs-od-field">
                     <label for="qrrs_od_pickup_name">Pickup point name</label>
                     <input id="qrrs_od_pickup_name" type="text" name="point_name" placeholder="e.g. Uttarkhan shop" required>
@@ -564,6 +596,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                             <form method="post" action="<?php echo esc_url( $base ); ?>" class="qrrs-od-area-edit">
                                 <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
                                 <input type="hidden" name="online_action" value="update_area">
+                    <input type="hidden" name="return_to" value="qrrs-od-areas-panel">
                                 <input type="hidden" name="area_id" value="<?php echo intval( $a->id ); ?>">
                                 <input type="hidden" name="status" class="qrrs-od-area-status-val" value="<?php echo esc_attr( $st_act ? 'active' : 'inactive' ); ?>">
 
@@ -597,6 +630,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
             <form method="post" action="<?php echo esc_url( $base ); ?>" class="qrrs-od-add-area">
                 <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
                 <input type="hidden" name="online_action" value="add_area">
+                <input type="hidden" name="return_to" value="qrrs-od-areas-panel">
                 <div class="qrrs-od-field">
                     <label for="qrrs_od_area_name">Area name</label>
                     <input id="qrrs_od_area_name" type="text" name="area_name" placeholder="e.g. Uttarkhan" required>
