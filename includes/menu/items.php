@@ -474,6 +474,7 @@ $items = $wpdb->get_results(
                         </label>
                     </div>
 
+                    <?php if ( ! $__fixed_costing ) : ?>
                     <div class="qrrs-itm-section-box">
                         <label class="qrrs-itm-check-label" for="track_stock">
                             <input type="checkbox" id="track_stock" name="track_stock" value="1" <?php echo esc_attr( $form_track_stock ); ?> class="qrrs-itm-check-input">
@@ -498,6 +499,7 @@ $items = $wpdb->get_results(
                             </div>
                         </div>
                     </div>
+                    <?php endif; ?>
                 </div>
 
                 <div class="qrrs-itm-modal-footer">
