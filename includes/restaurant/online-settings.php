@@ -503,12 +503,27 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
             });
         </script>
         <?php endif; ?>
+        <style>
+            #qrrs-od-pickup-panel[hidden], #qrrs-od-areas-panel[hidden] { display: none !important; }
+        </style>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                function bindService(key, panelId) {
+                    var cb = document.querySelector('input[name="service[' + key + ']"]');
+                    var panel = document.getElementById(panelId);
+                    if (!cb || !panel) return;
+                    cb.addEventListener('change', function () { panel.hidden = !cb.checked; });
+                }
+                bindService('take_out', 'qrrs-od-pickup-panel');
+                bindService('delivery', 'qrrs-od-areas-panel');
+            });
+        </script>
         <?php if ( qrrs_pickup_is_cloud( $rid ) ) :
             qrrs_pickup_ensure_table();
             $pickups = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_pickup_points WHERE restaurant_id = %d ORDER BY point_name ASC", $rid ) );
             $pickups = is_array( $pickups ) ? $pickups : [];
             ?>
-        <section class="qrrs-od-panel" id="qrrs-od-pickup-panel">
+        <section class="qrrs-od-panel" id="qrrs-od-pickup-panel" <?php echo empty( $services['take_out'] ) ? 'hidden' : ''; ?>>
             <div class="qrrs-od-panel-head">
                 <div>
                     <h3>Pickup points</h3>
@@ -562,7 +577,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
         <?php endif; ?>
 
         <!-- Delivery Areas (Inline Edit Card Mode) -->
-        <section class="qrrs-od-panel" id="qrrs-od-areas-panel">
+        <section class="qrrs-od-panel" id="qrrs-od-areas-panel" <?php echo empty( $services['delivery'] ) ? 'hidden' : ''; ?>>
             <div class="qrrs-od-panel-head">
                 <div>
                     <h3>Delivery areas</h3>
