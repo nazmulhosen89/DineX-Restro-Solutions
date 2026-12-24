@@ -35,7 +35,7 @@
         var names = { take_out: 'Take-away', delivery: 'Delivery', room_service: 'Room service', self_service: 'Self-service' };
         S.data.services.forEach(function (s) {
             var b = document.createElement('button');
-            b.type = 'button'; b.textContent = names[s] || s;
+            b.type = 'button'; b.textContent = (s === 'take_out' && S.data.cloud) ? 'Pickup' : (names[s] || s);
             b.className = (S.type === s) ? 'on' : '';
             b.onclick = function () { S.type = s; renderServices(); };
             box.appendChild(b);
