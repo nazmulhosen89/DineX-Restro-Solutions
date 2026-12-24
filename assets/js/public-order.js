@@ -54,6 +54,7 @@
     }
 
     /* ---------- offers (same rules as the server) ---------- */
+    function minQty(it) { return Math.max(1, Number((it && it.min_qty) || 1)); }
     function linePrice(base, o, qty) {
         if (!o) return base;
         var q = qty || 1;
@@ -138,7 +139,7 @@
     function changeLine(key, delta) {
         var l = lineFor(key); if (!l || l.auto_free) return;
         l.qty += delta;
-        if (l.qty <= 0) S.cart = S.cart.filter(function (x) { return x !== l; });
+        if (l.qty <= 0 || (l.min && l.qty < l.min)) S.cart = S.cart.filter(function (x) { return x !== l; });
         renderGrid(); updateBar();
         var lines = document.getElementById('qpo-lines');
         if (lines) lines.innerHTML = cartRows();
@@ -149,7 +150,7 @@
     function addSimple(item) {
         var key = item.id + '||';
         var l = lineFor(key);
-        if (l) l.qty++; else { var o1 = pickOfferJS(item, [], Number(item.price)); S.cart.push({ key: key, id: item.id, name: item.name, base: Number(item.price), offer: o1, buyget: item.buyget || null, price: linePrice(Number(item.price), o1, 1), qty: 1, size_value_ids: '', variants_selected: '', label: '' }); };
+        if (l) l.qty++; else { var o1 = pickOfferJS(item, [], Number(item.price)); S.cart.push({ key: key, id: item.id, name: item.name, base: Number(item.price), offer: o1, buyget: item.buyget || null, price: linePrice(Number(item.price), o1, 1), qty: minQty(item), min: minQty(item), size_value_ids: '', variants_selected: '', label: '' }); };
         renderGrid(); updateBar();
     }
 
@@ -209,7 +210,7 @@
                 var key = item.id + '|' + sizeIds.join(',') + '|' + addons.join(',');
                 var ex = lineFor(key);
                 if (ex) ex.qty++;
-                else S.cart.push({ key: key, id: item.id, name: item.name + (label ? ' (' + label + ')' : ''), base: price, offer: pickOfferJS(item, sizeIds, price), buyget: item.buyget || null, price: linePrice(price, pickOfferJS(item, sizeIds, price), 1), qty: 1, size_value_ids: sizeIds.join(','), variants_selected: addons.join(', '), label: label });
+                else S.cart.push({ key: key, id: item.id, name: item.name + (label ? ' (' + label + ')' : ''), base: price, offer: pickOfferJS(item, sizeIds, price), buyget: item.buyget || null, price: linePrice(price, pickOfferJS(item, sizeIds, price), 1), qty: minQty(item), min: minQty(item), size_value_ids: sizeIds.join(','), variants_selected: addons.join(', '), label: label });
                 closeSheet(); renderGrid(); updateBar();
             };
         });
