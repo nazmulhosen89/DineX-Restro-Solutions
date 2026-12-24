@@ -147,9 +147,37 @@
         if (!S.cart.length) { closeSheet(); return; }
         refreshCheckoutTotals();
     }
+    function minNotice(it) {
+        var m = minQty(it);
+        if (m <= 1) return;
+        var msg = (it.min_note && String(it.min_note).trim()) ? it.min_note : ('এই আইটেমের জন্য মিনিমাম ' + m + 'টা অর্ডার করতে হবে');
+        if (!document.getElementById('qpo-note-style')) {
+            var st = document.createElement('style');
+            st.id = 'qpo-note-style';
+            st.textContent = '.qpo-note-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px}'
+                + '.qpo-note{background:#161616;color:#f5f5f5;border:1px solid #2a2a2a;border-radius:16px;max-width:360px;width:100%;padding:22px 20px 18px;box-shadow:0 20px 50px rgba(0,0,0,.5);font-family:inherit}'
+                + '.qpo-note .ic{width:44px;height:44px;border-radius:50%;background:rgba(249,115,22,.15);color:#f97316;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 12px}'
+                + '.qpo-note h4{margin:0 0 6px;font-size:16px;font-weight:700;text-align:center}'
+                + '.qpo-note p{margin:0 0 16px;font-size:14px;line-height:1.55;color:#cbd5e1;text-align:center}'
+                + '.qpo-note .qpo-note-ok{display:block;width:100%;border:0;border-radius:10px;background:#f97316;color:#fff;font-weight:700;font-size:15px;padding:11px;cursor:pointer}';
+            document.head.appendChild(st);
+        }
+        var bg = document.createElement('div');
+        bg.className = 'qpo-note-bg';
+        bg.innerHTML = '<div class="qpo-note" role="dialog" aria-modal="true">'
+            + '<div class="ic">!</div>'
+            + '<h4>' + esc(it.name) + '</h4>'
+            + '<p>' + esc(msg) + '</p>'
+            + '<button type="button" class="qpo-note-ok">ঠিক আছে</button></div>';
+        document.body.appendChild(bg);
+        var close = function () { if (bg.parentNode) bg.parentNode.removeChild(bg); };
+        bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+        bg.querySelector('.qpo-note-ok').addEventListener('click', close);
+    }
     function addSimple(item) {
         var key = item.id + '||';
         var l = lineFor(key);
+        if (!l) minNotice(item);
         if (l) l.qty++; else { var o1 = pickOfferJS(item, [], Number(item.price)); S.cart.push({ key: key, id: item.id, name: item.name, base: Number(item.price), offer: o1, buyget: item.buyget || null, price: linePrice(Number(item.price), o1, 1), qty: minQty(item), min: minQty(item), size_value_ids: '', variants_selected: '', label: '' }); };
         renderGrid(); updateBar();
     }
@@ -167,6 +195,7 @@
         document.body.style.overflow = '';
     }
     function openOptions(item) {
+        minNotice(item);
         post('qrrs_get_item_options', { restaurant_id: S.data.rid, item_id: item.id }).then(function (j) {
             var groups = (j && j.success && j.data) ? j.data.groups : [];
             if (!groups.length) { addSimple(item); return; }
@@ -193,7 +222,10 @@
             function total() {
                 var p = hasReqSize ? 0 : Number(item.price);
                 document.querySelectorAll('#qpo-sheet input:checked').forEach(function (el) { p += Number(el.dataset.p || 0); });
-                $('qpo-opt-total').textContent = money(p);
+                var sIds = [];
+                document.querySelectorAll('input.sz:checked').forEach(function (el) { if (el.value !== '0') sIds.push(el.value); });
+                var eff = linePrice(p, pickOfferJS(item, sIds, p), 1);
+                $('qpo-opt-total').textContent = money(eff);
                 return p;
             }
             document.querySelectorAll('#qpo-sheet input').forEach(function (el) { el.onchange = total; });
@@ -246,17 +278,33 @@
         var warn = document.getElementById('qpo-minwarn');
         if (warn) warn.textContent = (S.type === 'delivery' && min && sub < min) ? 'Minimum order for this area is ' + money(min) + '.' : '';
         var btn = document.getElementById('qpo-submit');
-        if (btn) btn.disabled = !S.data.open || !S.cart.length || (S.type === 'delivery' && min && sub < min);
+        if (btn) btn.disabled = !S.data.open || !S.cart.length || (S.type === 'delivery' && min && sub < min) || (S.type === 'delivery' && S.areaBad);
+    }
+    function bindAreaCheck() {
+        var an = document.getElementById('qpo-area-name');
+        if (!an) return;
+        var msg = document.getElementById('qpo-area-msg');
+        var hid = document.getElementById('qpo-area');
+        function check() {
+            var v = an.value.trim().toLowerCase();
+            var hit = (S.data.areas || []).filter(function (a) { return String(a.name).trim().toLowerCase() === v; })[0];
+            if (!v) { hid.value = ''; msg.textContent = ''; S.areaBad = false; }
+            else if (hit) { hid.value = hit.id; msg.textContent = ''; S.areaBad = false; }
+            else { hid.value = ''; msg.textContent = 'আপনার এই এলাকাতে ডেলিভারি নেই। অন্য এলাকা লিখুন বা Pickup বেছে নিন।'; S.areaBad = true; }
+            refreshCheckoutTotals();
+        }
+        an.addEventListener('input', check);
+        an.addEventListener('change', check);
     }
     function openCheckout() {
         if (!S.cart.length) return;
         var types = S.data.services;
         var seg = types.length > 1 ? '<div class="qpo-seg">' + types.map(function (s) {
-            return '<button type="button" data-act="type" data-type="' + s + '" class="' + (S.type === s ? 'on' : '') + '">' + (s === 'delivery' ? 'Delivery' : 'Take-away') + '</button>';
+            return '<button type="button" data-act="type" data-type="' + s + '" class="' + (S.type === s ? 'on' : '') + '">' + (s === 'delivery' ? 'Delivery' : (S.data.cloud ? 'Pickup' : 'Take-away')) + '</button>';
         }).join('') + '</div>' : '';
-        var areaSel = '<select id="qpo-area" class="qpo-input"><option value="">Choose your area</option>' + S.data.areas.map(function (a) {
-            return '<option value="' + a.id + '">' + esc(a.name) + ' — delivery ' + money(a.charge) + (a.min ? ', min ' + money(a.min) : '') + '</option>';
-        }).join('') + '</select>';
+        var areaSel = '<input id="qpo-area-name" class="qpo-input" list="qpo-area-list" placeholder="Area (e.g. Mastarpara) *" autocomplete="off" maxlength="150">'
+            + '<datalist id="qpo-area-list">' + S.data.areas.map(function (a) { return '<option value="' + esc(a.name) + '"></option>'; }).join('') + '</datalist>'
+            + '<input type="hidden" id="qpo-area" value=""><div class="qpo-err" id="qpo-area-msg"></div>';
         var pickSel = '<select id="qpo-pickup" class="qpo-input"><option value="">Choose pickup point</option>' + (S.data.pickups || []).map(function (p) {
             return '<option value="' + p.id + '">' + esc(p.name) + (p.address ? ' — ' + esc(p.address) : '') + '</option>';
         }).join('') + '</select>';
@@ -267,7 +315,7 @@
             + '<input id="qpo-cname" class="qpo-input" placeholder="Full name *" maxlength="100">'
             + '<input id="qpo-phone" class="qpo-input" placeholder="Mobile number * (e.g. 01XXXXXXXXX)" inputmode="tel" maxlength="20">'
             + (S.data.otp === 'test' ? '<div style="margin-bottom:10px;"><div style="display:flex; gap:8px;"><button type="button" class="qpo-add" id="qpo-otp-send" style="white-space:nowrap;">Send code</button><input id="qpo-otp-code" class="qpo-input" style="margin:0;" placeholder="6-digit code" inputmode="numeric" maxlength="6"><button type="button" class="qpo-add" id="qpo-otp-verify">Verify</button></div><div id="qpo-otp-msg" style="font-size:13px; margin-top:6px; color:#64748b;"></div></div>' : '')
-            + (S.type === 'delivery' ? areaSel + '<textarea id="qpo-addr" class="qpo-input" rows="2" placeholder="Full delivery address *"></textarea>' : '')
+            + (S.type === 'delivery' ? areaSel + '<textarea id="qpo-addr" class="qpo-input" rows="2" placeholder="Address line *"></textarea>' : '')
             + '<textarea id="qpo-note" class="qpo-input" rows="2" placeholder="Note (optional)"></textarea></div>'
             + '<div class="qpo-totals" id="qpo-totals"></div>'
             + '<div class="qpo-cod">💵 Pay cash on delivery / at pickup</div>'
@@ -276,7 +324,9 @@
             + '<button type="button" class="qpo-submit" id="qpo-submit">Place order</button>'
             + (S.data.open ? '' : '<div class="qpo-err">We are closed right now. Please come back during opening hours.</div>')
             + '<button type="button" class="qpo-ghost" data-act="close">Continue browsing</button></div>';
+        S.areaBad = false;
         openSheet(h);
+        bindAreaCheck();
         var phoneEl = document.getElementById('qpo-phone');
         var nameEl = document.getElementById('qpo-cname');
         if (phoneEl && nameEl) {
