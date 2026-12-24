@@ -18,6 +18,10 @@ if ( defined( 'QRRS_PLUGIN_DIR' ) && defined( 'QRRS_PLUGIN_URL' ) && file_exists
         filemtime( QRRS_PLUGIN_DIR . $od_css_rel )
     );
 }
+$pk_css_rel = 'assets/css/online-pickup-pro.css';
+if ( defined( 'QRRS_PLUGIN_DIR' ) && defined( 'QRRS_PLUGIN_URL' ) && file_exists( QRRS_PLUGIN_DIR . $pk_css_rel ) ) {
+    wp_enqueue_style( 'qrrs-online-pickup-pro', QRRS_PLUGIN_URL . $pk_css_rel, [ 'qrrs-online-delivery-pro' ], filemtime( QRRS_PLUGIN_DIR . $pk_css_rel ) );
+}
 
 function qrrs_online_services() {
     return [
@@ -63,7 +67,6 @@ function qrrs_online_services_for( $restaurant_id ) {
     return $out;
 }
 
-/** Saves the form. Returns a message key. */
 /** Pickup points table (cloud kitchen). Created the first time it is needed. */
 if ( ! function_exists( 'qrrs_pickup_ensure_table' ) ) {
     function qrrs_pickup_ensure_table() {
@@ -84,6 +87,7 @@ if ( ! function_exists( 'qrrs_pickup_ensure_table' ) ) {
         ) {$charset};" );
     }
 }
+
 /** Pickup points are for cloud kitchen outlets only. */
 if ( ! function_exists( 'qrrs_pickup_is_cloud' ) ) {
     function qrrs_pickup_is_cloud( $rid ) {
@@ -92,9 +96,9 @@ if ( ! function_exists( 'qrrs_pickup_is_cloud' ) ) {
     }
 }
 
+/** Saves the form. Returns a message key. */
 function qrrs_online_save( $restaurant_id ) {
     global $wpdb;
-    // Same rule the page uses to decide what can be changed; a short message instead of a full-page stop.
     if ( ! is_user_logged_in() || ! qrrs_user_can_use_restaurant( $restaurant_id )
         || ! qrrs_user_can_action_at_restaurant( 'settings.online.manage', $restaurant_id ) ) {
         return 'online_no_permission';
@@ -156,6 +160,13 @@ function qrrs_online_save( $restaurant_id ) {
             ) );
         }
         return 'settings_saved';
+    }
+
+    if ( 'delete_pickup' === $action ) {
+        if ( ! qrrs_pickup_is_cloud( $rid ) ) return 'pickup_not_allowed';
+        $pid = intval( $_POST['pickup_id'] ?? 0 );
+        $wpdb->delete( $p_t, [ 'id' => $pid, 'restaurant_id' => $rid ] );
+        return 'pickup_deleted';
     }
 
     if ( 'add_pickup' === $action ) {
@@ -249,6 +260,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
         'hours_required'       => [ 'err', 'Set opening and closing time for every open day, or tick "Closed".' ],
         'area_saved'           => [ 'ok',  'Delivery area saved.' ],
         'pickup_saved'         => [ 'ok',  'Pickup point saved.' ],
+        'pickup_deleted'       => [ 'ok',  'Pickup point deleted.' ],
         'online_no_permission'  => [ 'err', 'Your role cannot change online and delivery settings.' ],
         'online_security_failed' => [ 'err', 'Security check failed. Please refresh the page and try again.' ],
         'pickup_name_required' => [ 'err', 'Pickup point name is required.' ],
@@ -351,7 +363,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                             <h3>Services</h3>
                             <p>Turn on the ways you serve customers. Off services are hidden from the POS and the public page.</p>
                         </div>
-                        <span class="qrrs-od-pill qrrs-od-pill--neutral"><?php echo intval( $active_svc_count ); ?> active</span>
+                        <span class="qrrs-od-pill qrrs-od-pill--neutral" id="qrrs-od-svc-count"><?php echo intval( $active_svc_count ); ?> active</span>
                     </div>
 
                     <div class="qrrs-od-services">
@@ -363,7 +375,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                                 <span class="qrrs-od-svc-left">
                                     <span class="qrrs-od-svc-ico"><span class="material-icons-outlined"><?php echo esc_html( $meta['icon'] ); ?></span></span>
                                     <span>
-                                        <b><?php echo esc_html( $label ); ?></b>
+                                        <b><?php echo esc_html( ( 'take_out' === $key && qrrs_pickup_is_cloud( $rid ) ) ? 'Pickup' : $label ); ?></b>
                                         <small><?php echo esc_html( $meta['desc'] ); ?></small>
                                     </span>
                                 </span>
@@ -475,49 +487,17 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
             </div>
         </form>
 
-        <style>
-            #qrrs-od-areas-panel .qrrs-od-areas,
-            #qrrs-od-pickup-panel .qrrs-od-pickup-grid {
-                display: grid;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-                gap: 14px;
-            }
-            .qrrs-od-pickup-card { display: flex; flex-direction: column; gap: 10px; }
-            .qrrs-od-pickup-card .qrrs-od-field { display: flex; flex-direction: column; gap: 4px; }
-            @media (max-width: 992px) {
-                #qrrs-od-areas-panel .qrrs-od-areas,
-                #qrrs-od-pickup-panel .qrrs-od-pickup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            }
-            @media (max-width: 576px) {
-                #qrrs-od-areas-panel .qrrs-od-areas,
-                #qrrs-od-pickup-panel .qrrs-od-pickup-grid { grid-template-columns: 1fr; }
-            }
-        </style>
         <?php
         $__return_to = sanitize_key( wp_unslash( $_POST['return_to'] ?? '' ) );
         if ( in_array( $__return_to, [ 'qrrs-od-areas-panel', 'qrrs-od-pickup-panel' ], true ) ) : ?>
         <script>
             document.addEventListener('DOMContentLoaded', function () {
                 var el = document.getElementById('<?php echo esc_js( $__return_to ); ?>');
-                if (el) { el.scrollIntoView({ block: 'start' }); }
+                if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
             });
         </script>
         <?php endif; ?>
-        <style>
-            #qrrs-od-pickup-panel[hidden], #qrrs-od-areas-panel[hidden] { display: none !important; }
-        </style>
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                function bindService(key, panelId) {
-                    var cb = document.querySelector('input[name="service[' + key + ']"]');
-                    var panel = document.getElementById(panelId);
-                    if (!cb || !panel) return;
-                    cb.addEventListener('change', function () { panel.hidden = !cb.checked; });
-                }
-                bindService('take_out', 'qrrs-od-pickup-panel');
-                bindService('delivery', 'qrrs-od-areas-panel');
-            });
-        </script>
+
         <?php if ( qrrs_pickup_is_cloud( $rid ) ) :
             qrrs_pickup_ensure_table();
             $pickups = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_pickup_points WHERE restaurant_id = %d ORDER BY point_name ASC", $rid ) );
@@ -533,39 +513,75 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
             <?php if ( empty( $pickups ) ) : ?>
                 <div class="qrrs-od-empty">No pickup point yet. Add the points customers can pick up from.</div>
             <?php endif; ?>
-            <div class="qrrs-od-areas qrrs-od-pickup-grid">
-            <?php foreach ( $pickups as $pp ) : ?>
-                <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-od-area qrrs-od-pickup-card">
-                    <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
-                    <input type="hidden" name="online_action" value="update_pickup">
-                    <input type="hidden" name="return_to" value="qrrs-od-pickup-panel">
-                    <input type="hidden" name="pickup_id" value="<?php echo intval( $pp->id ); ?>">
-                    <div class="qrrs-od-field">
-                        <label>Name</label>
-                        <input type="text" name="point_name" value="<?php echo esc_attr( wp_unslash( $pp->point_name ) ); ?>" required>
+            <div class="qrrs-od-pickup-grid">
+            <?php foreach ( $pickups as $pp ) :
+                $pk_on   = ( 'active' === $pp->status );
+                $pk_name = wp_unslash( $pp->point_name );
+                $pk_addr = wp_unslash( $pp->address );
+                ?>
+                <article class="qrrs-od-pickup-card <?php echo $pk_on ? 'is-on' : 'is-off'; ?>">
+                    <header class="qrrs-pk-head">
+                        <span class="qrrs-pk-ico material-icons-outlined">storefront</span>
+                        <div class="qrrs-pk-title">
+                            <b><?php echo esc_html( $pk_name ); ?></b>
+                            <small><?php echo esc_html( $pk_addr !== '' ? $pk_addr : 'No address' ); ?></small>
+                        </div>
+                        <span class="qrrs-pk-pill"><?php echo $pk_on ? 'Active' : 'Inactive'; ?></span>
+                    </header>
+                    <div class="qrrs-pk-actions">
+                        <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-pk-toggle-form">
+                            <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
+                            <input type="hidden" name="online_action" value="update_pickup">
+                            <input type="hidden" name="pickup_id" value="<?php echo intval( $pp->id ); ?>">
+                            <input type="hidden" name="point_name" value="<?php echo esc_html( $pk_name !== '' ? $pk_name : 'Unnamed pickup point' ); ?>">
+                            <input type="hidden" name="point_address" value="<?php echo esc_attr( $pk_addr ); ?>">
+                            <input type="hidden" name="status" value="<?php echo $pk_on ? 'inactive' : 'active'; ?>">
+                            <input type="hidden" name="return_to" value="qrrs-od-pickup-panel">
+                            <button type="submit" class="qrrs-pk-switch <?php echo $pk_on ? 'is-on' : ''; ?>" aria-pressed="<?php echo $pk_on ? 'true' : 'false'; ?>">
+                                <span class="qrrs-pk-knob"></span>
+                                <span class="qrrs-pk-switch-label"><?php echo $pk_on ? 'Active' : 'Inactive'; ?></span>
+                            </button>
+                        </form>
+                        <details class="qrrs-pk-edit">
+                            <summary>Edit</summary>
+                            <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-pk-edit-form">
+                                <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
+                                <input type="hidden" name="online_action" value="update_pickup">
+                                <input type="hidden" name="pickup_id" value="<?php echo intval( $pp->id ); ?>">
+                                <input type="hidden" name="return_to" value="qrrs-od-pickup-panel">
+                                <label>Name
+                                    <input type="text" name="point_name" value="<?php echo esc_attr( $pk_name ); ?>" required>
+                                </label>
+                                <label>Address
+                                    <input type="text" name="point_address" value="<?php echo esc_attr( $pk_addr ); ?>">
+                                </label>
+                                <label>Status
+                                    <select name="status">
+                                        <option value="active" <?php selected( $pp->status, 'active' ); ?>>Active</option>
+                                        <option value="inactive" <?php selected( $pp->status, 'inactive' ); ?>>Inactive</option>
+                                    </select>
+                                </label>
+                                <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">Save</button>
+                            </form>
+                        </details>
+                        <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-pk-del-form">
+                            <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
+                            <input type="hidden" name="online_action" value="delete_pickup">
+                            <input type="hidden" name="pickup_id" value="<?php echo intval( $pp->id ); ?>">
+                            <input type="hidden" name="return_to" value="qrrs-od-pickup-panel">
+                            <button type="submit" class="qrrs-pk-delete">Delete</button>
+                        </form>
                     </div>
-                    <div class="qrrs-od-field">
-                        <label>Address</label>
-                        <input type="text" name="point_address" value="<?php echo esc_attr( wp_unslash( $pp->address ) ); ?>">
-                    </div>
-                    <div class="qrrs-od-field">
-                        <label>Status</label>
-                        <select name="status">
-                            <option value="active" <?php selected( $pp->status, 'active' ); ?>>Active</option>
-                            <option value="inactive" <?php selected( $pp->status, 'inactive' ); ?>>Inactive</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">Save</button>
-                </form>
+                </article>
             <?php endforeach; ?>
             </div>
-            <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-od-add-area">
+            <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-od-pickup-add">
                 <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
                 <input type="hidden" name="online_action" value="add_pickup">
                 <input type="hidden" name="return_to" value="qrrs-od-pickup-panel">
                 <div class="qrrs-od-field">
                     <label for="qrrs_od_pickup_name">Pickup point name</label>
-                    <input id="qrrs_od_pickup_name" type="text" name="point_name" placeholder="e.g. Uttarkhan shop" required>
+                    <input type="hidden" name="point_name" value="<?php echo esc_attr( $pk_name !== '' ? $pk_name : 'Unnamed pickup point' ); ?>">
                 </div>
                 <div class="qrrs-od-field">
                     <label for="qrrs_od_pickup_addr">Address</label>
@@ -573,6 +589,13 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                 </div>
                 <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">+ Add pickup point</button>
             </form>
+            <script>
+                document.addEventListener('submit', function (e) {
+                    if (e.target.classList && e.target.classList.contains('qrrs-pk-del-form') && !confirm('এই পিকআপ পয়েন্টটি মুছে ফেলবেন?')) {
+                        e.preventDefault();
+                    }
+                });
+            </script>
         </section>
         <?php endif; ?>
 
@@ -611,9 +634,9 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                             <form method="post" action="<?php echo esc_url( $base ); ?>" class="qrrs-od-area-edit">
                                 <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
                                 <input type="hidden" name="online_action" value="update_area">
-                    <input type="hidden" name="return_to" value="qrrs-od-areas-panel">
+                                <input type="hidden" name="return_to" value="qrrs-od-areas-panel">
                                 <input type="hidden" name="area_id" value="<?php echo intval( $a->id ); ?>">
-                                <input type="hidden" name="status" class="qrrs-od-area-status-val" value="<?php echo esc_attr( $st_act ? 'active' : 'inactive' ); ?>">
+                                <input type="hidden" name="status" class="qrrs-od-area-status-input" value="<?php echo esc_attr( $st_act ? 'active' : 'inactive' ); ?>">
 
                                 <div>
                                     <label for="qrrs_area_charge_<?php echo intval( $a->id ); ?>">Charge (৳)</label>
@@ -713,6 +736,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
             var link = host.parentElement.querySelector('.qrrs-qr-download');
             if (canvas && link) link.href = canvas.toDataURL('image/png');
         });
+
         function parseRgbBrightness(colorStr) {
             if (!colorStr || colorStr === 'transparent' || colorStr === 'rgba(0, 0, 0, 0)') return null;
             var m = colorStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/i);
@@ -747,10 +771,22 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
         $(window).on('load', syncOdTheme);
         $(document).on('click', function(){ setTimeout(syncOdTheme, 60); });
 
-        // Service card toggle state
+        // Service card toggle + live counter + panel visibility
         $(document).on('change', '.qrrs-od-svc input[type="checkbox"]', function(){
             var $cb = $(this);
             $cb.closest('.qrrs-od-svc').toggleClass('is-on', $cb.is(':checked'));
+            var activeCount = $('.qrrs-od-svc input[type="checkbox"]:checked').length;
+            $('#qrrs-od-svc-count').text(activeCount + ' active');
+
+            var name = $cb.attr('name') || '';
+            if (name === 'service[take_out]') {
+                var pk = document.getElementById('qrrs-od-pickup-panel');
+                if (pk) pk.hidden = !$cb.is(':checked');
+            }
+            if (name === 'service[delivery]') {
+                var ar = document.getElementById('qrrs-od-areas-panel');
+                if (ar) ar.hidden = !$cb.is(':checked');
+            }
         });
 
         // OTP segmented buttons
@@ -810,18 +846,43 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
         $(document).on('click', '.qrrs-od-area-toggle-st', function(){
             var $form = $(this).closest('form');
             var nextSt = $(this).attr('data-next-status') || 'inactive';
-            $form.find('.qrrs-od-area-status-val').val(nextSt);
+            $form.find('.qrrs-od-area-status-input').val(nextSt);
             $form.trigger('submit');
         });
 
-        // Copy order link
+        // Copy order link with feedback
         $(document).on('click', '#qrrs-od-copy-link', function(){
+            var $btn = $(this);
             var txt = $('#qrrs-od-pub-link').text().trim();
             if (!txt) return;
+            var done = function(){
+                var old = $btn.text();
+                $btn.text('Copied!');
+                setTimeout(function(){ $btn.text(old); }, 1500);
+            };
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(txt);
+                navigator.clipboard.writeText(txt).then(done).catch(done);
+            } else {
+                done();
             }
         });
+
+        // Live Dhaka clock
+        setInterval(function(){
+            var el = document.getElementById('qrrs-od-clock');
+            if (!el) return;
+            try {
+                el.textContent = new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', hour12: false
+                }).format(new Date());
+            } catch (e) {}
+        }, 30000);
+
+        // Auto-dismiss toast alert
+        setTimeout(function(){
+            $('.qrrs-od-alert').addClass('is-leaving');
+            setTimeout(function(){ $('.qrrs-od-alert').remove(); }, 350);
+        }, 4200);
     });
     </script>
     <?php
