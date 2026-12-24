@@ -65,6 +65,23 @@ function qrrs_online_open_now( $restaurant_id ) {
 }
 
 /** Public: menu, services, areas and open status for the order page. */
+/** Minimum-order columns on the items table (cloud kitchen). Added the first time they are needed. */
+if ( ! function_exists( 'qrrs_public_ensure_item_min_cols' ) ) {
+    function qrrs_public_ensure_item_min_cols() {
+        static $done = false;
+        if ( $done ) return;
+        $done = true;
+        global $wpdb;
+        $t    = $wpdb->prefix . 'qrrs_items';
+        $cols = (array) $wpdb->get_col( "SHOW COLUMNS FROM {$t}", 0 );
+        if ( ! in_array( 'min_order_qty', $cols, true ) ) {
+            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN min_order_qty int NOT NULL DEFAULT 1" );
+        }
+        if ( ! in_array( 'min_order_note', $cols, true ) ) {
+            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN min_order_note varchar(190) NOT NULL DEFAULT ''" );
+        }
+    }
+}
 function qrrs_ajax_public_menu() {
     global $wpdb;
     $r = qrrs_public_restaurant_by_token( $_REQUEST['token'] ?? '' );
@@ -95,8 +112,9 @@ function qrrs_ajax_public_menu() {
         "SELECT id, category_name FROM {$wpdb->prefix}qrrs_categories WHERE restaurant_id = %d ORDER BY category_name ASC",
         $rid
     ) );
+    qrrs_public_ensure_item_min_cols();
     $items = $wpdb->get_results( $wpdb->prepare(
-        "SELECT id, category_id, item_name, item_image, description, price, is_tax_free FROM {$wpdb->prefix}qrrs_items
+        "SELECT id, category_id, item_name, item_image, description, price, is_tax_free, min_order_qty, min_order_note FROM {$wpdb->prefix}qrrs_items
          WHERE restaurant_id = %d AND is_available = 1 ORDER BY item_name ASC",
         $rid
     ) );
@@ -126,6 +144,7 @@ function qrrs_ajax_public_menu() {
         'categories' => $cats,
         'items'      => array_map( fn( $i ) => [
             'id' => (int) $i->id, 'cat' => (int) $i->category_id, 'name' => $i->item_name,
+            'min_qty' => max( 1, (int) ( $i->min_order_qty ?? 1 ) ), 'min_note' => (string) ( $i->min_order_note ?? '' ),
             'image' => (string) $i->item_image, 'desc' => (string) $i->description,
             'price' => (float) $i->price, 'tax_free' => (int) $i->is_tax_free,
             'custom' => in_array( (int) $i->id, $custom_ids, true ),
