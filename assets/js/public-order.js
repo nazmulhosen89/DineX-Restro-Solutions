@@ -302,15 +302,16 @@
         var seg = types.length > 1 ? '<div class="qpo-seg">' + types.map(function (s) {
             return '<button type="button" data-act="type" data-type="' + s + '" class="' + (S.type === s ? 'on' : '') + '">' + (s === 'delivery' ? 'Delivery' : (S.data.cloud ? 'Pickup' : 'Take-away')) + '</button>';
         }).join('') + '</div>' : '';
-        var areaSel = '<input id="qpo-area-name" class="qpo-input" list="qpo-area-list" placeholder="Area (e.g. Mastarpara) *" autocomplete="off" maxlength="150">'
-            + '<datalist id="qpo-area-list">' + S.data.areas.map(function (a) { return '<option value="' + esc(a.name) + '"></option>'; }).join('') + '</datalist>'
-            + '<input type="hidden" id="qpo-area" value=""><div class="qpo-err" id="qpo-area-msg"></div>';
+        var areaSel = '<select id="qpo-area" class="qpo-input"><option value="">Choose delivery area</option>' + S.data.areas.map(function (a) {
+            return '<option value="' + a.id + '">' + esc(a.name) + ' — delivery ' + money(a.charge) + (a.min ? ', min ' + money(a.min) : '') + '</option>';
+        }).join('') + '</select><div class="qpo-err" id="qpo-area-msg"></div>';
         var pickSel = '<select id="qpo-pickup" class="qpo-input"><option value="">Choose pickup point</option>' + (S.data.pickups || []).map(function (p) {
             return '<option value="' + p.id + '">' + esc(p.name) + (p.address ? ' — ' + esc(p.address) : '') + '</option>';
         }).join('') + '</select>';
         var h = '<div class="qpo-sheet-head"><h2>Checkout</h2><button class="qpo-x" data-act="close">×</button></div><div class="qpo-sheet-body" id="qpo-body">'
             + '<div class="qpo-sec"><h3>Your order</h3><div id="qpo-lines">' + cartRows() + '</div></div>'
-            + '<div class="qpo-sec"><h3>How would you like it</h3>' + seg + (S.type === 'take_out' && S.data.cloud ? pickSel : '') + '</div>'
+            + '<div class="qpo-sec"><h3>' + (S.data.cloud ? (S.type === 'delivery' ? 'Delivery area' : 'Pickup location') : 'How would you like it') + '</h3>'
+                + (S.data.cloud ? '' : seg) + (S.type === 'take_out' && S.data.cloud ? pickSel : '') + '</div>'
             + '<div class="qpo-sec"><h3>Your details</h3>'
             + '<input id="qpo-cname" class="qpo-input" placeholder="Full name *" maxlength="100">'
             + '<input id="qpo-phone" class="qpo-input" placeholder="Mobile number * (e.g. 01XXXXXXXXX)" inputmode="tel" maxlength="20">'
