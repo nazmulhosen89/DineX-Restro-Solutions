@@ -18,10 +18,6 @@ if ( defined( 'QRRS_PLUGIN_DIR' ) && defined( 'QRRS_PLUGIN_URL' ) && file_exists
         filemtime( QRRS_PLUGIN_DIR . $od_css_rel )
     );
 }
-$pk_css_rel = 'assets/css/online-pickup-pro.css';
-if ( defined( 'QRRS_PLUGIN_DIR' ) && defined( 'QRRS_PLUGIN_URL' ) && file_exists( QRRS_PLUGIN_DIR . $pk_css_rel ) ) {
-    wp_enqueue_style( 'qrrs-online-pickup-pro', QRRS_PLUGIN_URL . $pk_css_rel, [ 'qrrs-online-delivery-pro' ], filemtime( QRRS_PLUGIN_DIR . $pk_css_rel ) );
-}
 
 function qrrs_online_services() {
     return [
@@ -520,14 +516,14 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                 $pk_addr = wp_unslash( $pp->address );
                 ?>
                 <article class="qrrs-od-pickup-card <?php echo $pk_on ? 'is-on' : 'is-off'; ?>">
-                    <header class="qrrs-pk-head">
+                    <div class="qrrs-pk-head">
                         <span class="qrrs-pk-ico material-icons-outlined">storefront</span>
                         <div class="qrrs-pk-title">
                             <b><?php echo esc_html( $pk_name ); ?></b>
                             <small><?php echo esc_html( $pk_addr !== '' ? $pk_addr : 'No address' ); ?></small>
                         </div>
                         <span class="qrrs-pk-pill"><?php echo $pk_on ? 'Active' : 'Inactive'; ?></span>
-                    </header>
+                    </div>
                     <div class="qrrs-pk-actions">
                         <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-pk-toggle-form">
                             <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
