@@ -383,6 +383,49 @@
                     + (link ? '<a href="' + esc(link) + '" class="qpo-submit" style="display:block; text-decoration:none; margin-top:14px;">Track my order</a>' : '') : '')
             + '<button type="button" class="qpo-ghost" data-act="close">Done</button></div>');
     }
+    function ensureNoteStyle() {
+        if (document.getElementById('qpo-note-style')) return;
+        var st = document.createElement('style');
+        st.id = 'qpo-note-style';
+        st.textContent = '.qpo-note-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px}'
+            + '.qpo-note{background:#161616;color:#f5f5f5;border:1px solid #2a2a2a;border-radius:16px;max-width:380px;width:100%;padding:22px 20px 18px;box-shadow:0 20px 50px rgba(0,0,0,.5);font-family:inherit}'
+            + '.qpo-note .ic{width:44px;height:44px;border-radius:50%;background:rgba(249,115,22,.15);color:#f97316;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 12px}'
+            + '.qpo-note h4{margin:0 0 6px;font-size:16px;font-weight:700;text-align:center}'
+            + '.qpo-note p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#cbd5e1;text-align:center}'
+            + '.qpo-note .qpo-note-ok{display:block;width:100%;border:0;border-radius:10px;background:#f97316;color:#fff;font-weight:700;font-size:15px;padding:11px;cursor:pointer;margin-top:12px}'
+            + '.qpo-note .qpo-txn{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #2a2a2a;background:#0f0f0f;color:#f5f5f5;padding:11px;font-size:14px}'
+            + '.qpo-note .qpo-txn-err{color:#f87171;font-size:12.5px;min-height:16px;margin-top:6px;text-align:center}';
+        document.head.appendChild(st);
+    }
+
+    // Cloud kitchen: before the order is placed, the customer pays the advance and enters the transaction ID.
+    function openAdvance() {
+        ensureNoteStyle();
+        var adv = S.data.advance || {};
+        var pct = adv.percent || 50;
+        var bg = document.createElement('div');
+        bg.className = 'qpo-note-bg';
+        bg.innerHTML = '<div class="qpo-note" role="dialog" aria-modal="true">'
+            + '<div class="ic">৳</div>'
+            + '<h4>অগ্রিম পেমেন্ট</h4>'
+            + '<p>মোট টাকার ' + pct + '% অগ্রিম দিলে অর্ডার নিশ্চিত হবে। বাকি টাকা ' + (S.type === 'delivery' ? 'ডেলিভারির সময়' : 'পিকআপের সময়') + ' দিবেন।</p>'
+            + '<p>পেমেন্ট নম্বর: <strong>' + esc(adv.number || '—') + '</strong></p>'
+            + '<input id="qpo-txn" class="qpo-txn" placeholder="Transaction ID" autocomplete="off">'
+            + '<div class="qpo-txn-err" id="qpo-txn-msg"></div>'
+            + '<button type="button" class="qpo-note-ok" id="qpo-txn-ok">Confirm and place order</button>'
+            + '</div>';
+        document.body.appendChild(bg);
+        var close = function () { if (bg.parentNode) bg.parentNode.removeChild(bg); };
+        bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+        document.getElementById('qpo-txn-ok').addEventListener('click', function () {
+            var v = document.getElementById('qpo-txn').value.trim();
+            if (!v) { document.getElementById('qpo-txn-msg').textContent = 'Transaction ID লিখুন'; return; }
+            S.advanceTxn = v;
+            close();
+            submitOrder();
+        });
+    }
+
     function submitOrder() {
         var err = document.getElementById('qpo-err'); err.textContent = '';
         var name = $('qpo-cname').value.trim();
@@ -391,7 +434,8 @@
         if (name.length < 2) { err.textContent = 'Please enter your name.'; return; }
         if (!/^(?:\+?880|0)?1[3-9]\d{8}$/.test(phone)) { err.textContent = 'Please enter a valid mobile number.'; return; }
         if (S.data.otp === 'test' && S.verifiedPhone !== phone) { err.textContent = 'Please verify your mobile number with the code first.'; return; }
-        var data = { order_type: S.type, rt: ROOM, self: SELF ? '1' : '', customer_name: name, customer_phone: phone, delivery_note: note,
+        if (S.data.cloud && S.data.advance && !S.advanceTxn) { openAdvance(); return; }
+        var data = { advance_txn: S.advanceTxn || '', order_type: S.type, rt: ROOM, self: SELF ? '1' : '', customer_name: name, customer_phone: phone, delivery_note: note,
             items: JSON.stringify(S.cart.filter(function (l) { return !l.auto_free; }).map(function (l) { return { id: l.id, qty: l.qty, size_value_ids: l.size_value_ids, variants_selected: l.variants_selected }; })) };
         if (S.type === 'delivery') {
             var area = document.getElementById('qpo-area').value;
