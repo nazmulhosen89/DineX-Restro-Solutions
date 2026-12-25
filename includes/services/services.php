@@ -34,6 +34,7 @@ function qrrs_svc_catalog() {
                 'bkash'      => [ 'label' => 'bKash', 'fields' => [ 'app_key' => 'App key', 'app_secret' => 'App secret', 'username' => 'Username', 'password' => 'Password' ], 'secret' => [ 'app_secret', 'password' ], 'testable' => false ],
                 'nagad'      => [ 'label' => 'Nagad', 'fields' => [ 'merchant_id' => 'Merchant ID', 'public_key' => 'Public key', 'private_key' => 'Private key' ], 'secret' => [ 'private_key' ], 'testable' => false ],
                 'sslcommerz' => [ 'label' => 'SSLCommerz (cards & mobile banking)', 'fields' => [ 'store_id' => 'Store ID', 'store_password' => 'Store password' ], 'secret' => [ 'store_password' ], 'testable' => false ],
+                'manual'     => [ 'label' => 'Manual (QR / payment number)', 'fields' => [ 'payment_number' => 'Payment number' ], 'secret' => [], 'testable' => false ],
             ],
         ],
         'sms' => [
