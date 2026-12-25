@@ -141,7 +141,7 @@ function qrrs_menu_icons() {
 
 function qrrs_action_catalog() {
     return [
-        'Order'          => [ 'order.create' => 'Take an order', 'order.edit' => 'Change items', 'order.cancel' => 'Cancel an order', 'order.status' => 'Change order status' ],
+        'Order'          => [ 'order.create' => 'Take an order', 'order.edit' => 'Change items', 'order.cancel' => 'Cancel an order', 'order.status' => 'Change order status', 'order.verify_payment' => 'Verify advance payment' ],
         'Billing'        => [ 'billing.settle' => 'Collect payment & settle', 'billing.discount' => 'Give a discount', 'billing.credit' => 'Sell on credit (বাকি)', 'billing.void' => 'Void or refund a bill', 'billing.payment_remove' => 'Remove a payment line' ],
         'Accounts'       => [ 'accounts.expense' => 'Record and remove expenses', 'accounts.closing' => 'Close the day', 'accounts.closing.reopen' => 'Reopen a closed day', 'accounts.supplier.manage' => 'Manage account suppliers', 'accounts.customer.manage' => 'Manage customer dues' ],
         'HR'             => [ 'hr.staff' => 'Manage staff', 'hr.leave' => 'Manage leave', 'hr.salary' => 'Record salary', 'hr.attendance' => 'Manage attendance' ],
