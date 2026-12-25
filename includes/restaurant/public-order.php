@@ -154,6 +154,7 @@ function qrrs_ajax_public_menu() {
             'offer_names'    => function_exists( 'qrrs_offer_names_for_item' ) ? qrrs_offer_names_for_item( $rid, (int) $i->id ) : [],
         ], $items ),
         'cloud'      => qrrs_is_cloud_kitchen( $rid ),
+        'advance'    => qrrs_is_cloud_kitchen( $rid ) ? [ 'percent' => qrrs_adv_percent(), 'number' => qrrs_adv_number( $rid ) ] : null,
         'pickups'    => qrrs_is_cloud_kitchen( $rid ) ? array_map( fn( $pp ) => [ 'id' => (int) $pp->id, 'name' => $pp->point_name, 'address' => (string) $pp->address ], $pickups ) : [],
         'areas'      => array_map( fn( $a ) => [
             'id' => (int) $a->id, 'name' => $a->area_name, 'charge' => (float) $a->charge, 'min' => (float) $a->min_order,
@@ -184,6 +185,37 @@ if ( ! function_exists( 'qrrs_is_cloud_kitchen' ) ) {
     function qrrs_is_cloud_kitchen( $rid ) {
         global $wpdb;
         return 'cloud_kitchen' === (string) $wpdb->get_var( $wpdb->prepare( "SELECT outlet_type FROM {$wpdb->prefix}qrrs_restaurants WHERE id = %d", intval( $rid ) ) );
+    }
+}
+
+/** Advance payment (cloud kitchen): percentage, the payee number, and saving the advance on the order. */
+if ( ! function_exists( 'qrrs_adv_percent' ) ) {
+    function qrrs_adv_percent() { return 50; }
+}
+if ( ! function_exists( 'qrrs_adv_number' ) ) {
+    /** The payment number from Services > Online payment (Manual provider). */
+    function qrrs_adv_number( $rid ) {
+        $all = get_option( 'qrrs_services_' . intval( $rid ), [] );
+        $enc = $all['payment']['values']['payment_number'] ?? '';
+        $num = function_exists( 'qrrs_svc_dec' ) ? qrrs_svc_dec( $enc ) : '';
+        return (string) $num;
+    }
+}
+if ( ! function_exists( 'qrrs_adv_save' ) ) {
+    function qrrs_adv_save( $track_code, $adv ) {
+        global $wpdb;
+        $t    = $wpdb->prefix . 'qrrs_orders';
+        $cols = (array) $wpdb->get_col( "SHOW COLUMNS FROM {$t}", 0 );
+        if ( ! in_array( 'advance_amount', $cols, true ) ) {
+            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN advance_amount decimal(12,2) NOT NULL DEFAULT 0" );
+        }
+        if ( ! in_array( 'advance_txn', $cols, true ) ) {
+            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN advance_txn varchar(60) NOT NULL DEFAULT ''" );
+        }
+        if ( ! in_array( 'advance_status', $cols, true ) ) {
+            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN advance_status varchar(20) NOT NULL DEFAULT ''" );
+        }
+        $wpdb->update( $t, [ 'advance_amount' => $adv['amount'], 'advance_txn' => $adv['txn'], 'advance_status' => 'submitted' ], [ 'track_code' => $track_code ] );
     }
 }
 
@@ -296,6 +328,19 @@ function qrrs_ajax_public_order() {
 
     $charges = qrrs_compute_charges( $rid, $checked['subtotal'], $checked['taxable'], $type, $delivery_charge );
 
+    // Cloud kitchen: an advance (percentage of the total) is paid when the order is placed.
+    if ( qrrs_is_cloud_kitchen( $rid ) ) {
+        $adv_txn = sanitize_text_field( wp_unslash( $_POST['advance_txn'] ?? '' ) );
+        if ( '' === trim( $adv_txn ) ) {
+            wp_send_json_error( 'Please pay the advance and enter the transaction ID.' );
+        }
+        $GLOBALS['qrrs_public_advance'] = [
+            'amount'  => round( (float) $charges['grand'] * qrrs_adv_percent() / 100, 2 ),
+            'txn'     => $adv_txn,
+            'percent' => qrrs_adv_percent(),
+        ];
+    }
+
     // Remember the customer for the CRM
     qrrs_crm_upsert( $rid, $name, $phone, $addr );
 
@@ -319,6 +364,9 @@ function qrrs_ajax_public_order() {
     ];
     $ready_min = isset( $ready_min ) ? (int) $ready_min : 0;
     add_filter( 'qrrs_order_placed_response', function ( $msg, $ctx ) use ( $ready_min ) {
+        if ( ! empty( $GLOBALS['qrrs_public_advance'] ) && ! empty( $ctx['track_code'] ) ) {
+            qrrs_adv_save( $ctx['track_code'], $GLOBALS['qrrs_public_advance'] );
+        }
         return [
             'message'    => $msg,
             'track_code' => $ctx['track_code'],
