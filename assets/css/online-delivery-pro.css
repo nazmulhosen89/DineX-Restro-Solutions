@@ -576,8 +576,8 @@
 
 .qrrs-od-pickup-grid {
     display: grid;
-    gap: 12px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
 }
 
 /* Card */
@@ -834,3 +834,41 @@
     .qrrs-pk-delete { margin-left: 0; }
     .qrrs-od-pickup-card { padding: 16px 16px 14px 20px; }
 }
+
+/* Edit opens inside the card, which then uses the full row (like the delivery area cards) */
+.qrrs-od-pickup-card:has(.qrrs-pk-edit[open]) { grid-column: 1 / -1; }
+.qrrs-pk-edit-form { display: block; margin-top: 12px; padding: 16px; border-radius: 14px; background: var(--od-surface); border: 1px solid var(--od-border); }
+.qrrs-pk-edit-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.qrrs-pk-edit-fields label { display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--od-muted); min-width: 0; }
+.qrrs-pk-edit-fields input { width: 100%; box-sizing: border-box; min-height: 42px; }
+.qrrs-pk-edit-btns { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.qrrs-pk-cancel, .qrrs-pk-setstate, .qrrs-pk-done {
+    padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid transparent;
+}
+.qrrs-pk-cancel { background: var(--od-surface-2); color: var(--od-text); border-color: var(--od-border); }
+.qrrs-pk-setstate { background: transparent; color: #ef4444; border-color: rgba(239, 68, 68, .45); }
+.qrrs-pk-setstate:hover { background: rgba(239, 68, 68, .10); }
+.qrrs-pk-done { background: linear-gradient(135deg, #f97316, #fb923c); color: #fff; box-shadow: 0 6px 14px rgba(249, 115, 22, .28); }
+@media (max-width: 576px) { .qrrs-pk-edit-fields { grid-template-columns: 1fr; } }
+
+/* Add form: each field is a column with its input filling it */
+.qrrs-od-pickup-add .qrrs-od-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.qrrs-od-pickup-add .qrrs-od-field label { font-size: 11.5px; font-weight: 700; color: var(--od-muted); }
+.qrrs-od-pickup-add .qrrs-od-field input { width: 100%; box-sizing: border-box; min-height: 42px; }
+
+/* Edit button on a pickup point card: fills the form at the bottom of the section */
+.qrrs-pk-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--od-border);
+    background: var(--od-surface);
+    color: var(--od-text);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color .2s ease, color .2s ease;
+}
+.qrrs-pk-edit-btn:hover { border-color: var(--od-accent); color: var(--od-accent); }
