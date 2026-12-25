@@ -201,21 +201,39 @@ if ( ! function_exists( 'qrrs_adv_number' ) ) {
         return (string) $num;
     }
 }
-if ( ! function_exists( 'qrrs_adv_save' ) ) {
-    function qrrs_adv_save( $track_code, $adv ) {
+if ( ! function_exists( 'qrrs_adv_ensure_cols' ) ) {
+    /** Advance-payment columns on the orders table, added the first time they are needed. */
+    function qrrs_adv_ensure_cols() {
+        static $done = false;
+        if ( $done ) return;
+        $done = true;
         global $wpdb;
         $t    = $wpdb->prefix . 'qrrs_orders';
         $cols = (array) $wpdb->get_col( "SHOW COLUMNS FROM {$t}", 0 );
-        if ( ! in_array( 'advance_amount', $cols, true ) ) {
-            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN advance_amount decimal(12,2) NOT NULL DEFAULT 0" );
+        $defs = [
+            'advance_amount' => "decimal(12,2) NOT NULL DEFAULT 0",
+            'advance_txn'    => "varchar(60) NOT NULL DEFAULT ''",
+            'advance_sender' => "varchar(20) NOT NULL DEFAULT ''",
+            'advance_status' => "varchar(20) NOT NULL DEFAULT ''",
+            'advance_verified_by' => "bigint(20) NOT NULL DEFAULT 0",
+            'advance_verified_at' => "datetime NULL",
+        ];
+        foreach ( $defs as $col => $def ) {
+            if ( ! in_array( $col, $cols, true ) ) {
+                $wpdb->query( "ALTER TABLE {$t} ADD COLUMN {$col} {$def}" );
+            }
         }
-        if ( ! in_array( 'advance_txn', $cols, true ) ) {
-            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN advance_txn varchar(60) NOT NULL DEFAULT ''" );
-        }
-        if ( ! in_array( 'advance_status', $cols, true ) ) {
-            $wpdb->query( "ALTER TABLE {$t} ADD COLUMN advance_status varchar(20) NOT NULL DEFAULT ''" );
-        }
-        $wpdb->update( $t, [ 'advance_amount' => $adv['amount'], 'advance_txn' => $adv['txn'], 'advance_status' => 'submitted' ], [ 'track_code' => $track_code ] );
+    }
+}
+if ( ! function_exists( 'qrrs_adv_save' ) ) {
+    /** Saves the advance on the order just placed. It waits for verification. */
+    function qrrs_adv_save( $track_code, $adv ) {
+        global $wpdb;
+        qrrs_adv_ensure_cols();
+        $wpdb->update( $wpdb->prefix . 'qrrs_orders',
+            [ 'advance_amount' => $adv['amount'], 'advance_txn' => $adv['txn'], 'advance_sender' => $adv['sender'], 'advance_status' => 'pending' ],
+            [ 'track_code' => $track_code ]
+        );
     }
 }
 
@@ -330,13 +348,23 @@ function qrrs_ajax_public_order() {
 
     // Cloud kitchen: an advance (percentage of the total) is paid when the order is placed.
     if ( qrrs_is_cloud_kitchen( $rid ) ) {
-        $adv_txn = sanitize_text_field( wp_unslash( $_POST['advance_txn'] ?? '' ) );
+        $adv_txn    = sanitize_text_field( wp_unslash( $_POST['advance_txn'] ?? '' ) );
+        $adv_sender = preg_replace( '/[^0-9+]/', '', (string) ( $_POST['advance_sender'] ?? '' ) );
         if ( '' === trim( $adv_txn ) ) {
-            wp_send_json_error( 'Please pay the advance and enter the transaction ID.' );
+            wp_send_json_error( 'Please enter the transaction ID.' );
+        }
+        if ( strlen( $adv_sender ) < 11 ) {
+            wp_send_json_error( 'Please enter the sender number you paid from.' );
+        }
+        qrrs_adv_ensure_cols();
+        $used = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}qrrs_orders WHERE restaurant_id = %d AND advance_txn = %s", $rid, $adv_txn ) );
+        if ( $used > 0 ) {
+            wp_send_json_error( 'This transaction ID has already been used.' );
         }
         $GLOBALS['qrrs_public_advance'] = [
             'amount'  => round( (float) $charges['grand'] * qrrs_adv_percent() / 100, 2 ),
             'txn'     => $adv_txn,
+            'sender'  => $adv_sender,
             'percent' => qrrs_adv_percent(),
         ];
     }
