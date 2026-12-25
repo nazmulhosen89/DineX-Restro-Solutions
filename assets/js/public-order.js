@@ -411,6 +411,7 @@
             + '<p>মোট টাকার ' + pct + '% অগ্রিম দিলে অর্ডার নিশ্চিত হবে। বাকি টাকা ' + (S.type === 'delivery' ? 'ডেলিভারির সময়' : 'পিকআপের সময়') + ' দিবেন।</p>'
             + '<p>পেমেন্ট নম্বর: <strong>' + esc(adv.number || '—') + '</strong></p>'
             + '<input id="qpo-txn" class="qpo-txn" placeholder="Transaction ID" autocomplete="off">'
+            + '<input id="qpo-sender" class="qpo-txn" placeholder="যে নম্বর থেকে টাকা পাঠিয়েছেন (01XXXXXXXXX)" inputmode="numeric" autocomplete="off">'
             + '<div class="qpo-txn-err" id="qpo-txn-msg"></div>'
             + '<button type="button" class="qpo-note-ok" id="qpo-txn-ok">Confirm and place order</button>'
             + '</div>';
@@ -419,8 +420,12 @@
         bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
         document.getElementById('qpo-txn-ok').addEventListener('click', function () {
             var v = document.getElementById('qpo-txn').value.trim();
+            var sv = document.getElementById('qpo-sender').value.trim();
             if (!v) { document.getElementById('qpo-txn-msg').textContent = 'Transaction ID লিখুন'; return; }
+            if (sv.replace(/\D/g, '').length < 11) { document.getElementById('qpo-txn-msg').textContent = 'যে নম্বর থেকে টাকা পাঠিয়েছেন সেটা লিখুন'; return; }
             S.advanceTxn = v;
+            S.advanceSender = sv;
+            S.advancePaid = true;
             close();
             submitOrder();
         });
@@ -434,8 +439,9 @@
         if (name.length < 2) { err.textContent = 'Please enter your name.'; return; }
         if (!/^(?:\+?880|0)?1[3-9]\d{8}$/.test(phone)) { err.textContent = 'Please enter a valid mobile number.'; return; }
         if (S.data.otp === 'test' && S.verifiedPhone !== phone) { err.textContent = 'Please verify your mobile number with the code first.'; return; }
-        if (S.data.cloud && S.data.advance && !S.advanceTxn) { openAdvance(); return; }
-        var data = { advance_txn: S.advanceTxn || '', order_type: S.type, rt: ROOM, self: SELF ? '1' : '', customer_name: name, customer_phone: phone, delivery_note: note,
+        if (S.data.cloud && S.data.advance && !S.advancePaid) { openAdvance(); return; }
+        S.advancePaid = false;
+        var data = { advance_txn: S.advanceTxn || '', advance_sender: S.advanceSender || '', order_type: S.type, rt: ROOM, self: SELF ? '1' : '', customer_name: name, customer_phone: phone, delivery_note: note,
             items: JSON.stringify(S.cart.filter(function (l) { return !l.auto_free; }).map(function (l) { return { id: l.id, qty: l.qty, size_value_ids: l.size_value_ids, variants_selected: l.variants_selected }; })) };
         if (S.type === 'delivery') {
             var area = document.getElementById('qpo-area').value;
