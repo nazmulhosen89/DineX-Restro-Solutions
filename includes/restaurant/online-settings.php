@@ -494,6 +494,38 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
         </script>
         <?php endif; ?>
 
+
+            <script>
+                document.addEventListener('click', function (e) {
+                    var pk = e.target.closest ? e.target.closest('[data-pk-edit]') : null;
+                    if (pk) {
+                        var pf = document.getElementById('qrrs-pk-add-form');
+                        pf.querySelector('[name="online_action"]').value = 'update_pickup';
+                        pf.querySelector('[name="pickup_id"]').value = pk.getAttribute('data-pk-id');
+                        pf.querySelector('[name="status"]').value = pk.getAttribute('data-pk-status');
+                        document.getElementById('qrrs_od_pickup_name').value = pk.getAttribute('data-pk-name');
+                        document.getElementById('qrrs_od_pickup_addr').value = pk.getAttribute('data-pk-addr');
+                        document.getElementById('qrrs-pk-submit').textContent = 'Update pickup point';
+                        pf.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        document.getElementById('qrrs_od_pickup_name').focus();
+                        return;
+                    }
+                    var ar = e.target.closest ? e.target.closest('.qrrs-od-area-edit-btn') : null;
+                    if (ar) {
+                        var card = ar.closest('.qrrs-od-area');
+                        var af = document.getElementById('qrrs-area-add-form');
+                        af.querySelector('[name="online_action"]').value = 'update_area';
+                        af.querySelector('[name="area_id"]').value = card.getAttribute('data-area-id');
+                        af.querySelector('[name="status"]').value = card.querySelector('.qrrs-od-area-status-input').value;
+                        document.getElementById('qrrs_od_area_name').value = card.querySelector('b').textContent.trim();
+                        document.getElementById('qrrs_od_area_charge').value = card.querySelector('input[name="charge"]').value;
+                        document.getElementById('qrrs_od_area_min').value = card.querySelector('input[name="min_order"]').value;
+                        document.getElementById('qrrs-area-submit').textContent = 'Update area';
+                        af.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        document.getElementById('qrrs_od_area_name').focus();
+                    }
+                });
+            </script>
         <?php if ( qrrs_pickup_is_cloud( $rid ) ) :
             qrrs_pickup_ensure_table();
             $pickups = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}qrrs_pickup_points WHERE restaurant_id = %d ORDER BY point_name ASC", $rid ) );
@@ -538,28 +570,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                                 <span class="qrrs-pk-switch-label"><?php echo $pk_on ? 'Active' : 'Inactive'; ?></span>
                             </button>
                         </form>
-                        <details class="qrrs-pk-edit">
-                            <summary>Edit</summary>
-                            <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-pk-edit-form">
-                                <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
-                                <input type="hidden" name="online_action" value="update_pickup">
-                                <input type="hidden" name="pickup_id" value="<?php echo intval( $pp->id ); ?>">
-                                <input type="hidden" name="return_to" value="qrrs-od-pickup-panel">
-                                <label>Name
-                                    <input type="text" name="point_name" value="<?php echo esc_attr( $pk_name ); ?>" required>
-                                </label>
-                                <label>Address
-                                    <input type="text" name="point_address" value="<?php echo esc_attr( $pk_addr ); ?>">
-                                </label>
-                                <label>Status
-                                    <select name="status">
-                                        <option value="active" <?php selected( $pp->status, 'active' ); ?>>Active</option>
-                                        <option value="inactive" <?php selected( $pp->status, 'inactive' ); ?>>Inactive</option>
-                                    </select>
-                                </label>
-                                <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">Save</button>
-                            </form>
-                        </details>
+                        <button type="button" class="qrrs-pk-edit-btn" data-pk-edit data-pk-id="<?php echo intval( $pp->id ); ?>" data-pk-name="<?php echo esc_attr( $pk_name ); ?>" data-pk-addr="<?php echo esc_attr( $pk_addr ); ?>" data-pk-status="<?php echo $pk_on ? 'active' : 'inactive'; ?>">Edit</button>
                         <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-pk-del-form">
                             <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
                             <input type="hidden" name="online_action" value="delete_pickup">
@@ -571,21 +582,30 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                 </article>
             <?php endforeach; ?>
             </div>
-            <form method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-od-pickup-add">
+            <form id="qrrs-pk-add-form" method="post" action="<?php echo esc_url( $base ); ?>#qrrs-od-pickup-panel" class="qrrs-od-pickup-add">
                 <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
                 <input type="hidden" name="online_action" value="add_pickup">
+                <input type="hidden" name="pickup_id" value="">
+                <input type="hidden" name="status" value="active">
                 <input type="hidden" name="return_to" value="qrrs-od-pickup-panel">
                 <div class="qrrs-od-field">
                     <label for="qrrs_od_pickup_name">Pickup point name</label>
-                    <input type="hidden" name="point_name" value="<?php echo esc_attr( $pk_name !== '' ? $pk_name : 'Unnamed pickup point' ); ?>">
+                    <input id="qrrs_od_pickup_name" type="text" name="point_name" placeholder="e.g. Uttarkhan shop" required>
                 </div>
                 <div class="qrrs-od-field">
                     <label for="qrrs_od_pickup_addr">Address</label>
                     <input id="qrrs_od_pickup_addr" type="text" name="point_address" placeholder="Optional">
                 </div>
-                <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">+ Add pickup point</button>
+                <button type="submit" id="qrrs-pk-submit" class="qrrs-od-btn qrrs-od-btn--primary">+ Add pickup point</button>
             </form>
             <script>
+                document.addEventListener('click', function (e) {
+                    var btn = e.target.closest ? e.target.closest('[data-pk-cancel]') : null;
+                    if (btn) {
+                        var d = btn.closest('details');
+                        if (d) d.open = false;
+                    }
+                });
                 document.addEventListener('submit', function (e) {
                     if (e.target.classList && e.target.classList.contains('qrrs-pk-del-form') && !confirm('এই পিকআপ পয়েন্টটি মুছে ফেলবেন?')) {
                         e.preventDefault();
@@ -661,9 +681,11 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                 <?php endif; ?>
             </div>
 
-            <form method="post" action="<?php echo esc_url( $base ); ?>" class="qrrs-od-add-area">
+            <form method="post" action="<?php echo esc_url( $base ); ?>" id="qrrs-area-add-form" class="qrrs-od-add-area">
                 <?php wp_nonce_field( 'qrrs_online_save', 'online_nonce' ); ?>
                 <input type="hidden" name="online_action" value="add_area">
+                <input type="hidden" name="area_id" value="">
+                <input type="hidden" name="status" value="active">
                 <input type="hidden" name="return_to" value="qrrs-od-areas-panel">
                 <div class="qrrs-od-field">
                     <label for="qrrs_od_area_name">Area name</label>
@@ -677,7 +699,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                     <label for="qrrs_od_area_min">Minimum order (৳)</label>
                     <input id="qrrs_od_area_min" type="number" name="min_order" step="0.01" min="0" value="0" placeholder="0 = none">
                 </div>
-                <button type="submit" class="qrrs-od-btn qrrs-od-btn--primary">+ Add area</button>
+                <button type="submit" id="qrrs-area-submit" class="qrrs-od-btn qrrs-od-btn--primary">+ Add area</button>
             </form>
         </section>
 
@@ -829,11 +851,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
         });
 
         // Delivery area inline edit controls
-        $(document).on('click', '.qrrs-od-area-edit-btn', function(){
-            var $card = $(this).closest('.qrrs-od-area');
-            $('.qrrs-od-area.is-editing').not($card).removeClass('is-editing');
-            $card.toggleClass('is-editing');
-        });
+        
 
         $(document).on('click', '.qrrs-od-area-cancel', function(){
             $(this).closest('.qrrs-od-area').removeClass('is-editing');
