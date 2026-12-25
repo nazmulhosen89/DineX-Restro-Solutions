@@ -552,3 +552,22 @@ function qrrs_final_order_status_update() {
 
     exit;
 }
+
+/** Marks the advance payment of an order as verified. Only a role with the "Verify advance payment" tick can do it. */
+add_action( 'wp_ajax_qrrs_verify_advance', 'qrrs_handle_verify_advance' );
+function qrrs_handle_verify_advance() {
+    check_ajax_referer( 'qrrs_verify_advance', 'nonce' );
+    if ( ! function_exists( 'qrrs_can' ) || ! qrrs_can( 'order.verify_payment' ) ) {
+        wp_send_json_error( 'Your role cannot verify advance payments.' );
+    }
+    global $wpdb;
+    $rid   = function_exists( 'qrrs_inventory_get_active_restaurant_id' ) ? intval( qrrs_inventory_get_active_restaurant_id() ) : 0;
+    $track = sanitize_text_field( wp_unslash( $_POST['track_code'] ?? '' ) );
+    if ( function_exists( 'qrrs_adv_ensure_cols' ) ) qrrs_adv_ensure_cols();
+    $wpdb->update(
+        $wpdb->prefix . 'qrrs_orders',
+        [ 'advance_status' => 'verified', 'advance_verified_by' => get_current_user_id(), 'advance_verified_at' => current_time( 'mysql' ) ],
+        [ 'track_code' => $track, 'restaurant_id' => $rid ]
+    );
+    wp_send_json_success( [ 'status' => 'verified' ] );
+}
