@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  * Customer order tracking.
  *  - Every online / QR order gets a 6-character code (shown after ordering).
  *  - Customer opens the tracking page, types the code AND the mobile number used for the order.
- *  - The page shows only the progress steps. No name, address or amounts.
+ *  - The page shows the progress, the items, the total and the delivery or pickup details.
  *  - Wrong attempts are limited per visitor.
  */
 
@@ -63,7 +63,7 @@ function qrrs_ajax_track_order() {
     $o  = $wpdb->prefix . 'qrrs_orders';
     $oc = $wpdb->prefix . 'qrrs_order_customers';
     $row = $wpdb->get_row( $wpdb->prepare(
-        "SELECT o.id, o.order_status, o.table_name, o.created_at
+        "SELECT o.id, o.order_status, o.table_name, o.created_at, o.grand_total, o.delivery_address, oc.customer_name
          FROM $o o JOIN $oc oc ON oc.order_id = o.id
          WHERE o.tracking_code = %s AND oc.customer_phone = %s
          ORDER BY o.id DESC LIMIT 1",
@@ -87,6 +87,14 @@ function qrrs_ajax_track_order() {
         'done'      => $done,
         'placed'    => mysql2date( 'd M, H:i', $row->created_at ),
         'delivery'  => $is_delivery,
+        'mode'      => $is_delivery ? 'Delivery' : 'Pickup',
+        'name'      => (string) $row->customer_name,
+        'address'   => (string) $row->delivery_address,
+        'total'     => (float) $row->grand_total,
+        'items'     => array_map( function ( $it ) {
+            return [ 'name' => (string) $it->item_name, 'qty' => (int) $it->quantity, 'price' => (float) $it->price ];
+        }, (array) $wpdb->get_results( $wpdb->prepare(
+            "SELECT item_name, quantity, price FROM {$wpdb->prefix}qrrs_order_items WHERE order_id = %d ORDER BY id ASC", $row->id ) ) ),
     ] );
 }
 add_action( 'wp_ajax_qrrs_track_order', 'qrrs_ajax_track_order' );
@@ -125,23 +133,3 @@ function qrrs_track_order_shortcode() {
     return ob_get_clean();
 }
 add_shortcode( 'qrrs_track_order', 'qrrs_track_order_shortcode' );
-
-
-/**
- * The "Track my order" link points to /track-order/. That page must hold [qrrs_track_order].
- * It is created once, if it does not exist yet (or was deleted), so the link always works.
- */
-add_action( 'init', 'qrrs_ensure_track_page', 20 );
-function qrrs_ensure_track_page() {
-    if ( get_option( 'qrrs_track_page_ready' ) ) return;
-    if ( ! get_page_by_path( 'track-order' ) ) {
-        wp_insert_post( [
-            'post_title'   => 'Track Order',
-            'post_name'    => 'track-order',
-            'post_content' => '[qrrs_track_order]',
-            'post_status'  => 'publish',
-            'post_type'    => 'page',
-        ] );
-    }
-    update_option( 'qrrs_track_page_ready', 1 );
-}
