@@ -365,23 +365,49 @@
         if (areaEl) areaEl.onchange = refreshCheckoutTotals;
         refreshCheckoutTotals();
     }
+    function ensureSuccessStyle() {
+        if (document.getElementById('qpo-success-style')) return;
+        var st = document.createElement('style');
+        st.id = 'qpo-success-style';
+        st.textContent = '.qpo-sum{margin:14px 0 0;padding:14px;border-radius:14px;background:#111;border:1px solid #2a2a2a;text-align:left}'
+            + '.qpo-sum h5{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9ca3af;font-weight:700}'
+            + '.qpo-sum .row{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;color:#e5e7eb}'
+            + '.qpo-sum .row b{font-weight:700;color:#fff}'
+            + '.qpo-sum .tot{border-top:1px dashed #333;margin-top:8px;padding-top:8px;font-weight:800;color:#f97316}'
+            + '.qpo-tok{margin:14px 0 4px}'
+            + '.qpo-tok .lab{font-size:12px;color:#9ca3af;text-transform:uppercase;letter-spacing:.06em}'
+            + '.qpo-tok .num{font-size:30px;font-weight:800;letter-spacing:.18em;color:#f97316;margin-top:4px}'
+            + '.qpo-wa{font-size:12.5px;margin-top:8px;color:#86efac}'
+            + '.qpo-wa.no{color:#fbbf24}';
+        document.head.appendChild(st);
+    }
+    var TYPE_LABEL = { take_out: 'Pickup', delivery: 'Delivery', dine_in: 'Dine-in', self: 'Self-service', room: 'Room service' };
     function showSuccess(info) {
         S.cart = []; updateBar(); renderGrid();
+        ensureSuccessStyle();
         var code = info && info.track_code ? info.track_code : '';
         var link = info && info.track_url ? info.track_url : '';
         var readyAt = info && info.ready_at ? info.ready_at : '';
-        openSheet('<div class="qpo-sheet-body qpo-success"><div class="tick">✓</div><h3>Thank you!</h3>'
-            + (info && info.token_no
-                ? '<div style="font-size:13px; color:#9ca3af; margin-top:12px;">Your token</div>'
-                  + '<div style="font-size:44px; font-weight:800; color:#f97316;">' + esc(info.token_no) + '</div>'
-                  + '<p>Pay at the counter and show this token.</p>'
-                : '<p>Your order has been received. Our staff will confirm it shortly.</p>')
-            + (readyAt ? '<div style="margin-top:12px; font-size:15px;">Ready around <strong>' + esc(readyAt) + '</strong></div>' : '')
-            + (code ? '<div style="margin:16px 0 8px; font-size:13px; color:#9ca3af;">Your order code</div>'
-                    + '<div style="font-size:30px; font-weight:800; letter-spacing:.2em; color:#f97316;">' + esc(code) + '</div>'
-                    + '<p style="font-size:13px;">Keep this code. Use it with your mobile number to track your order.</p>'
-                    + (link ? '<a href="' + esc(link) + '" class="qpo-submit" style="display:block; text-decoration:none; margin-top:14px;">Track my order</a>' : '') : '')
-            + '<button type="button" class="qpo-ghost" data-act="close">Done</button></div>');
+        var sum = (info && info.summary) || { items: [], total: 0, type: '', where: '' };
+        var itemsHtml = (sum.items || []).map(function (it) {
+            return '<div class="row"><span>' + esc(it.name) + ' × ' + it.qty + '</span></div>';
+        }).join('');
+        var waHtml = info && info.wa_sent
+            ? '<div class="qpo-wa">✓ টোকেন ও লিংক WhatsApp-এ পাঠানো হয়েছে</div>'
+            : '<div class="qpo-wa no">WhatsApp বার্তা পাঠানো যায়নি। নিচের টোকেনটি সংরক্ষণ করুন।</div>';
+        openSheet('<div class="qpo-sheet-body qpo-success">'
+            + '<div class="tick">✓</div>'
+            + '<h3>অর্ডার সফলভাবে প্লেস হয়েছে</h3>'
+            + (code ? '<div class="qpo-tok"><div class="lab">আপনার টোকেন</div><div class="num">' + esc(code) + '</div></div>' : '')
+            + (readyAt ? '<div style="margin-top:8px; font-size:15px;">কখন পাবেন: <strong>' + esc(readyAt) + '</strong></div>' : '')
+            + '<div class="qpo-sum"><h5>অর্ডারের বিবরণ</h5>' + itemsHtml
+            + '<div class="row tot"><span>মোট</span><b>৳' + Number(sum.total || 0).toFixed(2) + '</b></div>'
+            + '<div class="row"><span>ধরন</span><b>' + esc(TYPE_LABEL[sum.type] || sum.type || '') + '</b></div>'
+            + (sum.where ? '<div class="row"><span>ঠিকানা / পয়েন্ট</span><b>' + esc(sum.where) + '</b></div>' : '')
+            + '</div>'
+            + waHtml
+            + (link ? '<a href="' + esc(link) + '" class="qpo-submit" style="display:block; text-decoration:none; margin-top:14px;">অর্ডার ট্র্যাক করুন</a>' : '')
+            + '<button type="button" class="qpo-ghost" data-act="close">ঠিক আছে</button></div>');
     }
     function ensureNoteStyle() {
         if (document.getElementById('qpo-note-style')) return;
