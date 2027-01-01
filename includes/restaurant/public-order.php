@@ -392,6 +392,7 @@ function qrrs_ajax_public_order() {
     ];
     $ready_min = isset( $ready_min ) ? (int) $ready_min : 0;
     add_filter( 'qrrs_order_placed_response', function ( $msg, $ctx ) use ( $ready_min ) {
+        global $wpdb;
         if ( ! empty( $GLOBALS['qrrs_public_advance'] ) && ! empty( $ctx['track_code'] ) ) {
             qrrs_adv_save( $ctx['track_code'], $GLOBALS['qrrs_public_advance'] );
         }
@@ -399,7 +400,11 @@ function qrrs_ajax_public_order() {
         $cart_items = json_decode( wp_unslash( (string) ( $_POST['items'] ?? '[]' ) ), true );
         $summary_items = [];
         foreach ( (array) $cart_items as $ci ) {
-            $summary_items[] = [ 'name' => (string) ( $ci['name'] ?? $ci['item_name'] ?? '' ), 'qty' => intval( $ci['qty'] ?? 1 ) ];
+            $nm = (string) ( $ci['name'] ?? $ci['item_name'] ?? '' );
+            if ( $nm === '' && ! empty( $ci['id'] ) ) {
+                $nm = (string) $wpdb->get_var( $wpdb->prepare( "SELECT item_name FROM {$wpdb->prefix}qrrs_items WHERE id = %d", intval( $ci['id'] ) ) );
+            }
+            $summary_items[] = [ 'name' => $nm, 'qty' => intval( $ci['qty'] ?? 1 ) ];
         }
         $summary = [
             'items' => $summary_items,
