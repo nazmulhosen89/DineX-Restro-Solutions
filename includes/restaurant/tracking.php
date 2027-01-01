@@ -125,3 +125,23 @@ function qrrs_track_order_shortcode() {
     return ob_get_clean();
 }
 add_shortcode( 'qrrs_track_order', 'qrrs_track_order_shortcode' );
+
+
+/**
+ * The "Track my order" link points to /track-order/. That page must hold [qrrs_track_order].
+ * It is created once, if it does not exist yet (or was deleted), so the link always works.
+ */
+add_action( 'init', 'qrrs_ensure_track_page', 20 );
+function qrrs_ensure_track_page() {
+    if ( get_option( 'qrrs_track_page_ready' ) ) return;
+    if ( ! get_page_by_path( 'track-order' ) ) {
+        wp_insert_post( [
+            'post_title'   => 'Track Order',
+            'post_name'    => 'track-order',
+            'post_content' => '[qrrs_track_order]',
+            'post_status'  => 'publish',
+            'post_type'    => 'page',
+        ] );
+    }
+    update_option( 'qrrs_track_page_ready', 1 );
+}
