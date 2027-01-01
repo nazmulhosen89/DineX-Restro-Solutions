@@ -393,6 +393,7 @@ function qrrs_ajax_public_order() {
     $ready_min = isset( $ready_min ) ? (int) $ready_min : 0;
     add_filter( 'qrrs_order_placed_response', function ( $msg, $ctx ) use ( $ready_min ) {
         global $wpdb;
+        ob_start(); // anything printed while building the reply must not reach the JSON
         if ( ! empty( $GLOBALS['qrrs_public_advance'] ) && ! empty( $ctx['track_code'] ) ) {
             qrrs_adv_save( $ctx['track_code'], $GLOBALS['qrrs_public_advance'] );
         }
@@ -422,6 +423,7 @@ function qrrs_ajax_public_order() {
             $sent    = qrrs_svc_send_whatsapp( intval( $_POST['restaurant_id'] ?? 0 ), $to, $wa_text );
             $wa_sent = ! empty( $sent[0] );
         }
+        ob_end_clean();
         return [
             'message'    => $msg,
             'summary'    => $summary,
