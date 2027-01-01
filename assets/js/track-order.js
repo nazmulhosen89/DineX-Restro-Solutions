@@ -118,6 +118,12 @@
     function start() {
         if (!$('qtr')) return;
         if (CFG.code) { $('qtr-code').value = CFG.code; }
+        // Enter in either box does the same as the Track order button.
+        ['qtr-code', 'qtr-phone'].forEach(function (id) {
+            $(id).addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); $('qtr-go').click(); }
+            });
+        });
         $('qtr-go').addEventListener('click', function () {
             var code = $('qtr-code').value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
             var phone = $('qtr-phone').value.replace(/[\s-]/g, '');
