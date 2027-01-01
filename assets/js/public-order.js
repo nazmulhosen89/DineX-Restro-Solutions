@@ -369,16 +369,34 @@
         if (document.getElementById('qpo-success-style')) return;
         var st = document.createElement('style');
         st.id = 'qpo-success-style';
-        st.textContent = '.qpo-sum{margin:14px 0 0;padding:14px;border-radius:14px;background:#111;border:1px solid #2a2a2a;text-align:left}'
-            + '.qpo-sum h5{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9ca3af;font-weight:700}'
-            + '.qpo-sum .row{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;color:#e5e7eb}'
-            + '.qpo-sum .row b{font-weight:700;color:#fff}'
-            + '.qpo-sum .tot{border-top:1px dashed #333;margin-top:8px;padding-top:8px;font-weight:800;color:#f97316}'
-            + '.qpo-tok{margin:14px 0 4px}'
-            + '.qpo-tok .lab{font-size:12px;color:#9ca3af;text-transform:uppercase;letter-spacing:.06em}'
-            + '.qpo-tok .num{font-size:30px;font-weight:800;letter-spacing:.18em;color:#f97316;margin-top:4px}'
-            + '.qpo-wa{font-size:12.5px;margin-top:8px;color:#86efac}'
-            + '.qpo-wa.no{color:#fbbf24}';
+        st.textContent = ''
+            + '.qpo-ok{text-align:center;padding:4px 2px 0}'
+            + '.qpo-ok .badge{width:64px;height:64px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 10px 26px rgba(34,197,94,.35);animation:qpoPop .5s ease}'
+            + '@keyframes qpoPop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}'
+            + '.qpo-ok h3{margin:14px 0 4px;font-size:20px;font-weight:800;color:#fff}'
+            + '.qpo-ok .sub{margin:0;font-size:13px;color:#9ca3af}'
+            + '.qpo-tok{margin:18px auto 4px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(249,115,22,.16),rgba(251,146,60,.06));border:1px solid rgba(249,115,22,.35);max-width:280px}'
+            + '.qpo-tok .lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#fdba74;font-weight:700}'
+            + '.qpo-tok .num{font-size:32px;font-weight:900;letter-spacing:.22em;color:#fb923c;margin-top:4px;font-family:monospace}'
+            + '.qpo-ready{margin-top:10px;font-size:14px;color:#e5e7eb}'
+            + '.qpo-ready b{color:#fff}'
+            + '.qpo-card{margin-top:16px;padding:14px 16px;border-radius:16px;background:#141414;border:1px solid #262626;text-align:left}'
+            + '.qpo-card h5{margin:0 0 10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9ca3af;font-weight:700}'
+            + '.qpo-line{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:6px 0;color:#e5e7eb}'
+            + '.qpo-line .q{color:#9ca3af;margin-left:6px}'
+            + '.qpo-line b{color:#fff;font-weight:700;white-space:nowrap}'
+            + '.qpo-total{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed #333}'
+            + '.qpo-total span{font-size:13px;color:#9ca3af}'
+            + '.qpo-total b{font-size:18px;color:#fb923c;font-weight:900}'
+            + '.qpo-meta{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:5px 0;color:#d1d5db}'
+            + '.qpo-meta b{color:#fff;text-align:right}'
+            + '.qpo-pill{display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(249,115,22,.16);color:#fdba74;font-size:12px;font-weight:700}'
+            + '.qpo-wa{margin-top:12px;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:600;text-align:center}'
+            + '.qpo-wa.ok{background:rgba(34,197,94,.12);color:#86efac}'
+            + '.qpo-wa.no{background:rgba(251,191,36,.12);color:#fcd34d}'
+            + '.qpo-actions{margin-top:16px;display:grid;gap:10px}'
+            + '.qpo-actions a{display:block;text-align:center;text-decoration:none;padding:13px;border-radius:14px;background:linear-gradient(135deg,#f97316,#fb923c);color:#fff;font-weight:800;font-size:15px;box-shadow:0 10px 24px rgba(249,115,22,.3)}'
+            + '.qpo-actions button{border:1px solid #333;background:transparent;color:#d1d5db;padding:12px;border-radius:14px;font-weight:700;font-size:14px;cursor:pointer}';
         document.head.appendChild(st);
     }
     var TYPE_LABEL = { take_out: 'Pickup', delivery: 'Delivery', dine_in: 'Dine-in', self: 'Self-service', room: 'Room service' };
@@ -389,25 +407,29 @@
         var link = info && info.track_url ? info.track_url : '';
         var readyAt = info && info.ready_at ? info.ready_at : '';
         var sum = (info && info.summary) || { items: [], total: 0, type: '', where: '' };
-        var itemsHtml = (sum.items || []).map(function (it) {
-            return '<div class="row"><span>' + esc(it.name) + ' × ' + it.qty + '</span></div>';
+        var lines = (sum.items || []).map(function (it) {
+            return '<div class="qpo-line"><span>' + esc(it.name || 'Item') + '<span class="q">× ' + it.qty + '</span></span></div>';
         }).join('');
-        var waHtml = info && info.wa_sent
-            ? '<div class="qpo-wa">✓ টোকেন ও লিংক WhatsApp-এ পাঠানো হয়েছে</div>'
-            : '<div class="qpo-wa no">WhatsApp বার্তা পাঠানো যায়নি। নিচের টোকেনটি সংরক্ষণ করুন।</div>';
-        openSheet('<div class="qpo-sheet-body qpo-success">'
-            + '<div class="tick">✓</div>'
-            + '<h3>অর্ডার সফলভাবে প্লেস হয়েছে</h3>'
-            + (code ? '<div class="qpo-tok"><div class="lab">আপনার টোকেন</div><div class="num">' + esc(code) + '</div></div>' : '')
-            + (readyAt ? '<div style="margin-top:8px; font-size:15px;">কখন পাবেন: <strong>' + esc(readyAt) + '</strong></div>' : '')
-            + '<div class="qpo-sum"><h5>অর্ডারের বিবরণ</h5>' + itemsHtml
-            + '<div class="row tot"><span>মোট</span><b>৳' + Number(sum.total || 0).toFixed(2) + '</b></div>'
-            + '<div class="row"><span>ধরন</span><b>' + esc(TYPE_LABEL[sum.type] || sum.type || '') + '</b></div>'
-            + (sum.where ? '<div class="row"><span>ঠিকানা / পয়েন্ট</span><b>' + esc(sum.where) + '</b></div>' : '')
+        var where = sum.where ? esc(sum.where) : '';
+        var wa = info && info.wa_sent
+            ? '<div class="qpo-wa ok">Your token and tracking link were sent on WhatsApp.</div>'
+            : '<div class="qpo-wa no">WhatsApp message could not be sent. Please save your token.</div>';
+        openSheet('<div class="qpo-sheet-body qpo-ok">'
+            + '<div class="badge">✓</div>'
+            + '<h3>Order placed successfully</h3>'
+            + '<p class="sub">Thank you for ordering with us.</p>'
+            + (code ? '<div class="qpo-tok"><div class="lab">Your token</div><div class="num">' + esc(code) + '</div></div>' : '')
+            + (readyAt ? '<div class="qpo-ready">Ready around <b>' + esc(readyAt) + '</b></div>' : '')
+            + '<div class="qpo-card"><h5>Order details</h5>' + lines
+            + '<div class="qpo-total"><span>Total</span><b>৳' + Number(sum.total || 0).toFixed(2) + '</b></div></div>'
+            + '<div class="qpo-card"><h5>Delivery details</h5>'
+            + '<div class="qpo-meta"><span>Type</span><b><span class="qpo-pill">' + esc(TYPE_LABEL[sum.type] || sum.type || '') + '</span></b></div>'
+            + (where ? '<div class="qpo-meta"><span>' + (sum.type === 'delivery' ? 'Address' : 'Pickup point') + '</span><b>' + where + '</b></div>' : '')
             + '</div>'
-            + waHtml
-            + (link ? '<a href="' + esc(link) + '" class="qpo-submit" style="display:block; text-decoration:none; margin-top:14px;">অর্ডার ট্র্যাক করুন</a>' : '')
-            + '<button type="button" class="qpo-ghost" data-act="close">ঠিক আছে</button></div>');
+            + wa
+            + '<div class="qpo-actions">'
+            + (link ? '<a href="' + esc(link) + '">Track my order</a>' : '')
+            + '<button type="button" data-act="close">Done</button></div></div>');
     }
     function ensureNoteStyle() {
         if (document.getElementById('qpo-note-style')) return;
