@@ -449,17 +449,31 @@
     // Cloud kitchen: before the order is placed, the customer pays the advance and enters the transaction ID.
     function openAdvance() {
         ensureNoteStyle();
+        if (!document.getElementById('qpo-adv-style')) {
+            var ast = document.createElement('style');
+            ast.id = 'qpo-adv-style';
+            ast.textContent = '.qpo-fields{display:grid;gap:10px;margin-top:12px}'
+                + '.qpo-fields label{display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:4px}'
+                + '.qpo-pay-num{font-size:20px;font-weight:800;letter-spacing:.06em;color:#fb923c;margin:6px 0 2px;text-align:center}'
+                + '.qpo-pay-note{font-size:12.5px;color:#fcd34d;margin:4px 0 0;text-align:center}';
+            document.head.appendChild(ast);
+        }
         var adv = S.data.advance || {};
         var pct = adv.percent || 50;
+        var num = (adv.number || '').trim();
         var bg = document.createElement('div');
         bg.className = 'qpo-note-bg';
         bg.innerHTML = '<div class="qpo-note" role="dialog" aria-modal="true">'
             + '<div class="ic">৳</div>'
-            + '<h4>অগ্রিম পেমেন্ট</h4>'
-            + '<p>মোট টাকার ' + pct + '% অগ্রিম দিলে অর্ডার নিশ্চিত হবে। বাকি টাকা ' + (S.type === 'delivery' ? 'ডেলিভারির সময়' : 'পিকআপের সময়') + ' দিবেন।</p>'
-            + '<p>পেমেন্ট নম্বর: <strong>' + esc(adv.number || '—') + '</strong></p>'
-            + '<input id="qpo-txn" class="qpo-txn" placeholder="Transaction ID" autocomplete="off">'
-            + '<input id="qpo-sender" class="qpo-txn" placeholder="যে নম্বর থেকে টাকা পাঠিয়েছেন (01XXXXXXXXX)" inputmode="numeric" autocomplete="off">'
+            + '<h4>Advance payment</h4>'
+            + '<p>Pay ' + pct + '% of the total now to confirm your order. Pay the rest at ' + (S.type === 'delivery' ? 'delivery' : 'pickup') + '.</p>'
+            + (num
+                ? '<p style="margin:10px 0 0; font-size:12px; color:#9ca3af;">Send money to</p><div class="qpo-pay-num">' + esc(num) + '</div>'
+                : '<p class="qpo-pay-note">Payment number is not set yet. Please contact the restaurant.</p>')
+            + '<div class="qpo-fields">'
+            + '<div><label for="qpo-txn">Transaction ID</label><input id="qpo-txn" class="qpo-txn" placeholder="e.g. 9K3F2L8Q1A" autocomplete="off"></div>'
+            + '<div><label for="qpo-sender">Sender number (the number you paid from)</label><input id="qpo-sender" class="qpo-txn" placeholder="01XXXXXXXXX" inputmode="numeric" autocomplete="off"></div>'
+            + '</div>'
             + '<div class="qpo-txn-err" id="qpo-txn-msg"></div>'
             + '<button type="button" class="qpo-note-ok" id="qpo-txn-ok">Confirm and place order</button>'
             + '</div>';
@@ -469,8 +483,9 @@
         document.getElementById('qpo-txn-ok').addEventListener('click', function () {
             var v = document.getElementById('qpo-txn').value.trim();
             var sv = document.getElementById('qpo-sender').value.trim();
-            if (!v) { document.getElementById('qpo-txn-msg').textContent = 'Transaction ID লিখুন'; return; }
-            if (sv.replace(/\D/g, '').length < 11) { document.getElementById('qpo-txn-msg').textContent = 'যে নম্বর থেকে টাকা পাঠিয়েছেন সেটা লিখুন'; return; }
+            var msg = document.getElementById('qpo-txn-msg');
+            if (!v) { msg.textContent = 'Please enter the transaction ID.'; return; }
+            if (sv.replace(/\D/g, '').length < 11) { msg.textContent = 'Please enter the sender number you paid from.'; return; }
             S.advanceTxn = v;
             S.advanceSender = sv;
             S.advancePaid = true;
