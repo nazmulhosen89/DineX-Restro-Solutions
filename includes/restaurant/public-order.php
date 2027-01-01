@@ -395,8 +395,32 @@ function qrrs_ajax_public_order() {
         if ( ! empty( $GLOBALS['qrrs_public_advance'] ) && ! empty( $ctx['track_code'] ) ) {
             qrrs_adv_save( $ctx['track_code'], $GLOBALS['qrrs_public_advance'] );
         }
+        // What the success popup and the WhatsApp message show.
+        $cart_items = json_decode( wp_unslash( (string) ( $_POST['items'] ?? '[]' ) ), true );
+        $summary_items = [];
+        foreach ( (array) $cart_items as $ci ) {
+            $summary_items[] = [ 'name' => (string) ( $ci['name'] ?? $ci['item_name'] ?? '' ), 'qty' => intval( $ci['qty'] ?? 1 ) ];
+        }
+        $summary = [
+            'items' => $summary_items,
+            'total' => (float) ( $_POST['grand_total'] ?? 0 ),
+            'type'  => (string) ( $_POST['order_type'] ?? '' ),
+            'where' => (string) ( $_POST['delivery_address'] ?? '' ),
+        ];
+        $track_link = add_query_arg( 'code', $ctx['track_code'], home_url( '/track-order/' ) );
+        $wa_sent    = false;
+        $to         = preg_replace( '/[^0-9+]/', '', (string) ( $_POST['customer_phone'] ?? '' ) );
+        if ( $to !== '' && function_exists( 'qrrs_svc_send_whatsapp' ) ) {
+            $wa_text = "Your order has been placed successfully.\n"
+                . "Token: " . $ctx['track_code'] . "\n"
+                . "Track your order: " . $track_link;
+            $sent    = qrrs_svc_send_whatsapp( intval( $_POST['restaurant_id'] ?? 0 ), $to, $wa_text );
+            $wa_sent = ! empty( $sent[0] );
+        }
         return [
             'message'    => $msg,
+            'summary'    => $summary,
+            'wa_sent'    => $wa_sent,
             'track_code' => $ctx['track_code'],
             'track_url'  => add_query_arg( 'code', $ctx['track_code'], home_url( '/track-order/' ) ),
             'token_no'   => $ctx['token_no'] ?? '',
