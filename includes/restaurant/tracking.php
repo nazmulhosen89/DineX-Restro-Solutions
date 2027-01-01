@@ -63,7 +63,7 @@ function qrrs_ajax_track_order() {
     $o  = $wpdb->prefix . 'qrrs_orders';
     $oc = $wpdb->prefix . 'qrrs_order_customers';
     $row = $wpdb->get_row( $wpdb->prepare(
-        "SELECT o.id, o.order_status, o.table_name, o.created_at, o.grand_total, o.delivery_address, oc.customer_name
+        "SELECT o.id, o.order_status, o.table_name, o.created_at, o.grand_total, oc.delivery_address, oc.customer_name
          FROM $o o JOIN $oc oc ON oc.order_id = o.id
          WHERE o.tracking_code = %s AND oc.customer_phone = %s
          ORDER BY o.id DESC LIMIT 1",
