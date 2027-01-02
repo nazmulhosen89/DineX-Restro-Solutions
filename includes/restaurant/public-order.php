@@ -189,6 +189,9 @@ if ( ! function_exists( 'qrrs_is_cloud_kitchen' ) ) {
 }
 
 /** Advance payment (cloud kitchen): percentage, the payee number, and saving the advance on the order. */
+if ( ! function_exists( 'qrrs_adv_round10' ) ) {
+    function qrrs_adv_round10( $x ) { return round( $x / 10 ) * 10; }
+}
 if ( ! function_exists( 'qrrs_adv_percent' ) ) {
     function qrrs_adv_percent() { return 50; }
 }
@@ -214,6 +217,7 @@ if ( ! function_exists( 'qrrs_adv_ensure_cols' ) ) {
             'advance_amount' => "decimal(12,2) NOT NULL DEFAULT 0",
             'advance_txn'    => "varchar(60) NOT NULL DEFAULT ''",
             'advance_sender' => "varchar(20) NOT NULL DEFAULT ''",
+            'advance_required' => "decimal(12,2) NOT NULL DEFAULT 0",
             'advance_status' => "varchar(20) NOT NULL DEFAULT ''",
             'advance_verified_by' => "bigint(20) NOT NULL DEFAULT 0",
             'advance_verified_at' => "datetime NULL",
@@ -231,7 +235,7 @@ if ( ! function_exists( 'qrrs_adv_save' ) ) {
         global $wpdb;
         qrrs_adv_ensure_cols();
         $wpdb->update( $wpdb->prefix . 'qrrs_orders',
-            [ 'advance_amount' => $adv['amount'], 'advance_txn' => $adv['txn'], 'advance_sender' => $adv['sender'], 'advance_status' => 'pending' ],
+            [ 'advance_amount' => $adv['amount'], 'advance_required' => $adv['required'], 'advance_txn' => $adv['txn'], 'advance_sender' => $adv['sender'], 'advance_status' => 'pending' ],
             [ 'track_code' => $track_code ]
         );
     }
@@ -361,8 +365,15 @@ function qrrs_ajax_public_order() {
         if ( $used > 0 ) {
             wp_send_json_error( 'This transaction ID has already been used.' );
         }
+        $adv_req  = qrrs_adv_round10( (float) $charges['grand'] * qrrs_adv_percent() / 100 );
+        $adv_paid = round( (float) ( $_POST['advance_paid'] ?? 0 ), 2 );
+        if ( $adv_paid <= 0 || $adv_paid > (float) $charges['grand'] ) {
+            wp_send_json_error( 'Please enter the amount you paid (more than 0, and not more than the total).' );
+        }
         $GLOBALS['qrrs_public_advance'] = [
-            'amount'  => round( (float) $charges['grand'] * qrrs_adv_percent() / 100, 2 ),
+            'amount'   => $adv_paid,
+            'required' => $adv_req,
+            'grand'    => (float) $charges['grand'],
             'txn'     => $adv_txn,
             'sender'  => $adv_sender,
             'percent' => qrrs_adv_percent(),
@@ -427,6 +438,7 @@ function qrrs_ajax_public_order() {
         return [
             'message'    => $msg,
             'summary'    => $summary,
+            'advance'    => [ 'paid' => (float) ( $GLOBALS['qrrs_public_advance']['amount'] ?? 0 ), 'required' => (float) ( $GLOBALS['qrrs_public_advance']['required'] ?? 0 ), 'due' => round( (float) ( $GLOBALS['qrrs_public_advance']['grand'] ?? 0 ) - (float) ( $GLOBALS['qrrs_public_advance']['amount'] ?? 0 ), 2 ) ],
             'wa_sent'    => $wa_sent,
             'track_code' => $ctx['track_code'],
             'track_url'  => add_query_arg( 'code', $ctx['track_code'], home_url( '/track-order/' ) ),
