@@ -13,6 +13,9 @@ $active_res_id = function_exists( 'qrrs_inventory_get_active_restaurant_id' )
     ? intval( qrrs_inventory_get_active_restaurant_id() )
     : intval( get_user_meta( get_current_user_id(), 'assigned_restaurant', true ) );
 
+// Online orders waiting for their advance payment to be verified.
+if ( defined( 'QRRS_PATH' ) ) { include QRRS_PATH . 'includes/billing/advance-verify.php'; }
+
 if (!$active_res_id) {
     echo '<div class="billing-empty-notice"><h3>❌ Please select a restaurant from the dashboard first.</h3></div>';
     return;
