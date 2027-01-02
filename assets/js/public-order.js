@@ -150,7 +150,7 @@
     function minNotice(it) {
         var m = minQty(it);
         if (m <= 1) return;
-        var msg = (it.min_note && String(it.min_note).trim()) ? it.min_note : ('এই আইটেমের জন্য মিনিমাম ' + m + 'টা অর্ডার করতে হবে');
+        var msg = (it.min_note && String(it.min_note).trim()) ? it.min_note : ('Minimum order for this item is ' + m + '.');
         if (!document.getElementById('qpo-note-style')) {
             var st = document.createElement('style');
             st.id = 'qpo-note-style';
@@ -168,7 +168,7 @@
             + '<div class="ic">!</div>'
             + '<h4>' + esc(it.name) + '</h4>'
             + '<p>' + esc(msg) + '</p>'
-            + '<button type="button" class="qpo-note-ok">ঠিক আছে</button></div>';
+            + '<button type="button" class="qpo-note-ok">OK</button></div>';
         document.body.appendChild(bg);
         var close = function () { if (bg.parentNode) bg.parentNode.removeChild(bg); };
         bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
@@ -268,13 +268,21 @@
                 + '<div class="amt">' + money(l.price * l.qty) + '</div></div>';
         }).join('');
     }
+    // Minimum advance: share of the total, rounded to the nearest 10 taka.
+    function roundTen(x) { return Math.round(x / 10) * 10; }
+    function advanceFor(total) {
+        var pct = (S.data.advance && S.data.advance.percent) ? S.data.advance.percent : 50;
+        return roundTen(total * pct / 100);
+    }
     function refreshCheckoutTotals() {
         var box = document.getElementById('qpo-totals'); if (!box) return;
         var sub = cartTotal(), dc = deliveryCharge(), min = minOrder();
         box.innerHTML = '<div><span>Subtotal</span><span>' + money(sub) + '</span></div>'
             + (S.type === 'delivery' ? '<div><span>Delivery charge</span><span>' + money(dc) + '</span></div>' : '')
             + '<div class="grand"><span>Total</span><span>' + money(sub + dc) + '</span></div>'
+            + (S.data.cloud && S.data.advance ? '<div class="adv-min"><span>Minimum advance (' + (S.data.advance.percent || 50) + '%)</span><b>' + money(advanceFor(sub + dc)) + '</b></div>' : '')
             + '<div style="font-size:12px;color:#6b7280;margin-top:4px;">VAT applied where applicable (delivery charge is not taxed).</div>';
+        S.minAdvance = (S.data.cloud && S.data.advance) ? advanceFor(sub + dc) : 0;
         var warn = document.getElementById('qpo-minwarn');
         if (warn) warn.textContent = (S.type === 'delivery' && min && sub < min) ? 'Minimum order for this area is ' + money(min) + '.' : '';
         var btn = document.getElementById('qpo-submit');
@@ -290,7 +298,7 @@
             var hit = (S.data.areas || []).filter(function (a) { return String(a.name).trim().toLowerCase() === v; })[0];
             if (!v) { hid.value = ''; msg.textContent = ''; S.areaBad = false; }
             else if (hit) { hid.value = hit.id; msg.textContent = ''; S.areaBad = false; }
-            else { hid.value = ''; msg.textContent = 'আপনার এই এলাকাতে ডেলিভারি নেই। অন্য এলাকা লিখুন বা Pickup বেছে নিন।'; S.areaBad = true; }
+            else { hid.value = ''; msg.textContent = 'Delivery is not available in this area. Please choose another area or Pickup.'; S.areaBad = true; }
             refreshCheckoutTotals();
         }
         an.addEventListener('input', check);
@@ -407,6 +415,7 @@
         var link = info && info.track_url ? info.track_url : '';
         var readyAt = info && info.ready_at ? info.ready_at : '';
         var sum = (info && info.summary) || { items: [], total: 0, type: '', where: '' };
+        var adv = (info && info.advance) || null;
         var lines = (sum.items || []).map(function (it) {
             return '<div class="qpo-line"><span>' + esc(it.name || 'Item') + '<span class="q">× ' + it.qty + '</span></span></div>';
         }).join('');
@@ -422,6 +431,12 @@
             + (readyAt ? '<div class="qpo-ready">Ready around <b>' + esc(readyAt) + '</b></div>' : '')
             + '<div class="qpo-card"><h5>Order details</h5>' + lines
             + '<div class="qpo-total"><span>Total</span><b>৳' + Number(sum.total || 0).toFixed(2) + '</b></div></div>'
+            + (adv && adv.required ? '<div class="qpo-card"><h5>Advance payment</h5>'
+                + '<div class="qpo-meta"><span>Minimum advance</span><b>' + money(adv.required) + '</b></div>'
+                + '<div class="qpo-meta"><span>Paid now</span><b>' + money(adv.paid) + '</b></div>'
+                + '<div class="qpo-meta"><span>Due at ' + ((sum.type === 'delivery') ? 'delivery' : 'pickup') + '</span><b>' + money(adv.due) + '</b></div>'
+                + (adv.paid < adv.required ? '<div class="qpo-wa no">You paid less than the minimum advance. The remaining amount will be adjusted in your final payment.</div>' : '')
+                + '</div>' : '')
             + '<div class="qpo-card"><h5>Delivery details</h5>'
             + '<div class="qpo-meta"><span>Type</span><b><span class="qpo-pill">' + esc(TYPE_LABEL[sum.type] || sum.type || '') + '</span></b></div>'
             + (where ? '<div class="qpo-meta"><span>' + (sum.type === 'delivery' ? 'Address' : 'Pickup point') + '</span><b>' + where + '</b></div>' : '')
@@ -455,7 +470,10 @@
             ast.textContent = '.qpo-fields{display:grid;gap:10px;margin-top:12px}'
                 + '.qpo-fields label{display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:4px}'
                 + '.qpo-pay-num{font-size:20px;font-weight:800;letter-spacing:.06em;color:#fb923c;margin:6px 0 2px;text-align:center}'
-                + '.qpo-pay-note{font-size:12.5px;color:#fcd34d;margin:4px 0 0;text-align:center}';
+                + '.qpo-pay-note{font-size:12.5px;color:#fcd34d;margin:4px 0 0;text-align:center}'
+                + '.qpo-pay-amt{font-size:20px;font-weight:900;color:#fb923c;margin:10px 0 2px;text-align:center}'
+                + '.adv-min{display:flex;justify-content:space-between;margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(249,115,22,.12);color:#fdba74;font-weight:800}'
+                + '.adv-min b{color:#fb923c}';
             document.head.appendChild(ast);
         }
         var adv = S.data.advance || {};
@@ -466,25 +484,49 @@
         bg.innerHTML = '<div class="qpo-note" role="dialog" aria-modal="true">'
             + '<div class="ic">৳</div>'
             + '<h4>Advance payment</h4>'
-            + '<p>Pay ' + pct + '% of the total now to confirm your order. Pay the rest at ' + (S.type === 'delivery' ? 'delivery' : 'pickup') + '.</p>'
+            + '<div class="qpo-pay-amt">Minimum advance: ' + money(S.minAdvance) + '</div>'
+            + '<p>Pay the rest at ' + (S.type === 'delivery' ? 'delivery' : 'pickup') + '.</p>'
             + (num
                 ? '<p style="margin:10px 0 0; font-size:12px; color:#9ca3af;">Send money to</p><div class="qpo-pay-num">' + esc(num) + '</div>'
                 : '<p class="qpo-pay-note">Payment number is not set yet. Please contact the restaurant.</p>')
             + '<div class="qpo-fields">'
             + '<div><label for="qpo-txn">Transaction ID</label><input id="qpo-txn" class="qpo-txn" placeholder="e.g. 9K3F2L8Q1A" autocomplete="off"></div>'
+            + '<div><label for="qpo-paid">Amount you paid (৳)</label><input id="qpo-paid" class="qpo-txn" inputmode="decimal" value="' + (S.minAdvance || 0) + '"></div>'
             + '<div><label for="qpo-sender">Sender number (the number you paid from)</label><input id="qpo-sender" class="qpo-txn" placeholder="01XXXXXXXXX" inputmode="numeric" autocomplete="off"></div>'
             + '</div>'
+            + '<div class="qpo-partial" id="qpo-partial"></div>'
             + '<div class="qpo-txn-err" id="qpo-txn-msg"></div>'
             + '<button type="button" class="qpo-note-ok" id="qpo-txn-ok">Confirm and place order</button>'
             + '</div>';
         document.body.appendChild(bg);
         var close = function () { if (bg.parentNode) bg.parentNode.removeChild(bg); };
+        var paidEl = document.getElementById('qpo-paid');
+        var partialEl = document.getElementById('qpo-partial');
+        var refreshPartial = function () {
+            var v = parseFloat(paidEl.value);
+            var min = S.minAdvance || 0;
+            partialEl.textContent = (!isNaN(v) && v > 0 && v < min)
+                ? 'You are paying less than the minimum advance. The remaining amount will be adjusted in your final payment.'
+                : '';
+        };
+        paidEl.addEventListener('input', refreshPartial);
+        // Enter in any of the three boxes confirms, the same as the button.
+        ['qpo-txn', 'qpo-sender', 'qpo-paid'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); document.getElementById('qpo-txn-ok').click(); }
+            });
+        });
+        refreshPartial();
         bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
         document.getElementById('qpo-txn-ok').addEventListener('click', function () {
             var v = document.getElementById('qpo-txn').value.trim();
             var sv = document.getElementById('qpo-sender').value.trim();
             var msg = document.getElementById('qpo-txn-msg');
             if (!v) { msg.textContent = 'Please enter the transaction ID.'; return; }
+            var paid = parseFloat(document.getElementById('qpo-paid').value);
+            if (isNaN(paid) || paid <= 0) { msg.textContent = 'Please enter the amount you paid.'; return; }
+            S.advancePaidAmount = paid;
             if (sv.replace(/\D/g, '').length < 11) { msg.textContent = 'Please enter the sender number you paid from.'; return; }
             S.advanceTxn = v;
             S.advanceSender = sv;
@@ -504,7 +546,7 @@
         if (S.data.otp === 'test' && S.verifiedPhone !== phone) { err.textContent = 'Please verify your mobile number with the code first.'; return; }
         if (S.data.cloud && S.data.advance && !S.advancePaid) { openAdvance(); return; }
         S.advancePaid = false;
-        var data = { advance_txn: S.advanceTxn || '', advance_sender: S.advanceSender || '', order_type: S.type, rt: ROOM, self: SELF ? '1' : '', customer_name: name, customer_phone: phone, delivery_note: note,
+        var data = { advance_txn: S.advanceTxn || '', advance_sender: S.advanceSender || '', advance_paid: S.advancePaidAmount || '', order_type: S.type, rt: ROOM, self: SELF ? '1' : '', customer_name: name, customer_phone: phone, delivery_note: note,
             items: JSON.stringify(S.cart.filter(function (l) { return !l.auto_free; }).map(function (l) { return { id: l.id, qty: l.qty, size_value_ids: l.size_value_ids, variants_selected: l.variants_selected }; })) };
         if (S.type === 'delivery') {
             var area = document.getElementById('qpo-area').value;
