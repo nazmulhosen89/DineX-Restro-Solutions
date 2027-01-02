@@ -87,7 +87,7 @@ let cachedKitchenModeDash = 'active_kitchen';
 
 const dashSound = document.getElementById('dashNotificationSound');
 const qr_nonce = '<?php echo wp_create_nonce("qr_order_nonce"); ?>';
-const can_verify = <?php echo ( function_exists( 'qrrs_can' ) && qrrs_can( 'order.verify_payment' ) ) ? 'true' : 'false'; ?>;
+const can_verify = false; // verification moved to Billing & POS
 const verify_nonce = '<?php echo wp_create_nonce( "qrrs_verify_advance" ); ?>';
 const activeResId = '<?php echo esc_js($active_res_id); ?>';
 
@@ -304,7 +304,12 @@ function renderOrdersGrid(orders, kitchenMode) {
         const verifyBtnHtml = (can_verify && o.advance_status === 'pending')
             ? `<button type="button" onclick="verifyAdvance(${o.id}, '${escapeHtml(o.track_code)}')" class="dash-btn btn-ready is-full">Verify advance payment</button>`
             : '';
-        if (advHtml || verifyBtnHtml) { footerHtml = advHtml + verifyBtnHtml + (footerHtml || ''); }
+        // An online order waits for its advance to be verified in Billing & POS before the kitchen can accept it.
+        if (o.advance_status === 'pending') {
+            footerHtml = advHtml + '<div class="adv-wait">Waiting for advance verification in Billing &amp; POS</div>';
+        } else if (advHtml) {
+            footerHtml = advHtml + (footerHtml || '');
+        }
 
         const countdownHtml = o.ready_due_ts
             ? ` · <span class="qrrs-cd" data-due="${escapeHtml(o.ready_due_ts)}" data-now="${escapeHtml(o.server_now)}"></span>`
