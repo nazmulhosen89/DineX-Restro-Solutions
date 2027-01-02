@@ -87,6 +87,8 @@ let cachedKitchenModeDash = 'active_kitchen';
 
 const dashSound = document.getElementById('dashNotificationSound');
 const qr_nonce = '<?php echo wp_create_nonce("qr_order_nonce"); ?>';
+const can_verify = <?php echo ( function_exists( 'qrrs_can' ) && qrrs_can( 'order.verify_payment' ) ) ? 'true' : 'false'; ?>;
+const verify_nonce = '<?php echo wp_create_nonce( "qrrs_verify_advance" ); ?>';
 const activeResId = '<?php echo esc_js($active_res_id); ?>';
 
 function updateClock() {
@@ -292,6 +294,18 @@ function renderOrdersGrid(orders, kitchenMode) {
             footerHtml = `<button type="button" onclick="goToBilling(${o.id})" class="dash-btn btn-pay is-full"><span class="material-icons-outlined">point_of_sale</span> Collect Payment & Complete</button>`;
         }
 
+        // Advance payment: shown on the card, and Verify for those who hold the permission.
+        let advHtml = '';
+        if (o.advance_status === 'pending') {
+            advHtml = `<div class="adv-box"><div><b>Advance ${Number(o.advance_amount).toFixed(2)} ৳</b> · TxID ${escapeHtml(o.advance_txn)}</div><div>From ${escapeHtml(o.advance_sender)}</div></div>`;
+        } else if (o.advance_status === 'verified') {
+            advHtml = `<div class="adv-box adv-ok">Advance verified · ${Number(o.advance_amount).toFixed(2)} ৳</div>`;
+        }
+        const verifyBtnHtml = (can_verify && o.advance_status === 'pending')
+            ? `<button type="button" onclick="verifyAdvance(${o.id}, '${escapeHtml(o.track_code)}')" class="dash-btn btn-ready is-full">Verify advance payment</button>`
+            : '';
+        if (advHtml || verifyBtnHtml) { footerHtml = advHtml + verifyBtnHtml + (footerHtml || ''); }
+
         const countdownHtml = o.ready_due_ts
             ? ` · <span class="qrrs-cd" data-due="${escapeHtml(o.ready_due_ts)}" data-now="${escapeHtml(o.server_now)}"></span>`
             : '';
@@ -384,6 +398,14 @@ function escapeHtml(value) {
     });
 }
 
+function verifyAdvance(id, trackCode) {
+    jQuery.post('<?php echo admin_url("admin-ajax.php"); ?>', {
+        action: 'qrrs_verify_advance', nonce: verify_nonce, track_code: trackCode
+    }, function (res) {
+        if (res && res.success) { loadAllOrders(); }
+        else { alert((res && res.data) ? res.data : 'Could not verify the payment.'); }
+    });
+}
 function reviewQrOrder(id, decision) {
     const card = jQuery('#dash-ord-' + id);
     card.addClass('is-busy');
