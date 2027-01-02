@@ -607,7 +607,7 @@ function qrrs_online_render( $restaurant_id, $is_admin ) {
                     }
                 });
                 document.addEventListener('submit', function (e) {
-                    if (e.target.classList && e.target.classList.contains('qrrs-pk-del-form') && !confirm('এই পিকআপ পয়েন্টটি মুছে ফেলবেন?')) {
+                    if (e.target.classList && e.target.classList.contains('qrrs-pk-del-form') && !confirm('Delete this pickup point?')) {
                         e.preventDefault();
                     }
                 });
